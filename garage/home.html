@@ -234,9 +234,10 @@ body.noCars .fuelFab{display:none}
 .locOpt .li{color:var(--accent);flex:none;display:flex}.locOpt .li svg{width:22px;height:22px}
 .locOpt b{display:block;font-size:15px;color:#f2f2f2}.locOpt small{display:block;color:#9aa3ad;font-size:12.5px;margin-top:2px;line-height:1.35}
 .locOpt input:focus-visible+.bx{outline:2px solid var(--accent);outline-offset:2px}
-/* Reminders bar: word centred, a subtle chevron each side */
+/* Reminders bar: logo centred, a subtle chevron each side */
 #datesToggle{justify-content:center !important;gap:12px !important;text-align:center !important}
-#datesToggle .lab{flex:1 1 auto;text-align:center;letter-spacing:.01em}
+#datesToggle .lab{flex:1 1 auto;display:flex;align-items:center;justify-content:center}
+#datesToggle .remLogo{height:22px;width:auto;display:block}
 #datesToggle .chev{margin:0 !important;opacity:.55}
 #datesToggle .chev .ico,#datesToggle .chev svg{color:#9aa3ad !important}
 /* App colour picker (Edit car sheet) */
@@ -247,7 +248,7 @@ body.noCars .fuelFab{display:none}
 .sw[aria-checked=true] i::after{content:"";width:7px;height:13px;border:solid #0b0c0e;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
 .sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .swName{display:block;text-align:center;color:#8b8b8b;font-size:12px;margin:4px 0 2px;min-height:15px}
-/* Home header (option B): full-bleed photo with the logo in a notch, cog over the photo, photo runs behind the car selector */
+/* Home header: full-bleed photo, clean top bar (no logo notch), cog over the photo, photo runs behind the car selector */
 :root{--bg0:#0b0c0e;--nw:128px;--nh:58px;--nr:20px;--hh:min(450px,max(300px,49vh));--bh:108px}
 html,body{touch-action:pan-y}
 body{padding-top:0;overflow-x:hidden}
@@ -263,9 +264,6 @@ body{padding-top:0;overflow-x:hidden}
 .hero img{height:100% !important;object-position:50% 74% !important}
 .hero::before{content:"";position:absolute;inset:0 0 auto 0;height:90px;background:linear-gradient(rgba(0,0,0,.28),transparent);z-index:1;pointer-events:none}
 .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(transparent,rgba(11,12,14,.55) 45%,rgba(11,12,14,.92));z-index:2;pointer-events:none}
-.heroWrap::before{content:"";position:absolute;left:0;top:0;width:var(--nw);height:var(--nh);background:var(--bg0);border-bottom-right-radius:var(--nr);z-index:4}
-.heroWrap::after{content:"";position:absolute;left:var(--nw);top:0;width:var(--nr);height:var(--nr);background:radial-gradient(circle at 100% 100%,transparent calc(var(--nr) - .5px),var(--bg0) var(--nr));z-index:4}
-.heroWrap .notchB{position:absolute;left:0;top:var(--nh);width:var(--nr);height:var(--nr);background:radial-gradient(circle at 100% 100%,transparent calc(var(--nr) - .5px),var(--bg0) var(--nr));z-index:4}
 .hint{left:14px !important;top:calc(var(--nh) + 10px) !important}
 .fuelFab{z-index:3 !important;left:14px !important;bottom:calc(var(--bh) + 10px) !important;width:40px !important;height:40px !important;background:rgba(11,12,14,.45) !important;border-color:rgba(255,255,255,.2) !important;-webkit-backdrop-filter:blur(10px) !important;backdrop-filter:blur(10px) !important}
 .bar{position:relative !important;z-index:5 !important;margin:calc(-1 * var(--bh)) 0 12px !important;height:var(--bh) !important;background:transparent !important;border:0 !important;padding:14px 4px 0 !important}
@@ -282,7 +280,7 @@ body{padding-top:0;overflow-x:hidden}
 .fxSeg{display:inline-flex;background:#1c1c1e;border:1px solid #2a2a2e;border-radius:999px;padding:3px}
 .fxSeg button{background:none;border:0;color:#9aa3ad;font:600 13.5px/1 inherit;font-family:inherit;padding:10px 14px;border-radius:999px;min-height:40px}
 .fxSeg button[aria-checked="true"]{background:rgba(var(--accent-rgb),.16);color:var(--accent)}
-/* Logo position (Settings): the logo and its notch sit left, centre or right so the phone's camera cut-out never covers them; the cog takes a free side (right when centred) */
+/* Logo position (Settings): the logo sits left, centre or right so the phone's camera cut-out never covers it; the cog takes a free side (right when centred) */
 html[data-logo="left"],html:not([data-logo]){--nw:calc(128px + env(safe-area-inset-left,0px))}
 html[data-logo="right"]{--nw:calc(128px + env(safe-area-inset-right,0px))}
 html[data-logo="centre"]{--nw:128px}
@@ -291,12 +289,6 @@ html[data-logo="centre"]{--nw:128px}
 html[data-logo="right"] .topRow .brandLogo{left:auto !important;right:calc(16px + env(safe-area-inset-right,0px)) !important}
 html[data-logo="right"] .topRow #gear{right:auto !important;left:calc(12px + env(safe-area-inset-left,0px)) !important}
 html[data-logo="centre"] .topRow .brandLogo{left:50% !important;transform:translateX(-50%)}
-html[data-logo="right"] .heroWrap::before{left:auto !important;right:0;border-bottom-right-radius:0 !important;border-bottom-left-radius:var(--nr) !important}
-html[data-logo="right"] .heroWrap::after{left:auto !important;right:var(--nw);background:radial-gradient(circle at 0 100%,transparent calc(var(--nr) - .5px),var(--bg0) var(--nr))}
-html[data-logo="right"] .heroWrap .notchB{left:auto !important;right:0;background:radial-gradient(circle at 0 100%,transparent calc(var(--nr) - .5px),var(--bg0) var(--nr)) !important}
-html[data-logo="centre"] .heroWrap::before{left:50% !important;margin-left:calc(var(--nw) / -2);border-bottom-left-radius:var(--nr) !important}
-html[data-logo="centre"] .heroWrap::after{left:calc(50% + var(--nw) / 2) !important}
-html[data-logo="centre"] .heroWrap .notchB{left:calc(50% - var(--nw) / 2 - var(--nr)) !important;top:0 !important;background:radial-gradient(circle at 0 100%,transparent calc(var(--nr) - .5px),var(--bg0) var(--nr)) !important}
 .hint{left:calc(14px + env(safe-area-inset-left,0px)) !important}
 html[data-logo="left"] .hint{top:calc(var(--nh) + 10px) !important}
 html[data-logo="right"] .hint,html[data-logo="centre"] .hint{top:calc(var(--nh) + 10px) !important}
@@ -315,6 +307,7 @@ html[data-logo="right"] .hint,html[data-logo="centre"] .hint{top:calc(var(--nh) 
 html[data-logo="left"] .hero .hplate,html:not([data-logo]) .hero .hplate{right:calc(16px + env(safe-area-inset-right,0px))}
 html[data-logo="right"] .hero .hplate{left:calc(16px + env(safe-area-inset-left,0px))}
 html[data-logo="centre"] .hero .hplate{left:50%;transform:translateX(-50%);top:calc(var(--nh) + 10px)}
+html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regchip{display:none !important}
 .hero .hplate.t3-plate--glass{background:rgba(11,12,14,.6)}
 .hero .pplate{transform-origin:50% 50%}
 /* on the photo the plate covers the real one, so Glass and Neon are close to solid there */
@@ -401,7 +394,7 @@ html[data-logo="centre"] .hero .hplate{left:50%;transform:translateX(-50%);top:c
 </form>
 <a class="btn wide" id="emptyRestore" href="security.html#rsCard" data-ico="hist">Restore from backup</a>
 <p class="restoreHint">Used Trac3 before? Load your .driv3 backup file.</p></section>
-<div class="heroWrap"><div class="hero" id="hero"></div><span class="notchB" aria-hidden="true"></span><a class="fuelFab" id="fuelFab" href="fuel.html?go=1" aria-label="Cheapest fuel near me" title="Cheapest fuel near me"></a></div>
+<div class="heroWrap"><div class="hero" id="hero"></div><a class="fuelFab" id="fuelFab" href="fuel.html?go=1" aria-label="Cheapest fuel near me" title="Cheapest fuel near me"></a></div>
 <div class="bar"><div class="nameRow">
 <div class="side left">
 <button type="button" id="btnAdd" aria-label="Add car" title="Add car" data-ico="add"></button>
@@ -415,7 +408,7 @@ html[data-logo="centre"] .hero .hplate{left:50%;transform:translateX(-50%);top:c
 </div><p class="dots" id="dots"></p></div>
 <section class="tabp on" id="car">
 <div class="ddGroup">
-<button class="btn wide dd" type="button" id="datesToggle" data-iconed="1" aria-expanded="false" aria-controls="dues"><span class="chev" aria-hidden="true" data-ico="chevron"></span><span class="lab">Reminders</span><span class="chev" aria-hidden="true" data-ico="chevron"></span></button>
+<button class="btn wide dd" type="button" id="datesToggle" data-iconed="1" aria-expanded="false" aria-controls="dues" aria-label="Reminders"><span class="chev" aria-hidden="true" data-ico="chevron"></span><span class="lab"><img class="remLogo" src="./header-logo.svg" alt="" width="92" height="26"/></span><span class="chev" aria-hidden="true" data-ico="chevron"></span></button>
 <div class="card hide" id="dues"></div>
 </div>
 <nav class="appGrid" id="appGrid" aria-label="Trac3 apps">
@@ -438,6 +431,7 @@ html[data-logo="centre"] .hero .hplate{left:50%;transform:translateX(-50%);top:c
 <a class="btn wide" href="reminders.html?v=16" data-ico="cal">Reminders</a>
 <a class="btn wide" href="privacy.html" data-ico="doc">Privacy</a>
 <div class="fxRow"><span class="fxLab" id="fxLab">Car swipe effect</span><div class="fxSeg" id="fxSeg" role="radiogroup" aria-labelledby="fxLab"><button type="button" role="radio" data-fx="slide" aria-checked="true">Slide</button><button type="button" role="radio" data-fx="turn" aria-checked="false">Page turn</button></div></div>
+<div class="fxRow stack"><span class="fxLab" id="hpLab">Show number plate on home</span><div class="fxSeg" id="hpSeg" role="radiogroup" aria-labelledby="hpLab"><button type="button" role="radio" data-hp="on" aria-checked="true">On</button><button type="button" role="radio" data-hp="off" aria-checked="false">Off</button></div></div>
 <div class="fxRow stack"><span class="fxLab" id="lpLab">Logo position</span><div class="fxSeg" id="lpSeg" role="radiogroup" aria-labelledby="lpLab"><button type="button" role="radio" data-lp="left" aria-checked="true">Left</button><button type="button" role="radio" data-lp="centre" aria-checked="false">Centre</button><button type="button" role="radio" data-lp="right" aria-checked="false">Right</button></div></div>
 <div class="psSet" id="psSet"></div>
 <div class="accSet" id="accSet"></div>
@@ -552,7 +546,7 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./home-swipe.js?v=1"></script>
 <script src="./accent-picker.js?v=1"></script>
 <script src="./plate-style.js?v=1"></script>
-<script src="./home-prefs.js?v=1"></script>
+<script src="./home-prefs.js?v=2"></script>
 <script src="./reminders-web.js?v=2"></script>
 <script>
 (function(){

@@ -86,7 +86,7 @@ html.t3lock,html.t3lock body{overflow:hidden}
 .t3cell.warn{border-color:rgba(251,191,36,.35)}.t3cell.warn b{color:#fcd34d}
 .t3sub{display:block;margin:6px 0 0;font-size:10.5px;color:var(--dim);line-height:1.35}
 .t3sub .t3conf{margin-top:0;vertical-align:1px}
-.t3line.us b .t3conf{margin:0 0 0 4px;vertical-align:1px}
+.t3line.us b .t3conf,.t3line span.t3conf{display:inline-block;margin:0 0 0 4px;vertical-align:1px;color:#c9c2b4}
 .t3curve{margin:2px 0 8px}
 .t3curve>b{display:block;font-size:12px;font-weight:650;margin-bottom:4px}
 .t3bars{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;height:58px;align-items:end}

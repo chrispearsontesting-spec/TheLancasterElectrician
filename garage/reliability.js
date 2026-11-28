@@ -238,7 +238,7 @@
       var e=N.models[i]; if(e.mk!==mk) continue;
       if(e.keys.indexOf(md)<0&&e.keys.indexOf(k)<0&&e.keys.indexOf(first)<0) continue;
       if(fu!=="O"&&e.fu.indexOf(fu)<0) return null;
-      var y=e.y[String(year)]; if(!y) return null;
+      var y=e.y[String(year)]; if(!y||!(y.c||y.r)) return null;
       return {us:e.us,why:e.why,year:year,complaints:y.c,cTop:y.cTop,recalls:y.r,rTop:y.rTop,tsbs:y.t,warranty:y.w,tTop:y.tTop};
     }
     return null;

@@ -59,7 +59,7 @@
   R.amapRateText=function(body){
     if(body==="motorcycle") return "24p a mile, motorcycle";
     if(body==="bicycle") return "20p a mile, bicycle";
-    return "55p a mile for the first 10,000, then 25p, car or van";
+    return "55p then 25p, car or van";
   };
   /* Company car advisory fuel rate per mile. Hybrids follow petrol or diesel. pub true for public charging. */
   R.afrRate=function(fuel,cc,pub){

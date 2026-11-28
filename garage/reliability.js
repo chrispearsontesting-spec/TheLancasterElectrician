@@ -219,12 +219,13 @@
     var mk=normMake(make).replace("MERCEDES-BENZ","MERCEDES"), k=modelKey(model), out=[];
     G.forEach(function(r){
       var b=up(r[0]).replace("MERCEDES-BENZ","MERCEDES").replace("VW","VOLKSWAGEN");
-      if(b!==mk&&b.indexOf(mk)!==0) return;
       var nm=" "+up(r[1]).replace(/[^A-Z0-9 ]/g," ")+" ";
+      if(b){if(b!==mk&&b.indexOf(mk)!==0) return;}
+      else if(nm.indexOf(" "+mk.split(/[ -]/)[0]+" ")<0) return;
       if(nm.indexOf(" "+k+" ")<0) return;
       if(r[2]&&(year<r[2]-1||year>(r[3]||r[2])+1)) return;
       if(!r[2]) return;
-      out.push({risk:r[4],danger:r[5],year:r[6],case:r[7],level:r[8]});
+      out.push({risk:r[4],danger:r[5],year:r[6],case:r[7],serious:r[8]==="S"});
     });
     return out;
   }

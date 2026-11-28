@@ -48,10 +48,13 @@ def main(urls, cache, out):
             yrs = [int(y) for y in re.findall(r"\b(19[89]\d|20[0-3]\d)\b", prodd + " " + typ)]
             rows.append([brand, name, min(yrs) if yrs else 0, max(yrs) if yrs else 0, (n.findtext("riskType") or "").strip(),
                          short(n.findtext("danger")), (n.findtext("publicationDate") or "")[-4:], case, (n.findtext("level") or "").strip()])
+    # slim for the phone: only rows we can match (a model name and production years), danger text dropped (the app shows risk, year and case number), level as S (serious) or blank
+    rows = [r[:5] + ["", r[6], r[7], "S" if "serious" in r[8].lower() else ""]
+            for r in rows if r[2] and (r[0] or r[1])]
     rows.sort(key=lambda r: (r[0], r[1], -int(r[6] or 0)))
     js = ("/* EU Safety Gate alerts, category Motor vehicles (cars). Source: Safety Gate - the EU rapid alert system for dangerous\n"
           "   non-food products (ec.europa.eu/safety-gate-alerts), European Commission, weekly reports, CC0 1.0. (c) European Union.\n"
-          "   Row: [brand, model, production from, to, risk, danger, year published, case number, risk level]. Built by tools/build-safetygate.py. */\n"
+          "   Row: [brand, model, production from, to, risk, danger, year published, case number, S = serious risk]. Built by tools/build-safetygate.py. */\n"
           "window.T3_SAFETYGATE=" + json.dumps(rows, separators=(",", ":"), ensure_ascii=False) + ";\n")
     open(out, "w").write(js); print("wrote", out, len(js), len(rows), "alerts")
 

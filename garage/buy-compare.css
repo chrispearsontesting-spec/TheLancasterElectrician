@@ -76,3 +76,24 @@ html.t3lock,html.t3lock body{overflow:hidden}
 .t3sheet .btn.grey{justify-content:center}
 @media (max-width:370px){.t3grid{grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1fr);gap:4px}.t3cell b{font-size:13px}.t3lab{font-size:10.5px}}
 .t3c .btn.t3log{font-size:14px !important;padding:10px !important;min-height:0 !important;margin-top:4px}
+/* reliability (2026-11-28) */
+.t3flags{display:grid;gap:6px;margin:0 0 10px}
+.t3flag{border-radius:12px;padding:8px 10px 8px 12px;border:1px solid;position:relative}
+.t3flag b{display:block;font-size:12.5px;font-weight:700;line-height:1.25}
+.t3flag span{display:block;font-size:11px;line-height:1.35;color:var(--dim);margin-top:2px}
+.t3flag.red{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.45)}.t3flag.red b{color:#fca5a5}
+.t3flag.amber{background:rgba(251,191,36,.08);border-color:rgba(251,191,36,.4)}.t3flag.amber b{color:#fcd34d}
+.t3cell.warn{border-color:rgba(251,191,36,.35)}.t3cell.warn b{color:#fcd34d}
+.t3sub{display:block;margin:6px 0 0;font-size:10.5px;color:var(--dim);line-height:1.35}
+.t3sub .t3conf{margin-top:0;vertical-align:1px}
+.t3line.us b .t3conf{margin:0 0 0 4px;vertical-align:1px}
+.t3curve{margin:2px 0 8px}
+.t3curve>b{display:block;font-size:12px;font-weight:650;margin-bottom:4px}
+.t3bars{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;height:58px;align-items:end}
+.t3bars>div{position:relative;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.t3bars i{display:block;background:rgba(var(--t3ar),.55);border-radius:4px 4px 0 0;min-height:2px;margin-bottom:13px}
+.t3bars u{position:absolute;left:-1px;right:-1px;height:2px;background:#9aa0a8;text-decoration:none;margin-bottom:13px;transform:translateY(1px)}
+.t3bars span{position:absolute;bottom:0;left:0;right:0;font-size:9px;color:var(--dim);text-align:center;white-space:nowrap;overflow:hidden}
+.t3src{background:none;border:0;padding:0;color:var(--t3a,#7dd3fc);font-size:10.5px;font-weight:650;text-decoration:underline;cursor:pointer}
+.t3c select.t3zone{width:100%;background:#171a20;border:1px solid var(--line);color:var(--ink);border-radius:12px;padding:10px;font-size:15px;color-scheme:dark}
+#t3Check .btn{display:block;margin-top:6px;text-align:center;font-size:13px}

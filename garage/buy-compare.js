@@ -99,6 +99,7 @@
   function userFor(plate){return store().cars[vrn(plate)]||{};}
   function setUser(plate,field,val){var s=store(),k=vrn(plate);s.cars[k]=s.cars[k]||{};if(val>0)s.cars[k][field]=val;else delete s.cars[k][field];wr(KEY,s);}
   function setMiles(m){var s=store();s.miles=m>0?m:10000;wr(KEY,s);}
+  function setZone(k,v){var s=store();if(k==="zoneDays")s.zoneDays=v>0?Math.min(31,Math.round(v)):0;else s.zone=v;wr(KEY,s);}
   function logsFor(plate){var k=vrn(plate);return (rd(LOG,[])||[]).filter(function(x){return vrn(x.plate)===k;});}
   function addLog(e){var l=rd(LOG,[])||[];e.id=e.id||("f"+Date.now().toString(36));e.added=e.added||Date.now();e.plate=vrn(e.plate);l.unshift(e);wr(LOG,l);return e;}
   function removeLog(id){wr(LOG,(rd(LOG,[])||[]).filter(function(x){return x.id!==id;}));}
@@ -129,27 +130,71 @@
     if(age!=null) age=Math.max(0,Math.round(age*10)/10);
     var O=root.T3Outlook, out=O?O.score({tests:info.tests||[],year:year,age:age!=null?Math.round(age):null,make:info.make,model:info.model,name:info.name||c.name,fuel:info.fuel,engine:info.engine,doneText:diyTextFor(c.plate)}):{score:60,costLo:300,costHi:700,miles:0,up:[],down:[]};
     var norm=normFor(info.make,info.model,info.fuel,age!=null?age:0);
-    var mot=out.score, ns=null;
-    if(norm&&norm.level!=="uk"){ns=clamp(Math.round(50+(norm.rate-norm.uk)*250),0,100);mot=Math.round(out.score*0.7+ns*0.3);}
+    var Rl=root.T3Rel, tests=info.tests||[];
+    var scan=Rl?Rl.textScan(tests):{tests:0,hits:[],penalty:0};
+    var rel0=Rl?Rl.motRel(info.make,info.model,info.fuel,age,out.miles,null):null;
+    var clk=Rl?Rl.clocking(tests,rel0&&rel0.typMiles):{flags:[],conf:"Low",perYear:null};
+    var perYear=clk.perYear||(age>0&&out.miles?Math.round(out.miles/age):(rel0&&rel0.typMiles)||8000);
+    var rel=Rl?Rl.motRel(info.make,info.model,info.fuel,age,out.miles,perYear):null;
+    var trend=Rl?Rl.trendFor(rel,year):null;
+    /* MOT reliability = this car 50 + model norm 30 + component risk ahead 20 (parts without data drop out) */
+    var ns=null, rs=null;
+    if(rel&&rel.level!=="uk"){
+      ns=clamp(Math.round(50+(rel.pass-rel.ukPass)*250+(trend?clamp((trend.idx-100)*0.5,-10,10):0)),0,100);
+      if(rel.ukNextCost>0) rs=clamp(Math.round(50-(rel.nextCost/rel.ukNextCost-1)*100),0,100);
+    }else if(!rel&&norm&&norm.level!=="uk") ns=clamp(Math.round(50+(norm.rate-norm.uk)*250),0,100);
+    var mw=50, ms=out.score*50; if(ns!=null){mw+=30;ms+=ns*30;} if(rs!=null){mw+=20;ms+=rs*20;}
+    var mot=Math.round(ms/mw);
+    var motConf=tests.length>=3?(rel&&rel.level==="model"?rel.conf:"Medium"):tests.length?"Medium":"Low";
+    if(motConf==="High"&&rel&&rel.level!=="model") motConf="Medium";
     var status=recallStatus(raw), recalls=recallsFor(info.make,info.model,year,info.fuel);
+    var rw=Rl?Rl.recallWeight(recalls):{w:3*recalls.length,high:0};
+    var sg=Rl?Rl.safetyGate(info.make,info.model,year):[];
+    var us=Rl?Rl.nhtsa(info.make,info.model,year,info.fuel):null;
+    var surv=Rl&&age!=null&&age>=4?Rl.survival(info.make,info.model,year):null;
     var pack=ctx.matchFault?ctx.matchFault(info.name||c.name,year):(root.matchFault?root.matchFault(info.name||c.name,year):null);
     var highs=((pack&&pack.faults)||[]).filter(function(f){return f.s==="high";});
     var logs=logsFor(c.plate);
     var b=70, notes=[];
     if(status==="Yes"){b-=20;notes.push({bad:1,t:"Open recall on record",d:"DVSA says a recall on this car has not been done yet. Ask for it to be fixed before you buy (free at a dealer)."});}
     else if(status==="No"){b+=5;notes.push({good:1,t:"No open recalls",d:"DVSA shows no outstanding recall on this car."});}
-    if(recalls.length&&status!=="No"){b-=Math.min(12,3*recalls.length);}
+    if(recalls.length&&status!=="No"){b-=Math.min(15,2*rw.w);}
+    else if(!recalls.length&&sg.length&&status!=="No"){b-=Math.min(3,sg.length);}
     if(highs.length){b-=Math.min(12,4*highs.length);}
+    b-=scan.penalty;
+    if(surv){if(surv.idx>=115)b+=6;else if(surv.idx>=105)b+=3;else if(surv.idx<=85)b-=6;else if(surv.idx<=95)b-=3;}
+    if(rel&&rel.level==="model"){
+      var hot=0;
+      if(rel.rust>=0.08&&rel.rust>=rel.ukRust*1.5){b-=4;hot++;}
+      if(rel.emis>=0.03&&rel.emis>=rel.ukEmis*1.5){b-=4;hot++;}
+      if(rel.oil>=0.04&&rel.oil>=rel.ukOil*1.5){b-=3;hot++;}
+      if(!hot&&rel.rust<=rel.ukRust*0.7&&rel.emis<=rel.ukEmis*0.7&&rel.oil<=rel.ukOil*0.7)b+=3;
+    }
     var open=logs.filter(function(x){return !x.fixed;}), fixedBig=logs.filter(function(x){return x.fixed&&(+x.cost||0)>=300;});
     b-=Math.min(24,8*open.length); b+=Math.min(8,4*fixedBig.length);
     var beyond=clamp(b,0,100);
-    var conf=(status==="Yes"||status==="No"||logs.length)?"High":(recalls.length||highs.length||status)?"Medium":"Low";
+    var conf=(status==="Yes"||status==="No"||logs.length)?"High":(recalls.length||highs.length||status||scan.tests>=2||surv)?"Medium":"Low";
+    /* liability flags: shown above the score, never averaged away */
+    var flags=[];
+    clk.flags.forEach(function(f){if(f.lvl!=="info")flags.push(f);});
+    if(status==="Yes") flags.push({lvl:rw.high?"red":"amber",k:"recall",t:"Open recall not done",d:rw.high?"This model has safety recalls (brakes, steering, airbags or fire). Get it fixed before you buy.":"Ask for it to be fixed before you buy. Free at a dealer."});
+    var expd=Rl?Rl.motExpired(tests,now):null; if(expd) flags.push({lvl:"amber",k:"mot",t:"MOT has run out",d:"Expired "+ukDate(expd)+". It can't be driven away until it passes."});
+    var dang=Rl?Rl.lastDanger(tests):null; if(dang) flags.push({lvl:"amber",k:"danger",t:"Dangerous defect at last MOT",d:ukDate(dang.date)+": "+dang.text.slice(0,90)});
+    var rS=scan.hits.filter(function(h){return h.k==="rustS";})[0]; if(rS&&(rS.fails||rS.repeat)) flags.push({lvl:"amber",k:"rust",t:"Structural rust on record",d:"Noted at "+rS.tests+" MOT"+(rS.tests===1?"":"s")+(rS.fails?", failed for it":"")+". Get underneath before you buy."});
+    if(raw.markedForExport===true) flags.push({lvl:"red",k:"export",t:"Marked for export",d:"DVLA says this car is marked for export."});
+    if(raw.markedAsScrapped===true) flags.push({lvl:"red",k:"scrap",t:"Marked as scrapped",d:"DVLA says this car was scrapped."});
     var fuelKey=c.fuel||(fuelCode(info.fuel)==="E"?"electric":fuelCode(info.fuel)==="D"?"diesel":"petrol");
-    var ved=root.vedAnnual?root.vedAnnual({year:year,fuel:info.fuel||fuelKey,co2:raw.co2Emissions!=null?raw.co2Emissions:null,plate:c.plate}):null;
+    var eea=Rl?Rl.eea(info.make,info.model,year,info.fuel,info.engine):null;
+    var co2=raw.co2Emissions!=null?raw.co2Emissions:null, co2Src=co2!=null?"DVLA":"";
+    if(co2==null&&eea&&eea.co2&&year&&year<2017){co2=eea.co2;co2Src="EEA typical";}
+    if(co2==null&&Rl&&year&&year>=2001&&year<2017){co2=Rl.co2FromMpg(c.official,fuelKey,c.scheme);if(co2!=null)co2Src="official mpg";}
+    var ved=root.vedAnnual?root.vedAnnual({year:year,fuel:info.fuel||fuelKey,co2:co2,plate:c.plate}):null;
+    var cz=Rl?Rl.caz(info.fuel||fuelKey,fu,year,raw.euroStatus):null;
     var nc=root.ncapFor?root.ncapFor(info.name||c.name,year):null;
     var spec=specsFor(info.make,info.model,year,info.fuel,info.engine);
     var m060=ctx.measured&&ctx.measured[vrn(c.plate)];
-    var perf={bhp:null,bhpSrc:"",bhpTxt:"",nm:null,s060:null,s060Src:"",mph:null,kg:user.kg||null};
+    var perf={bhp:null,bhpSrc:"",bhpTxt:"",nm:null,s060:null,s060Src:"",mph:null,kg:user.kg||null,kgSrc:user.kg?"you":""};
+    if(!perf.kg&&eea&&eea.kg){perf.kg=eea.kg;perf.kgSrc="off";}
     if(user.bhp){perf.bhp=user.bhp;perf.bhpSrc="you";}
     else if(spec&&spec.bhp){perf.bhp=spec.bhp;perf.bhpSrc="off";}
     else if(spec){perf.bhpTxt=spec.bhpLo+"–"+spec.bhpHi;perf.bhpSrc="off";}
@@ -161,53 +206,96 @@
     return {plate:vrn(c.plate),name:info.name||c.name||"Car",short:model.split(" ")[0],year:year,age:age,miles:out.miles||0,
       fuelKey:fuelKey,mpg:c.mpg||null,unit:c.unit||"mpg",out:out,mot:mot,normScore:ns,norm:norm,areas:faultAreas(info.make,info.model),
       status:status,recalls:recalls,highs:highs,logs:logs,openLogs:open,beyond:beyond,conf:conf,notes:notes,
-      ved:ved&&ved.ok?ved.amount:null,ins:user.ins||null,price:user.price||null,ncap:nc&&!nc.none?nc:null,spec:spec,perf:perf};
+      ved:ved&&ved.ok?ved.amount:null,vedSrc:ved&&ved.ok?(co2Src&&co2Src!=="DVLA"&&year<2017?"est":"rule"):"",co2:co2,co2Src:co2Src,ins:user.ins||null,price:user.price||null,ncap:nc&&!nc.none?nc:null,spec:spec,perf:perf,
+      rel:rel,trend:trend,scan:scan,clk:clk,perYear:perYear,typMiles:rel&&rel.typMiles,surv:surv,rw:rw,sg:sg,us:us,cz:cz,flags:flags,motConf:motConf,
+      official:c.official||null,mpgSrc:c.official?"Official":c.mpg?"You typed":"",testsN:tests.length};
   }
 
   /* ---------- the comparison ---------- */
+  var CV={High:3,Medium:2,Low:1};
+  function worse(x,y){return (CV[x]||1)<=(CV[y]||1)?x:y;}
+  function confOf(v){return v>=2.5?"High":v>=1.7?"Medium":"Low";}
+  function zoneCost(c,s){
+    var Z=root.T3Rel&&root.T3Rel.ZONES, z=Z&&Z[s.zone||"london"];
+    if(!z||!(s.zoneDays>0)||!c.cz||c.cz.ok!==false) return 0;
+    return z.day*s.zoneDays*12;
+  }
   function compare(A,B,opt){
-    opt=opt||{}; var miles=opt.miles||10000, mc=opt.monthCost||function(){return null;};
+    opt=opt||{}; var miles=opt.miles||10000, mc=opt.monthCost||function(){return null;}, st=opt.store||{zone:"london",zoneDays:0};
     var parts=[], k;
     function rel(a,b,lowerBetter){if(lowerBetter){var m=Math.min(a,b);return [m>0?100*m/a:100,m>0?100*m/b:100];}var x=Math.max(a,b);return [x>0?100*a/x:0,x>0?100*b/x:0];}
-    function add(id,w,sa,sb,row){parts.push({id:id,w:w,a:Math.round(clamp(sa,0,100)),b:Math.round(clamp(sb,0,100)),row:row});}
-    add("mot",W.mot,A.mot,B.mot);
-    add("beyond",W.beyond,A.beyond,B.beyond);
-    var runA=null, runB=null;
+    function add(id,w,sa,sb,conf){parts.push({id:id,w:w,a:Math.round(clamp(sa,0,100)),b:Math.round(clamp(sb,0,100)),conf:conf||"Medium"});}
+    add("mot",W.mot,A.mot,B.mot,worse(A.motConf||"Low",B.motConf||"Low"));
+    add("beyond",W.beyond,A.beyond,B.beyond,worse(A.conf,B.conf));
+    var runA=null, runB=null, zA=zoneCost(A,st), zB=zoneCost(B,st);
     if(A.mpg&&B.mpg){
       runA=mc(A.mpg,A.fuelKey)*miles/1000; runB=mc(B.mpg,B.fuelKey)*miles/1000;
       if(A.ved!=null&&B.ved!=null){runA+=A.ved;runB+=B.ved;}
       if(A.ins&&B.ins){runA+=A.ins;runB+=B.ins;}
-      var rr=rel(runA,runB,true); add("run",W.run,rr[0],rr[1]);
+      runA+=zA; runB+=zB;
+      var rr=rel(runA,runB,true);
+      var rc=(A.official&&B.official)?"High":"Medium"; if(A.vedSrc==="est"||B.vedSrc==="est"||A.ved==null||B.ved==null) rc=worse(rc,"Medium");
+      add("run",W.run,rr[0],rr[1],rc);
     }
     var perfOn=!!((A.perf.bhp&&B.perf.bhp)||(A.perf.s060&&B.perf.s060));
     var wA=(A.out.costLo+A.out.costHi)/2, wB=(B.out.costLo+B.out.costHi)/2, wr2=rel(wA,wB,true);
-    function wear(c,r){return ((c.age!=null?clamp(100-c.age*5,0,100):60)+clamp(100-(c.miles||0)/2000,0,100)+r)/3;}
-    add("wear",perfOn?15:W.wear,wear(A,wr2[0]),wear(B,wr2[1]));
-    if(A.price&&B.price){var pr=rel(A.price,B.price,true);add("price",W.price,pr[0],pr[1]);}
+    function wear(c,r){
+      var abs=clamp(100-(c.miles||0)/2000,0,100), ms=abs;
+      if(c.typMiles&&c.age>0){var exp=c.typMiles*c.age;ms=(abs+clamp(70-((c.miles||0)/exp-1)*40,0,100))/2;}
+      return ((c.age!=null?clamp(100-c.age*5,0,100):60)+ms+r)/3;
+    }
+    add("wear",perfOn?15:W.wear,wear(A,wr2[0]),wear(B,wr2[1]),(A.testsN&&B.testsN)?"High":"Low");
+    if(A.price&&B.price){var pr=rel(A.price,B.price,true);add("price",W.price,pr[0],pr[1],"High");}
+    var nowY=(opt.now||new Date()).getFullYear();
+    function valid(n){return !!(n&&n.tested&&nowY-n.tested<=6);}
     if(A.ncap&&B.ncap&&A.ncap.stars&&B.ncap.stars){
-      var sf=function(n){var s=n.stars*20;if(n.old)s-=20;else if(n.tested&&n.tested<2018)s-=10;return s;};
-      add("safety",W.safety,sf(A.ncap),sf(B.ncap));
+      /* Euro NCAP ratings are valid for six years (their rule): older tests count for less */
+      var sf=function(n){var s=n.stars*20;if(n.old)s-=20;if(!valid(n))s-=30;return s;};
+      add("safety",W.safety,sf(A.ncap),sf(B.ncap),valid(A.ncap)&&valid(B.ncap)?"High":"Medium");
     }
     if(perfOn){
       var sa=[],sb=[],t;
       if(A.perf.bhp&&B.perf.bhp){t=rel(A.perf.bhp,B.perf.bhp,false);sa.push(t[0]);sb.push(t[1]);}
       if(A.perf.s060&&B.perf.s060){t=rel(A.perf.s060,B.perf.s060,true);sa.push(t[0]);sb.push(t[1]);}
-      add("perf",W.perf,sa.reduce(function(x,y){return x+y;},0)/sa.length,sb.reduce(function(x,y){return x+y;},0)/sb.length);
+      var pc=(A.perf.bhpSrc==="you"||B.perf.bhpSrc==="you"||A.perf.s060Src==="you"||B.perf.s060Src==="you")?"Medium":"High";
+      add("perf",W.perf,sa.reduce(function(x,y){return x+y;},0)/sa.length,sb.reduce(function(x,y){return x+y;},0)/sb.length,pc);
     }
-    var tw=0,ta=0,tb=0;
-    parts.forEach(function(p){tw+=p.w;ta+=p.w*p.a;tb+=p.w*p.b;});
+    var tw=0,ta=0,tb=0,tc=0;
+    parts.forEach(function(p){tw+=p.w;ta+=p.w*p.a;tb+=p.w*p.b;tc+=p.w*(CV[p.conf]||1);});
     var sA=Math.round(ta/tw), sB=Math.round(tb/tw);
-    var res={a:A,b:B,parts:parts,weightTotal:tw,scoreA:sA,scoreB:sB,runA:runA,runB:runB,miles:miles,perfOn:perfOn,wearA:wA,wearB:wB};
+    var res={a:A,b:B,parts:parts,weightTotal:tw,scoreA:sA,scoreB:sB,runA:runA,runB:runB,zoneA:zA,zoneB:zB,miles:miles,perfOn:perfOn,wearA:wA,wearB:wB,
+      conf:confOf(tc/tw),nowYear:nowY,store:st};
+    res.gapNeed={High:5,Medium:8,Low:12}[res.conf];
+    res.redA=A.flags.filter(function(f){return f.lvl==="red";}); res.redB=B.flags.filter(function(f){return f.lvl==="red";});
+    /* the better buy: higher score, unless it has a red flag and the other doesn't */
+    var hi=sA>=sB?"a":"b", lo=hi==="a"?"b":"a";
+    res.best=Math.abs(sA-sB)<=res.gapNeed?"":hi;
+    if(res.best&&res["red"+hi.toUpperCase()].length&&!res["red"+lo.toUpperCase()].length) res.best=lo+"!";
+    if(res.redA.length&&res.redB.length) res.best="";
+    res.missing={a:missing(A),b:missing(B)};
     res.pros={a:prosCons(A,B,res,"a",1),b:prosCons(B,A,res,"b",1)};
     res.cons={a:prosCons(A,B,res,"a",-1),b:prosCons(B,A,res,"b",-1)};
     res.verdict=verdict(res);
     return res;
   }
+  /* missing data never counts as good: list it */
+  function missing(c){
+    var m=[];
+    if(!c.rel||c.rel.level==="uk") m.push("No model MOT figures");
+    if(!c.testsN) m.push("No MOT history");
+    if(!c.mpg) m.push("No mpg");
+    if(c.ved==null) m.push("Road tax not worked out");
+    if(!c.cz||c.cz.ok==null) m.push("Clean air zones not certain");
+    if(!c.ncap) m.push("No Euro NCAP match");
+    if(!c.surv) m.push("No survival figures");
+    if(!c.status) m.push("No recall status from DVSA");
+    return m;
+  }
   function part(res,id){for(var i=0;i<res.parts.length;i++)if(res.parts[i].id===id)return res.parts[i];return null;}
 
   function prosCons(X,Y,res,side,dir){
     var L=[], o=side==="a"?"b":"a";
-    function push(w,t){L.push({w:w,t:t});}
+    function push(w,t){var k=String(t).split(" ").slice(0,3).join(" ").toLowerCase();for(var i=0;i<L.length;i++)if(String(L[i].t).split(" ").slice(0,3).join(" ").toLowerCase()===k){L[i].w=Math.max(L[i].w,w);return;}L.push({w:w,t:t});}
     function d(id){var p=part(res,id);return p?p[side]-p[o]:0;}
     var runX=side==="a"?res.runA:res.runB, runY=side==="a"?res.runB:res.runA;
     if(dir>0){
@@ -222,7 +310,16 @@
       if(X.price&&Y.price&&Y.price-X.price>=250) push(6,gbp(Y.price-X.price)+" cheaper to buy");
       if(d("perf")>=8) push(3,(X.perf.s060&&Y.perf.s060&&X.perf.s060<Y.perf.s060)?"Quicker, 0–60 in "+X.perf.s060+" s":"More power");
       if(d("safety")>=10) push(3,"Better crash rating");
+      if(X.surv&&Y.surv&&X.surv.idx-Y.surv.idx>=10&&X.surv.idx>=100) push(5,"More of these are still on the road");
+      if(X.rel&&X.rel.level==="model"&&X.rel.rust<=X.rel.ukRust*0.6&&X.age>=6) push(4,"Rusts less than most");
+      if(X.cz&&X.cz.ok===true&&Y.cz&&Y.cz.ok===false) push(6,"Meets ULEZ and clean air zones");
     }else{
+      X.flags.forEach(function(f){push(f.lvl==="red"?12:8,f.t);});
+      if(X.cz&&X.cz.ok===false&&Y.cz&&Y.cz.ok!==false) push(6,"Charged in ULEZ and CAZ D");
+      if(X.rel&&X.rel.level==="model"&&X.rel.rust>=0.08&&X.rel.rust>=X.rel.ukRust*1.5) push(5,"Rusts more than most ("+Math.round(X.rel.rust*100)+"% get a rust note)");
+      if(X.rel&&X.rel.level==="model"&&X.rel.emis>=0.03&&X.rel.emis>=X.rel.ukEmis*1.5) push(5,"Smoke or emissions faults more common");
+      if(X.surv&&X.surv.idx<=85) push(4,"Fewer still on the road than most");
+      var sc=X.scan.hits.filter(function(h){return h.repeat&&h.k!=="rustS";})[0]; if(sc) push(5,sc.lab+" noted at "+sc.tests+" MOTs");
       if(X.status==="Yes") push(10,"Open recall on this car");
       if(X.openLogs.length) push(9,"Open fault you logged: "+X.openLogs[0].cat);
       if(X.norm&&X.norm.level==="model"&&X.norm.uk-X.norm.rate>=0.03) push(6,"Fails its MOT more than most");
@@ -246,9 +343,12 @@
     function list(a){return a.length>1?a.slice(0,-1).join(", ")+" and "+a[a.length-1]:a[0]||"";}
     var lw=leads(w).slice(0,2), ll=leads(l).slice(0,2);
     var run=(res.runA!=null&&Math.abs(res.runA-res.runB)>=50)?" The "+(res.runA<res.runB?A.short:B.short)+" is about "+gbp(Math.abs(res.runA-res.runB))+" a year cheaper to run.":"";
-    var t;
-    if(gap<=5) t="Too close to call. "+(lw.length?"The "+W2.short+" edges "+list(lw)+(ll.length?"; the "+L2.short+" is better on "+list(ll):"")+".":"They score much the same.")+run;
+    var rw=res["red"+w.toUpperCase()], rl=res["red"+l.toUpperCase()], t;
+    if(rw.length&&rl.length) t="Both cars have a red flag ("+W2.short+": "+rw[0].t.toLowerCase()+"; "+L2.short+": "+rl[0].t.toLowerCase()+"). Sort those out before comparing scores.";
+    else if(rw.length) t="The "+W2.short+" scores higher on paper, but it has a red flag: "+rw[0].t.toLowerCase()+". Treat it as the riskier buy until that's cleared. The "+L2.short+" is the safer buy for now.";
+    else if(gap<=res.gapNeed) t="Too close to call"+(res.conf!=="High"?" with the data we have":"")+". "+(lw.length?"The "+W2.short+" edges "+list(lw)+(ll.length?"; the "+L2.short+" is better on "+list(ll):"")+".":"They score much the same.")+run;
     else t="The "+W2.short+" looks the safer buy"+(lw.length?", mainly on "+list(lw):"")+"."+(ll.length?" The "+L2.short+" does better on "+list(ll)+".":"")+run;
+    if(!rw.length&&rl.length) t+=" The "+L2.short+" has a red flag: "+rl[0].t.toLowerCase()+".";
     if(res[w].status==="Yes"||res[l].status==="Yes") t+=" Get any open recall done before you buy.";
     return t;
   }
@@ -263,16 +363,22 @@
   function tableHtml(res){
     var A=res.a,B=res.b,h="", w;
     function both(id,fa,fb){w=winOf(res,id);return [fa(w==="a"),fb(w==="b")];}
-    var r=both("mot",function(x){return cell(A.mot,"This car",x);},function(x){return cell(B.mot,"This car",x);});
+    function ms(c){return c.testsN?"Based on "+c.testsN+" MOT"+(c.testsN===1?"":"s"):"No MOT history";}
+    var r=both("mot",function(x){return cell(A.mot,ms(A),x,confB(A.motConf));},function(x){return cell(B.mot,ms(B),x,confB(B.motConf));});
     h+=row("MOT reliability",r[0],r[1]);
     r=both("beyond",function(x){return cell(A.beyond,"",x,confB(A.conf));},function(x){return cell(B.beyond,"",x,confB(B.conf));});
     h+=row("Beyond MOT",r[0],r[1]);
-    function pr(c){return c.norm?cell(Math.round(c.norm.rate*100)+"%",c.norm.level==="model"?"First time · this age":c.norm.level==="make"?"Make average":"UK average",false):cell("—","No data");}
-    var na=A.norm&&B.norm&&A.norm.level!=="uk"&&B.norm.level!=="uk"?(A.norm.rate>B.norm.rate?"a":A.norm.rate<B.norm.rate?"b":""):"";
+    function pr(c){if(c.rel)return cell(Math.round(c.rel.pass*100)+"%",c.rel.level==="model"?"First time · "+nf(c.rel.n)+" tests":c.rel.level==="make"?"Make average":"UK average",false);return c.norm?cell(Math.round(c.norm.rate*100)+"%",c.norm.level==="model"?"First time · this age":c.norm.level==="make"?"Make average":"UK average",false):cell("—","No data");}
+    var ra=A.rel?A.rel.pass:A.norm&&A.norm.rate, rb=B.rel?B.rel.pass:B.norm&&B.norm.rate, lv=function(c){return c.rel?c.rel.level:c.norm?c.norm.level:"uk";};
+    var na=ra!=null&&rb!=null&&lv(A)!=="uk"&&lv(B)!=="uk"?(ra>rb?"a":ra<rb?"b":""):"";
     h+=row("Model pass rate",pr(A).replace("t3cell'","t3cell"+(na==="a"?" win":"")+"'"),pr(B).replace("t3cell'","t3cell"+(na==="b"?" win":"")+"'"));
     w=winOf(res,"run");
     var sub=res.miles.toLocaleString("en-GB")+" miles";
     h+=row("Yearly running",res.runA!=null?cell(gbp(res.runA),sub,w==="a"):cell("—","Needs mpg"),res.runB!=null?cell(gbp(res.runB),sub,w==="b"):cell("—","Needs mpg"));
+    function tx(c){return c.ved!=null?cell(gbp(c.ved),c.vedSrc==="est"?"Estimate from official mpg":"A year",false):cell("—","Check on GOV.UK");}
+    h+=row("Road tax",tx(A),tx(B));
+    function cz(c){if(!c.cz)return cell("—","Not checked");var z=c===A?res.zoneA:res.zoneB;return cell(c.cz.ok===true?"Meets":c.cz.ok===false?"Charged":"Check V5C",c.cz.ok===false&&z?gbp(z)+" a year at your days":esc(c.cz.why),c.cz.ok===true&&!(c===A?B:A).cz.ok);}
+    h+=row("ULEZ / CAZ",cz(A),cz(B));
     var wa=res.wearA<res.wearB?"a":res.wearA>res.wearB?"b":"";
     h+=row("3-year wear",cell(gbp(A.out.costLo)+"–"+gbp(A.out.costHi).slice(1),"Typical jobs ahead",wa==="a"),cell(gbp(B.out.costLo)+"–"+gbp(B.out.costHi).slice(1),"Typical jobs ahead",wa==="b"));
     w=winOf(res,"wear");
@@ -281,7 +387,7 @@
     w=winOf(res,"price");
     h+=row("Asking price",A.price?cell(gbp(A.price),"You typed",w==="a"):cell("—","Type below"),B.price?cell(gbp(B.price),"You typed",w==="b"):cell("—","Type below"));
     w=winOf(res,"safety");
-    function sf(c,x){return c.ncap&&c.ncap.stars?cell(c.ncap.stars+"★","NCAP"+(c.ncap.tested?" "+c.ncap.tested:""),x):cell("—","No match");}
+    function sf(c,x){if(!(c.ncap&&c.ncap.stars))return cell("—","No match");var t=c.ncap.tested, old=t&&res.nowYear-t>6;return cell(c.ncap.stars+" stars","Euro NCAP"+(t?" "+t:"")+(old?" · over 6 years old":""),x);}
     h+=row("Safety",sf(A,w==="a"),sf(B,w==="b"));
     return "<div class='t3card' id='t3Table'><div class='t3head'><h3>Side by side</h3><span class='muted'>Winner highlighted</span></div><div class='t3grid'><div class='t3h'></div><div class='t3h'>"+esc(A.short)+"</div><div class='t3h'>"+esc(B.short)+"</div>"+h+"</div></div>";
   }
@@ -325,6 +431,14 @@
     if(c.areas.length){
       h+="<p class='t3line'><b>Most common MOT fails, this model</b><span>"+c.areas.map(function(a){var pct=Math.round(a.share*100), u=a.uk!=null?Math.round(a.uk*100):null;return esc(a.name.replace(/, reflectors and electrical equipment/i," and electrics"))+" "+pct+"%"+(u!=null?(pct>u+1?" (UK "+u+"%)":pct<u-1?" (UK "+u+"%)":""):"");}).join(" · ")+"</span></p>";
     }
+    c.scan.hits.forEach(function(x){
+      h+="<p class='t3line"+(x.fails||x.repeat?" bad":"")+"'><b>"+esc(x.lab)+" on this car's MOTs</b><span>"+x.tests+" of "+c.scan.tests+" tests"+(x.fails?" · failed "+x.fails+(x.fails===1?" time":" times"):" · advisory")+(x.last?" · last "+esc(ukDate(x.last)):"")+modelRate(c,x.k)+"</span></p>";
+    });
+    c.clk.flags.filter(function(f){return f.lvl==="info";}).forEach(function(f){h+="<p class='t3line'><b>"+esc(f.t)+"</b><span>"+esc(f.d)+"</span></p>";});
+    if(c.testsN>=2&&!c.clk.flags.length) h+="<p class='t3line good'><b>Mileage looks consistent</b><span>"+c.clk.points+" readings, no drops or big gaps</span></p>";
+    if(c.surv) h+="<p class='t3line"+(c.surv.idx>=105?" good":c.surv.idx<=95?" bad":"")+"'><b>"+c.surv.pct+"% of "+c.surv.year+" "+esc(title(c.surv.model))+" cars still licensed</b><span>"+(c.surv.base?"All "+c.surv.year+" cars: "+c.surv.base+"%":"")+" · DfT VEH0124 · "+c.surv.conf+"</span></p>";
+    if(c.sg.length) h+="<p class='t3line'><b>"+c.sg.length+" EU Safety Gate alert"+(c.sg.length===1?"":"s")+"</b><span>"+c.sg.slice(0,2).map(function(g){return esc(g.risk)+(g.year?" ("+g.year+")":"");}).join(" · ")+(c.recalls.length?" · Usually the same as the UK recalls":"")+"</span></p>";
+    if(c.us&&root.T3Rel) h+="<p class='t3line us'><b>US twin notes <span class='t3conf lo'>Low · not scored</span></b><span>"+esc(root.T3Rel.nhtsaText(c.us))+" "+esc(c.us.why)+". NHTSA.</span></p>";
     if(c.highs.length) h+="<p class='t3line'><b>Known checks</b><span>"+c.highs.slice(0,3).map(function(f){return esc(shortFault(f.t));}).join(" · ")+"</span></p>";
     c.logs.forEach(function(l){
       h+="<p class='t3line"+(l.fixed?"":" bad")+"'><b>"+esc(l.cat)+(l.fixed?" · fixed":" · open")+"</b><span>"+[l.date?esc(ukDate(l.date)):"",l.miles?Number(l.miles).toLocaleString("en-GB")+" miles":"",l.cost?gbp(l.cost):"",esc(l.note||"")].filter(Boolean).join(" · ")+"</span><button type='button' class='t3x' data-del='"+esc(l.id)+"'>Remove</button></p>";
@@ -332,21 +446,85 @@
     h+="<button type='button' class='btn grey t3log' data-plate='"+esc(c.plate)+"'>Log a fault</button>";
     return "<div class='t3bm'><h4>"+esc(c.short)+" "+confB(c.conf)+"</h4>"+h+"</div>";
   }
+  function nf(n){return Number(n||0).toLocaleString("en-GB");}
+  function modelRate(c,k){
+    var r=c.rel; if(!r||r.level==="uk") return "";
+    var m={rust:["rust","ukRust"],rustS:["rust","ukRust"],oil:["oil","ukOil"],smoke:["emis","ukEmis"],emis:["emis","ukEmis"],dpf:["emis","ukEmis"],mil:["emis","ukEmis"]}[k];
+    if(!m) return "";
+    return " · this model "+Math.round(r[m[0]]*100)+"%, UK "+Math.round(r[m[1]]*100)+"%";
+  }
+  function relHtml(res){
+    var A=res.a,B=res.b; if(!A.rel&&!B.rel) return "";
+    function pc(v){return v==null?"—":(v<0.1&&v>0?(Math.round(v*1000)/10):Math.round(v*100))+"%";}
+    function cmp(c,v,u,low){if(!c.rel||v==null)return cell("—","No data");var bad=low?v>u*1.15:v<u*0.97, good=low?v<u*0.85:v>u*1.03;return "<div class='t3cell"+(good?" win":"")+(bad?" warn":"")+"'><b>"+pc(v)+"</b><span>UK "+pc(u)+"</span></div>";}
+    var h="";
+    h+=row("Pass first time",cmp(A,A.rel&&A.rel.pass,A.rel&&A.rel.ukPass),cmp(B,B.rel&&B.rel.pass,B.rel&&B.rel.ukPass));
+    h+=row("Rust noted",cmp(A,A.rel&&A.rel.rust,A.rel&&A.rel.ukRust,1),cmp(B,B.rel&&B.rel.rust,B.rel&&B.rel.ukRust,1));
+    h+=row("Smoke / emissions",cmp(A,A.rel&&A.rel.emis,A.rel&&A.rel.ukEmis,1),cmp(B,B.rel&&B.rel.emis,B.rel&&B.rel.ukEmis,1));
+    h+=row("Oil leak",cmp(A,A.rel&&A.rel.oil,A.rel&&A.rel.ukOil,1),cmp(B,B.rel&&B.rel.oil,B.rel&&B.rel.ukOil,1));
+    function nx(c){if(!c.rel)return cell("—","No data");return "<div class='t3cell"+(c.rel.nextCost<c.rel.ukNextCost*0.9?" win":c.rel.nextCost>c.rel.ukNextCost*1.15?" warn":"")+"'><b>"+gbp(c.rel.nextCost)+"</b><span>UK "+gbp(c.rel.ukNextCost)+"</span></div>";}
+    h+=row("Next MOT repairs",nx(A),nx(B));
+    function top(c){if(!c.rel)return "";var t=c.rel.comps.slice(0,3);return "<div class='t3bm'><h4>"+esc(c.short)+" "+confB(c.rel.conf)+"</h4><p class='t3line'><b>Most likely at the next MOT</b><span>"+t.map(function(x){return esc(x.name)+" "+Math.round(x.p*100)+"% (UK "+Math.round(x.uk*100)+"%), £"+x.lo+"–"+x.hi;}).join(" · ")+"</span></p>"+curve(c)+trendLine(c)+"<p class='t3sub'>"+(c.rel.level==="model"?"Based on "+nf(c.rel.nAll)+" MOTs of this model":c.rel.level==="make"?"Make average, "+nf(c.rel.n)+" MOTs":"UK average only")+" · "+esc(c.rel.band)+(c.rel.mband?" · "+esc(c.rel.mband):"")+"</p></div>";}
+    function curve(c){
+      var pts=c.rel.curve.filter(function(x){return x.rust!=null;}); if(pts.length<2) return "";
+      var mx=Math.max.apply(null,pts.map(function(x){return Math.max(x.rust,x.uk||0);}))||1;
+      return "<div class='t3curve' aria-label='Rust by age'><b>Rust by age</b><div class='t3bars'>"+pts.map(function(x){return "<div><i style='height:"+Math.round(x.rust/mx*100)+"%'></i><u style='bottom:"+Math.round((x.uk||0)/mx*100)+"%'></u><span>"+esc(x.label.replace(" years","y"))+"</span></div>";}).join("")+"</div><span class='t3sub'>Bars: this model · line: UK</span></div>";
+    }
+    function trendLine(c){var t=c.trend;if(!t)return "";return "<p class='t3line"+(t.idx>=105?" good":t.idx<=95?" bad":"")+"'><b>"+c.year+" cars "+(t.idx>=105?"do better":t.idx<=95?"do worse":"are about average")+" for their age</b><span>Pass rate index "+t.idx+" (UK = 100), model years "+t.from+"–"+t.to+"</span></p>";}
+    return "<div class='t3card' id='t3Rel'><div class='t3head'><h3>Model MOT record</h3><span class='muted'>This age · vs UK</span></div><div class='t3grid'><div class='t3h'></div><div class='t3h'>"+esc(A.short)+"</div><div class='t3h'>"+esc(B.short)+"</div>"+h+"</div><div class='t3two'>"+top(A)+top(B)+"</div><p class='t3note'>DVSA anonymised MOT results "+yrs((A.rel||B.rel).years)+". Repair costs are typical UK ranges, not quotes.</p></div>";
+  }
+  function flagsHtml(res){
+    function one(c){return c.flags.map(function(f){return "<div class='t3flag "+f.lvl+"'><b>"+esc(c.short)+": "+esc(f.t)+"</b><span>"+esc(f.d||"")+"</span></div>";}).join("");}
+    var h=one(res.a)+one(res.b);
+    return h?"<div class='t3flags'>"+h+"</div>":"";
+  }
+  function checkHtml(res){
+    if(!root.T3Rel) return "";
+    var la=root.T3Rel.checkLinks(res.a.plate), lb=root.T3Rel.checkLinks(res.b.plate);
+    if(!la.length&&!lb.length) return "<div class='t3card' id='t3Check' hidden></div>";
+    function c(x,l){return "<div><b class='t3sm'>"+esc(x.short)+"</b>"+l.map(function(k){return "<a class='btn grey' href='"+esc(k.url)+"' target='_blank' rel='noopener sponsored'>"+esc(k.name)+" · "+esc(k.price)+"</a>";}).join("")+"</div>";}
+    return "<div class='t3card' id='t3Check'><div class='t3head'><h3>Finance and write-off check</h3><span class='muted'>Paid · opens their site</span></div><div class='t3two'>"+c(res.a,la)+c(res.b,lb)+"</div><p class='t3note'>Our free checks can't see outstanding finance, theft or insurance write-offs. We may earn a small fee if you buy a check.</p></div>";
+  }
+  function zoneHtml(){
+    var s=store(), Z=root.T3Rel&&root.T3Rel.ZONES; if(!Z) return "";
+    return "<div class='t3two'><div><label>Clean air zone</label><select class='t3zone' data-k='zone'>"+Object.keys(Z).map(function(k){return "<option value='"+k+"'"+((s.zone||"london")===k?" selected":"")+">"+esc(Z[k].lab)+" £"+Z[k].day+"</option>";}).join("")+"</select></div><div><label>Days a month in it</label><input type='number' inputmode='numeric' class='t3in' data-k='zoneDays' value='"+(s.zoneDays||"")+"' placeholder='0'/></div></div>";
+  }
   function inputsHtml(res){
     function f(c){var u=userFor(c.plate);function i(k,lab,ph){return "<label>"+lab+"</label><input type='number' inputmode='decimal' class='t3in' data-plate='"+esc(c.plate)+"' data-k='"+k+"' value='"+(u[k]||"")+"' placeholder='"+ph+"'/>";}
-      return "<div><b class='t3sm'>"+esc(c.short)+"</b>"+i("price","Asking price £","9495")+i("ins","Insurance £ a year","Quote")+i("bhp","Power bhp",c.spec&&c.spec.bhpLo?String(c.spec.bhpLo):"")+i("s060","0–60 s","")+i("kg","Weight kg","")+"</div>";}
-    return "<details class='t3card t3you'><summary>Your figures <span class='muted'>price, insurance, power</span></summary><label>Miles a year</label><input type='number' inputmode='numeric' class='t3in' data-k='miles' value='"+store().miles+"'/><div class='t3two'>"+f(res.a)+f(res.b)+"</div><p class='t3note'>Saved on this phone. A Performance mode 0–60 for your own car is used first.</p></details>";
+      return "<div><b class='t3sm'>"+esc(c.short)+"</b>"+i("price","Asking price £","9495")+i("ins","Insurance £ a year","Quote")+i("bhp","Power bhp",c.spec&&c.spec.bhpLo?String(c.spec.bhpLo):"")+i("s060","0–60 s","")+i("kg","Weight kg",c.perf.kgSrc==="off"?String(c.perf.kg):"")+"</div>";}
+    return "<details class='t3card t3you'><summary>Your figures <span class='muted'>price, insurance, power</span></summary><label>Miles a year</label><input type='number' inputmode='numeric' class='t3in' data-k='miles' value='"+store().miles+"'/>"+zoneHtml()+"<div class='t3two'>"+f(res.a)+f(res.b)+"</div><p class='t3note'>Saved on this phone. A Performance mode 0–60 for your own car is used first.</p></details>";
   }
   function verdictHtml(res){
-    var wa=res.scoreA>=res.scoreB, wb=res.scoreB>=res.scoreA;
-    return "<div class='t3verdict'><div class='t3head'><h3>Verdict</h3><button type='button' class='t3how'>How we score</button></div><div class='t3scores'>"+
-      "<div class='t3score"+(wa?" best":"")+"'><span class='n'>"+res.scoreA+"</span><span class='l'>"+esc(res.a.short)+"</span><span class='e'>Estimate · out of 100</span></div>"+
-      "<div class='t3score"+(wb?" best":"")+"'><span class='n'>"+res.scoreB+"</span><span class='l'>"+esc(res.b.short)+"</span><span class='e'>Estimate · out of 100</span></div></div><p>"+esc(res.verdict)+"</p></div>";
+    var b=res.best.replace("!",""), wa=b==="a", wb=b==="b";
+    var lab=function(side){return res.best===side+"!"?"Safer buy":res.best===side?"Better buy":"";};
+    return "<div class='t3verdict'><div class='t3head'><h3>Verdict</h3><button type='button' class='t3how'>How we score</button></div>"+flagsHtml(res)+"<div class='t3scores'>"+
+      "<div class='t3score"+(wa?" best":"")+"'><span class='n'>"+res.scoreA+"</span><span class='l'>"+esc(res.a.short)+"</span><span class='e'>"+(lab("a")||"Estimate · out of 100")+"</span></div>"+
+      "<div class='t3score"+(wb?" best":"")+"'><span class='n'>"+res.scoreB+"</span><span class='l'>"+esc(res.b.short)+"</span><span class='e'>"+(lab("b")||"Estimate · out of 100")+"</span></div></div><p>"+esc(res.verdict)+"</p>"+
+      "<p class='t3sub'>Confidence "+confB(res.conf)+" · needs a "+res.gapNeed+"-point gap to call it"+(res.missing.a.length+res.missing.b.length?" · Missing: "+esc(uniq(res.missing.a.concat(res.missing.b)).slice(0,3).map(function(x,i){return i?x:x.charAt(0).toLowerCase()+x.slice(1);}).join(", ").replace(/ No /g," no ")):"")+"</p></div>";
   }
-  function credits(){return "<p class='t3credit'>MOT, recalls and pass rates: DVSA, contains public sector information licensed under the Open Government Licence v3.0. Specs: data sourced from cardata.wiki, available under CC BY 4.0. Not official advice.</p>";}
+  function yrs(y){return y&&y.length?y[0]+"–"+y[y.length-1]:"2018–2025";}
+  function uniq(a){var o=[];a.forEach(function(x){if(o.indexOf(x)<0)o.push(x);});return o;}
+  function credits(){return "<p class='t3credit'>MOT, recalls and pass rates: DVSA, contains public sector information licensed under the Open Government Licence v3.0. Specs: data sourced from cardata.wiki, available under CC BY 4.0. Not official advice. <button type='button' class='t3src'>Sources and credits</button></p>";}
+  function creditsHtml(){
+    var L=[
+      ["MOT history for each car","DVSA MOT History API. Contains public sector information licensed under the Open Government Licence v3.0."],
+      ["Model MOT record, rust, emissions, oil leaks, trends","DVSA anonymised MOT test results and items "+yrs((root.T3_MOTREL||{}).years)+". Contains public sector information licensed under the Open Government Licence v3.0."],
+      ["UK recalls","DVSA vehicle recalls data. Open Government Licence v3.0."],
+      ["Cars still on the road","Department for Transport, Vehicle licensing statistics table VEH0124. Open Government Licence v3.0."],
+      ["Official mpg and CO2","Vehicle Certification Agency car fuel data. Open Government Licence v3.0."],
+      ["Road tax rules","GOV.UK vehicle tax rate tables. Open Government Licence v3.0."],
+      ["Clean air zones","GOV.UK, Transport for London, Birmingham City Council and Bristol City Council published rules."],
+      ["Specs","Data sourced from cardata.wiki, available under CC BY 4.0."],
+      root.T3_EEA?["Kerb weight and power","© European Environment Agency (EEA) / DG CLIMA, CO2 emissions from new passenger cars. CC BY 4.0."]:null,
+      ["EU product alerts","European Commission Safety Gate weekly reports. CC0 1.0."],
+      ["US twin notes","US National Highway Traffic Safety Administration complaints, recalls and service bulletins. US government work. Low confidence, not scored."],
+      ["Euro NCAP","Star ratings and test year shown as plain text. Euro NCAP is not connected with this app."]
+    ].filter(Boolean);
+    return "<div class='t3handle'></div><h3>Sources and credits</h3><p class='muted'>Free open data only. Nothing here is official advice.</p>"+L.map(function(x){return "<p class='t3line'><b>"+esc(x[0])+"</b><span>"+esc(x[1])+"</span></p>";}).join("")+"<button type='button' class='btn grey t3close'>Done</button>";
+  }
   function html(res){
-    return "<div class='t3c'>"+verdictHtml(res)+pcHtml(res)+tableHtml(res)+perfHtml(res)+inputsHtml(res)+
-      "<div class='t3card' id='t3Beyond'><div class='t3head'><h3>Beyond MOT</h3><span class='muted'>Confidence shown</span></div><div class='t3two'>"+beyondHtml(res.a)+beyondHtml(res.b)+"</div><p class='t3note'>Fault logs stay on this phone. Anonymous sharing is off.</p></div>"+credits()+"</div>";
+    return "<div class='t3c'>"+verdictHtml(res)+pcHtml(res)+tableHtml(res)+relHtml(res)+perfHtml(res)+inputsHtml(res)+
+      "<div class='t3card' id='t3Beyond'><div class='t3head'><h3>Beyond MOT</h3><span class='muted'>Confidence shown</span></div><div class='t3two'>"+beyondHtml(res.a)+beyondHtml(res.b)+"</div><p class='t3note'>Fault logs stay on this phone. Anonymous sharing is off.</p></div>"+checkHtml(res)+credits()+"</div>";
   }
 
   function howHtml(res){
@@ -354,14 +532,16 @@
     var tw=res?res.weightTotal:100;
     function r(id,lab,txt,w){var pct=res?(on[id]?Math.round(on[id]*100/tw):0):w;return "<div class='t3w"+(res&&!on[id]?" off":"")+"'><div><b>"+lab+"</b><span>"+txt+"</span><div class='t3bar'><i style='width:"+pct+"%'></i></div></div><span class='pct'>"+(res&&!on[id]?"Off":pct+"%")+"</span></div>";}
     return "<div class='t3handle'></div><h3>How we score</h3><p class='muted'>Same rules for every car. Estimate only."+(res?" Shares shown for this pair.":"")+"</p>"+
-      r("mot","MOT history","This car's MOT record, plus how often this model passes first time at this age (DVSA, "+((root.T3_MOTNORMS||{}).year||2025)+" tests).",25)+
-      r("beyond","Beyond MOT","Open recall on this car, UK recall campaigns, known checks, and faults you log.",15)+
-      r("run","Running cost","Fuel at your yearly miles, road tax, and an insurance quote if you type both.",25)+
+      r("mot","MOT history","Half this car's own MOTs, 30% how this model passes first time at this age and mileage, 20% the repairs likely at its next MOT (DVSA, all tests since May 2018).",25)+
+      r("beyond","Beyond MOT","Open recall (safety recalls count more), rust, oil, smoke and other notes on this car's MOTs, how many of this model are still on the road, known checks, and faults you log.",15)+
+      r("run","Running cost","Fuel at your yearly miles, road tax, clean air zone charges at your days, and an insurance quote if you type both.",25)+
       r("wear","Age, miles and wear","How far through a typical life it is, and typical jobs ahead. 15% when performance counts.",20)+
       r("price","Asking price","Only when you type both prices.",10)+
-      r("safety","Safety","Euro NCAP stars when both match. Older tests count for less.",5)+
+      r("safety","Safety","Euro NCAP stars when both match. Ratings over 6 years old count for less.",5)+
       r("perf","Performance","Only when both cars have power or 0–60. Badged Official, Measured or You typed.",5)+
-      "<p class='t3note'><b>Confidence.</b> High: DVSA gave this car's recall status, or you logged faults. Medium: model campaigns or known checks only. Low: little to go on. The MOT misses engines, gearboxes, most electrics, batteries, software, turbos, DPFs and timing chains, so these come from recalls, known checks and your logs.</p>"+
+      "<p class='t3note'><b>Red and amber flags</b> show above the scores and are never averaged away. A car with a red flag (mileage going backwards, an open safety recall, marked for export or scrapped) can't be the better buy.</p>"+
+      "<p class='t3note'><b>Calling a winner.</b> The gap must be over 5 points when confidence is High, 8 when Medium and 12 when Low. Otherwise it's too close to call. Missing data never counts as good.</p>"+
+      "<p class='t3note'><b>Confidence.</b> High: this car's own records, or a model with 1,000+ MOTs at this age. Medium: 300–999 MOTs, the make average, or model campaigns. Low: little to go on. The MOT misses engines, gearboxes, most electrics, batteries, software, turbos, DPFs and timing chains, so these come from recalls, known checks and your logs.</p>"+
       "<p class='t3note'>Missing parts drop out and the rest scale to 100. No Which? or What Car survey data.</p>"+credits()+
       "<button type='button' class='btn grey t3close'>Done</button>";
   }
@@ -394,18 +574,22 @@
   function close(){var bg=document.getElementById("t3Sheet");if(bg){bg.classList.remove("open");bg.innerHTML="";}document.documentElement.classList.remove("t3lock");}
 
   var last=null;
+  /* reliability tables: fetched only when Compare opens, then cached by the service worker */
+  var REL_DATA=["data/mot-rel.js?v=1","data/survival-uk.js?v=1","data/safetygate-cars.js?v=1","data/nhtsa-notes.js?v=1"];
   function render(el,cars,helpers){
     if(!el) return Promise.resolve(null);
     helpers=helpers||{};
     var box=document.getElementById("t3Full");
     if(!box){box=document.createElement("div");box.id="t3Full";el.appendChild(box);}
     box.innerHTML="<p class='muted'>Working out the scores…</p>";
-    return Promise.all([loadScript("data/recalls-uk.js?v=1"),loadScript("data/specs-uk.js?v=1"),measured060(cars.a.plate),measured060(cars.b.plate)]).then(function(r){
+    var relLoad=loadScript("reliability.js?v=1").then(function(){return Promise.all(REL_DATA.map(function(f){return loadScript(f);}));});
+    return Promise.all([loadScript("data/recalls-uk.js?v=1"),loadScript("data/specs-uk.js?v=1"),measured060(cars.a.plate),measured060(cars.b.plate),relLoad]).then(function(r){
       var meas={}; if(r[2]) meas[vrn(cars.a.plate)]=r[2]; if(r[3]) meas[vrn(cars.b.plate)]=r[3];
       function go(){
         var ctx={measured:meas};
         var A=prep(Object.assign({},cars.a,{user:userFor(cars.a.plate)}),ctx), B=prep(Object.assign({},cars.b,{user:userFor(cars.b.plate)}),ctx);
-        last=compare(A,B,{miles:store().miles,monthCost:helpers.monthCost||root.monthCost});
+        var st=store();
+        last=compare(A,B,{miles:st.miles,monthCost:helpers.monthCost||root.monthCost,store:{zone:st.zone||"london",zoneDays:+st.zoneDays||0}});
         box.innerHTML=html(last);
         wire(box,go);
       }
@@ -415,10 +599,12 @@
   }
   function wire(box,again){
     box.querySelectorAll(".t3in").forEach(function(i){
-      i.onchange=function(){var v=parseFloat(i.value)||0;if(i.getAttribute("data-k")==="miles")setMiles(v);else setUser(i.getAttribute("data-plate"),i.getAttribute("data-k"),v);
+      i.onchange=function(){var v=parseFloat(i.value)||0;if(i.getAttribute("data-k")==="miles")setMiles(v);else if(i.getAttribute("data-k")==="zoneDays")setZone("zoneDays",v);else setUser(i.getAttribute("data-plate"),i.getAttribute("data-k"),v);
         var open=box.querySelector(".t3you")&&box.querySelector(".t3you").open;again();if(open&&box.querySelector(".t3you"))box.querySelector(".t3you").open=true;};
     });
     var how=box.querySelector(".t3how"); if(how) how.onclick=function(){sheet(howHtml(last));};
+    box.querySelectorAll(".t3src").forEach(function(b){b.onclick=function(){sheet(creditsHtml());};});
+    var zs=box.querySelector(".t3zone"); if(zs) zs.onchange=function(){setZone("zone",zs.value);again();if(box.querySelector(".t3you"))box.querySelector(".t3you").open=true;};
     box.querySelectorAll(".t3x").forEach(function(b){b.onclick=function(){removeLog(b.getAttribute("data-del"));again();};});
     box.querySelectorAll(".t3log").forEach(function(b){b.onclick=function(){
       var p=b.getAttribute("data-plate"), c=last&&(last.a.plate===p?last.a:last.b);
@@ -433,6 +619,6 @@
   }
 
   root.T3Compare={W:W,CATS:CATS,normFor:normFor,faultAreas:faultAreas,recallsFor:recallsFor,recallStatus:recallStatus,specsFor:specsFor,
-    prep:prep,compare:compare,verdict:verdict,html:html,howHtml:howHtml,logHtml:logHtml,render:render,
+    prep:prep,compare:compare,verdict:verdict,html:html,howHtml:howHtml,creditsHtml:creditsHtml,setZone:setZone,logHtml:logHtml,render:render,
     addLog:addLog,logsFor:logsFor,removeLog:removeLog,userFor:userFor,setUser:setUser,setMiles:setMiles,diyTextFor:diyTextFor,showHow:function(){sheet(howHtml(last));}};
 })(typeof window!=="undefined"?window:globalThis);

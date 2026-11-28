@@ -3,6 +3,7 @@
 // - Per-IP rate limit: uses the MOT_LIMITER rate-limit binding when deployed (see wrangler.toml),
 //   falls back to a best-effort in-memory counter (per Worker isolate, resets when it recycles).
 // - Caches the DVSA OAuth token in memory until shortly before it expires.
+import { vesHandle } from "./ves-lib.js";
 
 const ALLOWED_ORIGINS = ["https://thelancasterelectrician.com", "https://www.thelancasterelectrician.com", "https://trac3.co.uk", "https://www.trac3.co.uk"];
 // Trac3 Cloudflare Pages project: production trac3.pages.dev and its branch previews (e.g. preview-chris-pass-2026-11-1.trac3.pages.dev).
@@ -1021,6 +1022,9 @@ export async function handle(req, env, ctx) {
       const path = u.pathname.replace(/\/+$/, "") || "/";
       if (path === "/fuel") {
         return fuelHandle(u.searchParams, headers, env, ctx);
+      }
+      if (path === "/ves") {
+        return vesHandle(u.searchParams, headers, env);
       }
     }
 

@@ -371,7 +371,7 @@ function findCompare(side){
     var rec=sureMpg(info.name,fuel,info);
     var cost=rec&&rec.costMpg, official=rec&&rec.official;
     var unit=(rec&&rec.unit)||(fuel==="electric"?"mi/kWh":"mpg");
-    cmpCars[side]={fuel:fuel,name:info.name,plate:plate,mpg:cost,official:official,realWorld:rec&&rec.realWorld,unit:unit,phev:rec&&rec.phev,officialLabel:rec&&rec.officialLabel,realWorldLabel:rec&&rec.realWorldLabel,info:info};
+    cmpCars[side]={fuel:fuel,name:info.name,plate:plate,mpg:cost,official:official,realWorld:rec&&rec.realWorld,unit:unit,phev:rec&&rec.phev,officialLabel:rec&&rec.officialLabel,scheme:rec&&rec.scheme,realWorldLabel:rec&&rec.realWorldLabel,info:info};
     if(cost){
       mpgEl.value=cost;
       mpgEl.className="hide";

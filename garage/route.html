@@ -103,6 +103,10 @@ details.fold[open]>summary{margin-bottom:12px}
 .cycle.on,.pcell.on{border-color:rgba(var(--accent-rgb),.5) !important;box-shadow:none !important}
 #err:empty{display:none !important}
 #tripCard .err{margin:10px 0 0}
+.rchg{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #222226}.rchg:first-of-type{margin-top:6px}
+.rchg>div{flex:1;min-width:0}.rchg span{display:block;font-size:14px;font-weight:600}.rchg em{display:block;font-style:normal;color:#8b8b8b;font-size:12px;margin-top:2px}
+.rchg>b{font-size:14px;white-space:nowrap}.rchg a{color:#0b0c0e;background:var(--accent,#7dd3fc);border-radius:10px;padding:7px 12px;font-size:13px;font-weight:700;text-decoration:none}
+.rchg.ok>b{color:#8b8b8b}
 </style>
 </head>
 <body>
@@ -204,6 +208,7 @@ details.fold[open]>summary{margin-bottom:12px}
 <script src="./route-cost.js?v=1"></script>
 <script src="./fuel-compare.js?v=1"></script>
 <script src="./route-plus.js?v=1"></script>
+<script src="./route-gov.js?v=1"></script>
 <script>
 (function(){
   function apply(p){

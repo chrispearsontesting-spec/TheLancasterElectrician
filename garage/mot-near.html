@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8"/>
+<script src="./accent.js?v=1"></script>
+<script src="./app-lock.js?v=4"></script>
+<script src="./car-scope.js?v=1"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#0b0c0e"/>
+<title>Find an MOT centre</title>
+<meta name="description" content="MOT test centres near you, from the DVSA list."/>
+<meta property="og:type" content="website"/>
+<meta property="og:site_name" content="Trac3"/>
+<meta property="og:title" content="Find an MOT centre · Trac3"/>
+<meta property="og:description" content="MOT test centres near you, from the DVSA list."/>
+<meta property="og:url" content="https://thelancasterelectrician.com/garage/mot-near.html"/>
+<meta property="og:image" content="https://thelancasterelectrician.com/garage/og-image.png?v=4"/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content="Trac3 – your car organiser for UK drivers"/>
+<meta property="og:locale" content="en_GB"/>
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:title" content="Find an MOT centre · Trac3"/>
+<meta name="twitter:description" content="MOT test centres near you, from the DVSA list."/>
+<meta name="twitter:image" content="https://thelancasterelectrician.com/garage/og-image.png?v=4"/>
+<link rel="manifest" href="./manifest.json"/>
+<link rel="icon" href="./favicon.ico?v=6" sizes="any"/>
+<link rel="icon" href="./icon.svg?v=6" type="image/svg+xml"/>
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=6"/>
+<script src="./sw-reg.js?v=1" defer></script>
+<link rel="stylesheet" href="./tool-bar.css?v=8"/>
+<link rel="stylesheet" href="./gov-pages.css?v=1"/>
+</head>
+<body>
+<header class="appbar"><h1>Find an MOT centre</h1></header>
+<section class="gcard">
+<div class="row2"><input id="pc" autocomplete="postal-code" placeholder="Postcode, e.g. LA1 1AA"/><button type="button" class="go" id="find">Find</button></div>
+<button type="button" class="btn ghost" id="here">Use my location</button>
+<p class="err" id="err"></p>
+</section>
+<div id="list"></div>
+<p class="credit" id="cred">DVSA active MOT test stations. Contains public sector information licensed under the Open Government Licence v3.0. Distances are approximate (postcode district).</p>
+<a class="btn backBtn" href="costs.html">Back</a>
+<script src="./mot-near.js?v=1"></script>
+</body>
+</html>

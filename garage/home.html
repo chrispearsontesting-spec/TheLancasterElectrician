@@ -25,9 +25,9 @@
 <meta name="twitter:description" content="MOT, tax and insurance reminders, service cost estimates, receipts, route costs and a share-for-sale report. Free, and your data stays on your phone."/>
 <meta name="twitter:image" content="https://thelancasterelectrician.com/garage/og-image.png?v=4"/>
 <link rel="manifest" href="./manifest.json"/>
-<link rel="icon" href="./favicon.ico?v=6" sizes="any"/>
-<link rel="icon" href="./icon.svg?v=6" type="image/svg+xml"/>
-<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=6"/>
+<link rel="icon" href="./favicon.ico?v=7" sizes="any"/>
+<link rel="icon" href="./icon.svg?v=7" type="image/svg+xml"/>
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=7"/>
 <script src="./sw-reg.js?v=1" defer></script>
 <link rel="stylesheet" href="./plates.css?v=1"/>
 <style>
@@ -262,8 +262,6 @@ body{padding-top:0;overflow-x:hidden}
 .heroWrap{margin:0 -12px;position:relative}
 .hero{height:var(--hh) !important;border-radius:0 0 24px 24px !important;border:0 !important}
 .hero img{height:100% !important;object-position:50% 74% !important}
-.hero::before{content:"";position:absolute;inset:0 0 auto 0;height:90px;background:linear-gradient(rgba(0,0,0,.28),transparent);z-index:1;pointer-events:none}
-.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(transparent,rgba(11,12,14,.55) 45%,rgba(11,12,14,.92));z-index:2;pointer-events:none}
 .hint{left:14px !important;top:calc(var(--nh) + 10px) !important}
 .fuelFab{z-index:3 !important;left:14px !important;bottom:calc(var(--bh) + 10px) !important;width:40px !important;height:40px !important;background:rgba(11,12,14,.45) !important;border-color:rgba(255,255,255,.2) !important;-webkit-backdrop-filter:blur(10px) !important;backdrop-filter:blur(10px) !important}
 .bar{position:relative !important;z-index:5 !important;margin:calc(-1 * var(--bh)) 0 12px !important;height:var(--bh) !important;background:transparent !important;border:0 !important;padding:14px 4px 0 !important}
@@ -385,7 +383,7 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 <input id="photoPick" type="file" accept="image/*,image/gif" hidden/>
 <input id="plateCam" type="file" accept="image/*" capture="environment" hidden/>
 <div id="deck"><div class="pg" id="pgLive">
-<div class="topRow"><img class="brandLogo" src="./header-logo.svg" alt="Trac3" width="92" height="26"/><button type="button" id="gear" aria-label="Settings" title="Settings" data-ico="settings"></button></div>
+<div class="topRow"><button type="button" id="gear" aria-label="Settings" title="Settings" data-ico="settings"></button></div>
 <section id="emptyCar"><h2>Add your car</h2><p>Enter your plate. Trac3 fills in the details, MOT and tax dates.</p>
 <form id="emptyForm" action="#">
 <div class="plateEntry"><div class="ukPlate"><span class="ukStrip">UK</span><input id="emptyPlate" type="text" inputmode="text" enterkeyhint="search" placeholder="AB12 CDE" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Number plate"/></div></div>
@@ -431,7 +429,7 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 <a class="btn wide" href="reminders.html?v=16" data-ico="cal">Reminders</a>
 <a class="btn wide" href="privacy.html" data-ico="doc">Privacy</a>
 <div class="fxRow"><span class="fxLab" id="fxLab">Car swipe effect</span><div class="fxSeg" id="fxSeg" role="radiogroup" aria-labelledby="fxLab"><button type="button" role="radio" data-fx="slide" aria-checked="true">Slide</button><button type="button" role="radio" data-fx="turn" aria-checked="false">Page turn</button></div></div>
-<div class="fxRow stack"><span class="fxLab" id="hpLab">Show number plate on home</span><div class="fxSeg" id="hpSeg" role="radiogroup" aria-labelledby="hpLab"><button type="button" role="radio" data-hp="on" aria-checked="true">On</button><button type="button" role="radio" data-hp="off" aria-checked="false">Off</button></div></div>
+<div class="fxRow stack"><span class="fxLab" id="hpLab">Show number plate on home</span><div class="fxSeg" id="hpSeg" role="radiogroup" aria-labelledby="hpLab"><button type="button" role="radio" data-hp="on" aria-checked="false">On</button><button type="button" role="radio" data-hp="off" aria-checked="true">Off</button></div></div>
 <div class="fxRow stack"><span class="fxLab" id="lpLab">Logo position</span><div class="fxSeg" id="lpSeg" role="radiogroup" aria-labelledby="lpLab"><button type="button" role="radio" data-lp="left" aria-checked="true">Left</button><button type="button" role="radio" data-lp="centre" aria-checked="false">Centre</button><button type="button" role="radio" data-lp="right" aria-checked="false">Right</button></div></div>
 <div class="psSet" id="psSet"></div>
 <div class="accSet" id="accSet"></div>
@@ -546,7 +544,7 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./home-swipe.js?v=1"></script>
 <script src="./accent-picker.js?v=1"></script>
 <script src="./plate-style.js?v=1"></script>
-<script src="./home-prefs.js?v=2"></script>
+<script src="./home-prefs.js?v=3"></script>
 <script src="./reminders-web.js?v=2"></script>
 <script>
 (function(){

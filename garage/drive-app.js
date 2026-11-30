@@ -172,7 +172,7 @@ function startGps(){
   },function(e){document.getElementById("err").textContent=e.message||"Location blocked";},{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
 }
 /* Live preview: the road camera opens as soon as the page loads (no Start needed) and the same stream is recorded when Start is pressed. */
-var pre=null,recTimer=null,previewing=null;
+var pre=null,recTimer=null,previewing=null,bgMode=false;
 function showCam(ok,msg){
   var v=document.getElementById("rear"), b=document.getElementById("allowCam");
   if(v) v.classList.toggle("live",!!ok);
@@ -215,7 +215,14 @@ async function start(){
     ppl=fuel.indexOf("petrol")>=0?+pr.petrol_ppl:+pr.diesel_ppl;
   }catch(e){}
   if(navigator.wakeLock){try{wake=await navigator.wakeLock.request("screen")}catch(e){}}
-  if(!trackOnly){
+  bgMode=false;
+  if(!trackOnly&&window.D3DashBg&&D3DashBg.use()){
+    // Record in background: the app's dashcam service takes the camera so it keeps going in Maps/Spotify or with Trac3 closed.
+    releaseCam();
+    bgMode=await D3DashBg.start();
+    if(bgMode) document.getElementById("err").textContent="Recording in the background. You can leave Trac3; the camera view is off while it records.";
+  }
+  if(!trackOnly&&!bgMode){
     // Main rear-facing camera only, pointing out through the windscreen.
     var rear=await preview();
     if(!rear) document.getElementById("err").textContent="Road camera not available.";
@@ -255,6 +262,16 @@ function stop(){
       document.getElementById("rec").textContent="Saved";
     });
   }
+  if(bgMode){
+    // The clip and the journey are saved by the app and appear in the Drive diary.
+    bgMode=false; D3DashBg.stop();
+    if(wake){try{wake.release()}catch(e){}}
+    wake=null; clearInterval(recTimer); recTimer=null;
+    document.getElementById("err").textContent="";
+    document.getElementById("go").textContent="Start";document.getElementById("go").classList.remove("stop");
+    document.getElementById("rec").textContent="Saved";
+    preview(); return;
+  }
   if(rec&&rec.state!=="inactive"){
     rec.onstop=function(){ finish(new Blob(chunks,{type:rec.mimeType||"video/webm"})); rec=null; };
     try{rec.stop()}catch(e){finish(null)}
@@ -277,6 +294,12 @@ purgeClips();
   if(b) b.onclick=function(){ preview(); };
   // Release the camera when the page goes away or is hidden (unless a journey is recording); reopen it on return.
   window.addEventListener("pagehide",function(){ if(!on) releaseCam(); });
-  document.addEventListener("visibilitychange",function(){ if(document.hidden){ if(!on) releaseCam(); } else if(!on) preview(); });
+  document.addEventListener("visibilitychange",function(){ if(document.hidden){ if(!on) releaseCam(); } else if(!on) preview(); else if(bgMode) D3DashBg.status().then(function(s){ if(!s.running) stop(); }); });
+  // Background dashcam already running (started earlier or by car Bluetooth): show it as recording.
+  if(window.D3DashBg&&D3DashBg.available()) D3DashBg.status().then(function(s){ if(!s.running||on) return;
+    releaseCam(); on=true; bgMode=true; started=s.dashStart||Date.now();
+    document.getElementById("go").textContent="Stop";document.getElementById("go").classList.add("stop");
+    document.getElementById("rec").textContent="REC"; document.getElementById("err").textContent="Recording in the background. You can leave Trac3; the camera view is off while it records.";
+    tickTimer(); clearInterval(recTimer); recTimer=setInterval(tickTimer,1000); });
   preview();
 })();

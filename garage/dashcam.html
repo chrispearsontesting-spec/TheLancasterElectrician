@@ -107,6 +107,18 @@ a.backBtn.ib.fixed{position:absolute;left:max(14px,env(safe-area-inset-left));ri
 .kwarn .ico,.kwarn svg{width:18px;height:18px;fill:#fdba74;flex:none;margin-top:1px}
 .kwarn b{font-weight:600;color:#f2f2f2}
 .kcard .go{width:100%;margin-top:14px}
+.kcard{max-height:92vh;overflow:auto}
+.ksub{margin:14px 2px 8px;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8b8b8b}
+.kcard h2+.ksub{margin-top:0}
+.kbg{background:#18181b;border:1px solid #2a2a2e;border-radius:14px;overflow:hidden}
+.krow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;cursor:pointer}
+.krow+.krow{border-top:1px solid #2a2a2e}
+.krow span{display:flex;flex-direction:column;gap:2px}.krow b{font-size:15px;color:#f2f2f2;font-weight:600}.krow small{color:#8b8b8b;font-size:12.5px;line-height:1.35}
+.krow input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:999px;background:#3a3a3f;position:relative;margin:0;cursor:pointer;transition:background .2s}
+.krow input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.krow input:checked{background:var(--accent)}.krow input:checked::after{transform:translateX(18px)}
+.krow input:disabled{opacity:.45}
+.knote{margin:8px 2px 0;font-size:12.5px;line-height:1.45;color:#b8bec8}.knote a{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -122,7 +134,7 @@ a.backBtn.ib.fixed{position:absolute;left:max(14px,env(safe-area-inset-left));ri
   <div class="ctl">
     <div class="rail glass">
       <button class="ib" id="flip" type="button" aria-label="Flip camera" title="Flip camera"><svg viewBox="0 -960 960 960" aria-hidden="true"><path d="M160-160v-80h110l-16-14q-52-46-73-105t-21-119q0-111 66.5-197.5T400-790v84q-72 26-116 88.5T240-478q0 45 17 87.5t53 78.5l10 10v-98h80v240H160Zm400-10v-84q72-26 116-88.5T720-482q0-45-17-87.5T650-648l-10-10v98h-80v-240h240v80H690l16 14q49 49 71.5 106.5T800-482q0 111-66.5 197.5T560-170Z"/></svg></button>
-      <button class="ib" id="keepBtn" type="button" data-ico="settings" data-iconed="1" aria-haspopup="dialog" aria-label="Clip storage" title="Clip storage"><span class="ico" data-k="settings"></span></button>
+      <button class="ib" id="keepBtn" type="button" data-ico="settings" data-iconed="1" aria-haspopup="dialog" aria-label="Dashcam settings" title="Dashcam settings"><span class="ico" data-k="settings"></span></button>
       <a class="ib" id="diaryBtn" href="calendar.html" data-ico="book" data-iconed="1" aria-label="Clips in Drive diary" title="Clips in Drive diary"><span class="ico" data-k="book"></span></a>
     </div>
     <button id="go" type="button">Start</button>
@@ -131,7 +143,8 @@ a.backBtn.ib.fixed{position:absolute;left:max(14px,env(safe-area-inset-left));ri
 </div>
 <div class="ksheet hide" id="keepSheet" role="dialog" aria-modal="true" aria-labelledby="keepTitle">
   <section class="kcard" id="keepCard">
-    <h2 id="keepTitle">Clip storage</h2>
+    <h2 id="keepTitle">Dashcam settings</h2>
+    <h3 class="ksub">Clip storage</h3>
     <div class="kopts" id="keepOpts" role="radiogroup" aria-label="Clip storage">
       <button type="button" role="radio" data-mode="loop"><b>Loop</b><small>Keep the last 24 hours</small></button>
       <button type="button" role="radio" data-mode="save"><b>Save each day</b><small>Delete after a set time</small></button>
@@ -140,14 +153,21 @@ a.backBtn.ib.fixed{position:absolute;left:max(14px,env(safe-area-inset-left));ri
     <label class="kdays" id="keepDaysRow" for="keepDays">Delete after
       <select id="keepDays"><option value="1">1 day</option><option value="3">3 days</option><option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option></select>
     </label>
+    <h3 class="ksub">Background</h3>
+    <div class="kbg">
+      <label class="krow" for="bgOn"><span><b>Record in background</b><small>Keeps recording in Maps, Spotify or with Trac3 closed</small></span><input type="checkbox" id="bgOn" role="switch"/></label>
+      <label class="krow" for="btOn"><span><b>Auto-start with car Bluetooth</b><small>Dashcam and journey tracking start when your car connects</small></span><input type="checkbox" id="btOn" role="switch"/></label>
+    </div>
+    <p class="knote" id="bgNote" hidden></p>
     <p class="kwarn" id="keepWarn"><span class="ico" data-k="warning"></span><span>Saving clips uses phone storage. <b id="keepUse">Checking space…</b></span></p>
     <button class="go" id="keepDone" type="button">Done</button>
   </section>
 </div>
 <script src="./dash-keep.js?v=1"></script>
 <script src="./cam-flip.js?v=1"></script>
-<script src="drive-app.js?v=9"></script>
+<script src="drive-app.js?v=10"></script>
 <script src="./dash-keep-ui.js?v=2"></script>
+<script src="./dash-bg.js?v=1"></script>
 <script>(function(){function ic(){document.querySelectorAll(".stage [data-k]").forEach(function(el){if(!el.firstChild&&window.dipstickIcon)el.innerHTML=window.dipstickIcon(el.getAttribute("data-k"))||""})}ic();window.addEventListener("load",ic);setTimeout(ic,300);})();</script>
 <script>(function(){var r=document.getElementById("rec");function u(){document.body.classList.toggle("on",/^(REC|TRACKING)$/.test(r.textContent.trim()));}new MutationObserver(u).observe(r,{childList:true,characterData:true,subtree:true});u();})();</script>
 </body>

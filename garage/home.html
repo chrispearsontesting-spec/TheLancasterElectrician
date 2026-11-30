@@ -4,7 +4,7 @@
 <meta charset="UTF-8"/>
 <script src="./accent.js?v=2"></script>
 <script>try{var _l=localStorage.getItem("gt.logoPos");document.documentElement.setAttribute("data-logo",_l==="centre"||_l==="right"?_l:"left")}catch(e){}</script>
-<script src="./app-lock.js?v=4"></script>
+<script src="./app-lock.js?v=5"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="theme-color" content="#0b0c0e"/>
 <link rel="stylesheet" href="./ui.css?v=83"/>
@@ -254,20 +254,24 @@ body.noCars .fuelFab{display:none}
 .sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .swName{display:block;text-align:center;color:#8b8b8b;font-size:12px;margin:4px 0 2px;min-height:15px}
 /* Home header: full-bleed photo, clean top bar (no logo notch), cog over the photo, photo runs behind the car selector */
-:root{--bg0:#0b0c0e;--nw:128px;--nh:58px;--nr:20px;--hh:min(380px,max(236px,40vh));--bh:108px}
+:root{--bg0:#0b0c0e;--nw:128px;--nh:58px;--nr:20px;--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);--bh:108px}
 html,body{touch-action:pan-y}
-body{padding-top:0;padding-bottom:16px;overflow-x:hidden}
+body{padding-top:0;padding-bottom:0;overflow-x:hidden}
 #deck{position:relative;margin:0 -12px;overflow-x:clip}
-#deck .pg{position:relative;padding:env(safe-area-inset-top,0px) 12px 0}
-html.native-app #deck .pg{padding-top:0}
-html.native-app .topRow{top:0}
+#deck .pg{position:relative;box-sizing:border-box;display:flex;flex-direction:column;min-height:100dvh;padding:var(--sat) 12px max(12px,var(--sab)) 12px}
+html.native-app[data-webview-inset="1"] #deck .pg{padding-top:0}
+html.native-app[data-webview-inset="1"] .topRow{top:0}
+/* Solid black strip behind status-bar icons. Height is --sat (real inset, or 0 when the WebView is already padded). */
+#deck .pg::before{content:"";position:absolute;top:0;left:0;right:0;height:var(--sat);background:#000;z-index:8;pointer-events:none}
+html.native-app[data-webview-inset="1"] #deck .pg::before{content:none;height:0}
 #deck>.ghost{position:absolute;left:0;top:0;width:100%}
-.topRow{position:absolute;top:env(safe-area-inset-top,0px);left:0;right:0;height:var(--nh);z-index:6;pointer-events:none}
+.topRow{position:absolute;top:var(--sat);left:0;right:0;height:var(--nh);z-index:6;pointer-events:none}
 .topRow .brandLogo{position:absolute !important;left:16px !important;top:calc((var(--nh) - 24px)/2 - 2px) !important;height:24px !important;width:auto !important;display:block !important;pointer-events:auto !important}
 .topRow #gear{position:absolute !important;right:12px !important;top:12px !important;width:42px !important;height:42px !important;background:rgba(11,12,14,.42) !important;border:1px solid rgba(255,255,255,.22) !important;-webkit-backdrop-filter:blur(10px) !important;backdrop-filter:blur(10px) !important;color:#f2f2f2 !important;box-shadow:0 2px 10px rgba(0,0,0,.25) !important;pointer-events:auto !important}
 .topRow #gear .ico{color:#f2f2f2 !important}
-.heroWrap{margin:0 -12px;position:relative}
-.hero{height:var(--hh) !important;border-radius:0 0 24px 24px !important;border:0 !important}
+.heroWrap{margin:0 -12px;position:relative;flex:1 1 auto;min-height:236px;display:flex;flex-direction:column}
+.hero{flex:1 1 auto;height:auto !important;min-height:236px;border-radius:0 0 24px 24px !important;border:0 !important}
+#car{flex:0 0 auto}
 .hero img{height:100% !important;object-position:50% 74% !important}
 .hint{left:14px !important;top:calc(var(--nh) + 10px) !important}
 .fuelFab{z-index:3 !important;left:14px !important;bottom:calc(var(--bh) + 10px) !important;width:40px !important;height:40px !important;background:rgba(11,12,14,.45) !important;border-color:rgba(255,255,255,.2) !important;-webkit-backdrop-filter:blur(10px) !important;backdrop-filter:blur(10px) !important}
@@ -387,6 +391,25 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 </head>
 <body>
 <script src="./splash.js?v=3"></script>
+<script>
+/* --sat = real status-bar height. If the WebView is already inset (native flag), leave it at 0 so we don't double-pad. */
+(function(){
+  if(!document.documentElement.classList.contains("native-app")) return;
+  if(document.documentElement.getAttribute("data-webview-inset")==="1") return;
+  function setSat(n){ document.documentElement.style.setProperty("--sat", Math.max(0,Math.round(n))+"px"); }
+  if(typeof window.__trac3StatusPadCss==="number" && window.__trac3StatusPadCss>0){
+    document.documentElement.setAttribute("data-webview-inset","1"); return;
+  }
+  var probe=document.createElement("div");
+  probe.style.cssText="position:fixed;visibility:hidden;pointer-events:none;height:env(safe-area-inset-top,0px)";
+  (document.documentElement).appendChild(probe);
+  var envH=probe.getBoundingClientRect().height;
+  probe.remove();
+  if(envH>0){ setSat(envH); return; }
+  var P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.StatusBar;
+  if(P&&P.getInfo){ P.getInfo().then(function(i){ setSat((i&&i.height)||0); }).catch(function(){}); }
+})();
+</script>
 <input id="photoPick" type="file" accept="image/*,image/gif" hidden/>
 <input id="plateCam" type="file" accept="image/*" capture="environment" hidden/>
 <div id="deck"><div class="pg" id="pgLive">

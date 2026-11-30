@@ -117,7 +117,7 @@
       var P=C.Plugins.Driv3Biometric; if(!P) return null;
       return {name:"face or fingerprint",
         available:function(){ return P.isAvailable().then(function(r){ return !!(r&&r.isAvailable); }).catch(function(){ return false; }); },
-        unlock:function(){ return P.verifyIdentity({title:"Unlock Trac3",subtitle:"Trac3"}).then(function(){ return true; },function(){ return false; }); }};
+        unlock:function(){ return P.verifyIdentity({title:"Unlock Wallet",subtitle:"Trac3"}).then(function(){ return true; },function(){ return false; }); }};
     }catch(e){ return null; }
   }
   /* Website: the same face / fingerprint / screen-lock sheet through this phone's Trac3 passkey
@@ -160,12 +160,12 @@
   }
   function lockNow(){ ss.removeItem("d3.unlock"); if(isOn()) show(); }
   function guard(){ if(!isOn()) return; if(unlocked()) ss.removeItem("d3.hiddenAt"); else show(); }
+  /* Wallet-only: do not prompt on app start or resume. Wallet (and Security > Lock now) call lockNow(). */
   doc.addEventListener("visibilitychange",function(){
     if(doc.visibilityState==="hidden"){ if(isOn()&&!intentFresh()) ss.setItem("d3.hiddenAt",String(Date.now())); }
     else if(intentFresh()){ if(!ss.getItem(BACK)) ss.setItem(BACK,String(Date.now())); ss.removeItem("d3.hiddenAt"); }
-    else { if(isOn()&&!unlocked()) show(); else ss.removeItem("d3.hiddenAt"); }
+    else ss.removeItem("d3.hiddenAt");
   });
-  root.addEventListener("pageshow",function(e){ if(e.persisted) guard(); });
   var api={
     isOn:isOn, lockNow:lockNow, guard:guard, intentPass:intentPass, intentFresh:intentFresh,
     // Turn on / change: needs the current PIN when one is set. Returns true on success.
@@ -178,10 +178,11 @@
   };
   root.Driv3Lock=api;
   if(root.Driv3LockProvider) provider=root.Driv3LockProvider;
-  guard();
+  /* Not calling guard() — the lock only runs when Wallet (or Lock now) asks. */
 })(typeof window!=="undefined"?window:globalThis);
 
 (function(){
+  if(typeof document==="undefined") return;
   var s=document.createElement("script");
   s.src="./widget-bridge.js?v=1";
   s.defer=true;

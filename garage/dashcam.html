@@ -155,7 +155,7 @@ a.backBtn.ib.fixed{position:absolute;left:max(14px,env(safe-area-inset-left));ri
     </label>
     <h3 class="ksub">Background</h3>
     <div class="kbg">
-      <label class="krow" for="bgOn"><span><b>Record in background</b><small>Keeps recording in Maps, Spotify or with Trac3 closed</small></span><input type="checkbox" id="bgOn" role="switch"/></label>
+      <label class="krow" for="bgOn"><span><b>Record in background</b><small>Dashcam keeps recording even when the app is closed.</small></span><input type="checkbox" id="bgOn" role="switch"/></label>
       <label class="krow" for="btOn"><span><b>Auto-start with car Bluetooth</b><small>Dashcam and journey tracking start when your car connects</small></span><input type="checkbox" id="btOn" role="switch"/></label>
     </div>
     <p class="knote" id="bgNote" hidden></p>
@@ -165,7 +165,7 @@ a.backBtn.ib.fixed{position:absolute;left:max(14px,env(safe-area-inset-left));ri
 </div>
 <script src="./dash-keep.js?v=1"></script>
 <script src="./cam-flip.js?v=1"></script>
-<script src="drive-app.js?v=10"></script>
+<script src="drive-app.js?v=11"></script>
 <script src="./dash-keep-ui.js?v=2"></script>
 <script src="./dash-bg.js?v=1"></script>
 <script>(function(){function ic(){document.querySelectorAll(".stage [data-k]").forEach(function(el){if(!el.firstChild&&window.dipstickIcon)el.innerHTML=window.dipstickIcon(el.getAttribute("data-k"))||""})}ic();window.addEventListener("load",ic);setTimeout(ic,300);})();</script>

@@ -48,15 +48,16 @@
 
   /* ---- one renderer per type ---- */
   var R={};
-  R.j=async function(){ var t=driveLog().filter(function(x){ return x&&String(x.id)===ID; })[0]; if(!t) return null;
+  R.j=async function(){ var t=driveLog().filter(function(x){ return x&&(String(x.id)===ID||(x.ids||[]).map(String).indexOf(ID)>=0); })[0]; if(!t) return null;
     if(t.type==="run"){ T="run"; return R.run(); }
     var how=t.auto?"Bluetooth journey":(t.hasClip||t.trackOnly===false)?"Dashcam journey":"Journey";
     var title=(t.from||t.to)?(t.from||"Start")+" → "+(t.to||"Finish"):how, ms=(t.end||0)-(t.when||0), hrs=ms/36e5, miles=+t.miles||0;
     var elec=t.mikwh!=null&&t.mpg==null, eff=elec?t.mikwh:t.mpg, used=eff?(elec?miles/eff:miles/eff*4.54609):0;
-    var v=await clip(t.id), h=hero("loc",title,when(t.when)+(t.end?" – "+hm(t.end):""),[[how]]);
+    var v=null, cids=(t.clipIds||[]).concat([t.id]); for(var ci=0;ci<cids.length&&!v;ci++) v=await clip(cids[ci]);
+    var h=hero("loc",title,when(t.when)+(t.end?" – "+hm(t.end):""),[[how]]);
     if(v) h+=media({title:"Dashcam clip",video:{src:url(v),cap:(window.D3DashKeep?D3DashKeep.label():"Loop · last 24 hours")+"."}});
     h+="<section class='card' id='evBig'><div class='big'><b>"+esc(gbp(t.cost))+"</b><span>for "+miles.toFixed(1)+" miles</span></div></section>";
-    h+=stats([["Distance",miles.toFixed(1)+" mi"],["Time",dur(ms)],["Average speed",hrs>0.01&&miles?Math.round(miles/hrs)+" mph":""],[elec?"Economy":"MPG",eff?(elec?(+eff).toFixed(1)+" mi/kWh":(+eff).toFixed(1)):""]]);
+    h+=stats([["Distance",(t.est?"~":"")+miles.toFixed(1)+" mi"+(t.est?" (road estimate)":"")],["Time",dur(ms)],["Average speed",hrs>0.01&&miles?Math.round(miles/hrs)+" mph":""],[elec?"Economy":"MPG",eff?(elec?(+eff).toFixed(1)+" mi/kWh":(+eff).toFixed(1)):""]]);
     h+=lines("Cost",[[elec?"Energy used":"Fuel used",used?used.toFixed(elec?1:2)+(elec?" kWh":" L"):""],[elec?"Price":"Fuel price",t.ppl?(+t.ppl).toFixed(1)+(elec?"p per kWh":"p per litre"):""]].filter(function(r){return r[1]}),gbp(t.cost));
     h+=places(t.from,t.to);
     var day=key(t.when);

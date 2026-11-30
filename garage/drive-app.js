@@ -172,7 +172,8 @@ function startGps(){
   },function(e){document.getElementById("err").textContent=e.message||"Location blocked";},{enableHighAccuracy:true,maximumAge:1000,timeout:15000});
 }
 /* Live preview: the road camera opens as soon as the page loads (no Start needed) and the same stream is recorded when Start is pressed. */
-var pre=null,recTimer=null,previewing=null,bgMode=false;
+var pre=null,recTimer=null,previewing=null,bgMode=false,natJ=false;
+var NAT=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()), NTR=NAT&&Capacitor.Plugins&&Capacitor.Plugins.Driv3Track;
 function showCam(ok,msg){
   var v=document.getElementById("rear"), b=document.getElementById("allowCam");
   if(v) v.classList.toggle("live",!!ok);
@@ -229,6 +230,7 @@ async function start(){
     if(rear) startRec(rear);
   }
   startGps();
+  if(NTR&&!bgMode){ try{ var ns=await NTR.status(); if(!ns.running){ await NTR.startJourney(); natJ=true; } }catch(e){} }
   on=true;
   document.getElementById("go").textContent="Stop";document.getElementById("go").classList.add("stop");
   document.getElementById("rec").textContent=trackOnly?"TRACKING":"REC";
@@ -245,12 +247,17 @@ async function saveTrip(blob){
   localStorage.setItem("gt.driveLog",JSON.stringify(list.slice(0,500)));
   if(blob&&blob.size){
     var name="driv3-"+new Date(started).toISOString().slice(0,16).replace(/[:T]/g,"-")+".webm";
-    var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click();
-    putClip(id,blob).catch(function(){});
+    // Website: also download a copy. In the app the clip stays in the app (the share sheet can't take a long video).
+    if(!NAT) { var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; a.click(); }
+    try{ await putClip(id,blob); }catch(e){
+      trip.hasClip=false; try{ var l2=JSON.parse(localStorage.getItem("gt.driveLog")||"[]"); l2.forEach(function(x){ if(x.id===id) x.hasClip=false; }); localStorage.setItem("gt.driveLog",JSON.stringify(l2)); }catch(e2){}
+      document.getElementById("err").textContent="The clip was too big to save on this phone.";
+    }
   }
 }
 function stop(){
   on=false;
+  if(natJ){ natJ=false; try{ NTR.stopJourney(); }catch(e){} setTimeout(function(){ if(window.driv3PullJourneys) window.driv3PullJourneys().then(function(){ if(window.D3JFix) D3JFix.run(); }); },2500); }
   if(watch!=null) navigator.geolocation.clearWatch(watch);
   watch=null;
   function finish(blob){

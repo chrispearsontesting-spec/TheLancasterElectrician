@@ -164,6 +164,14 @@ button.btn.addw .ico,button.btn.addw svg{color:var(--on-accent) !important;fill:
 .evi.more{width:auto;font-size:9.5px;font-weight:700;color:#c8c8cc;letter-spacing:-.02em;padding-left:1px}
 @media (max-width:370px){.evi,.evi svg{width:11px;height:11px}.evi.more{font-size:9px}}
 .legend .evi{width:15px;height:15px}.legend .evi svg{width:15px;height:15px}
+.mpgTap{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--accent,#7dd3fc);cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.est{font-weight:400;color:#9aa3b0;font-size:11.5px}
+.playClip{width:100%;justify-content:center}
+.clipDlg{width:min(96vw,520px);padding:12px;border:1px solid #2a2a2e;border-radius:16px;background:#141416;color:#f2f2f2}
+.clipDlg::backdrop{background:rgba(0,0,0,.75)}
+.clipDlg video{width:100%;border-radius:10px;background:#000;margin-top:8px}
+.clipHead .btn{width:auto;flex:none;padding:8px 14px;min-height:0}
+.clipHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 </style>
 </head>
 <body>
@@ -203,6 +211,7 @@ button.btn.addw .ico,button.btn.addw svg{color:var(--on-accent) !important;fill:
 <script src="./car-scope.js?v=1"></script>
 <script src="./diy-work.js?v=3"></script>
 <script src="./ev-url.js?v=1"></script>
+<script src="./journey-fix.js?v=1"></script>
 <script>
 var view=new Date();
 view.setDate(1);
@@ -250,7 +259,7 @@ function render(sel){
     var tm=new Date(t.when).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
     var end=t.end?new Date(t.end).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"";
     var ico = (window.dipstickIconHtml?dipstickIconHtml(t.type==="run"?"flag":"pin","ico"):"");
-    return "<div class='card' data-id='"+t.id+"' data-ev='"+D3Ev.url(t.type==="run"?"run":"j",t.id,sel)+"'><b class='title'>"+ico+(t.from||"Start")+" → "+(t.to||"Finish")+"</b><p class='muted'>"+tm+(end?" – "+end:"")+(t.type==="run"&&t.time?" · "+t.time:"")+"</p><div class='kv'><span>Miles</span><b>"+(+t.miles||0).toFixed(2)+"</b></div><div class='kv'><span>Cost</span><b>£"+(+t.cost||0).toFixed(2)+"</b></div><div class='kv'><span>MPG</span><b>"+(t.mpg||"-")+"</b></div><div class='row'><button class='btn' type='button' data-edit='"+t.id+"'>✎ Edit</button></div><div class='edit hide' id='ed-"+t.id+"'><label>Miles per gallon for this trip</label><input type='number' step='0.1' value='"+(t.mpg||"")+"' data-mpg='"+t.id+"'/><div class='row'><button class='btn' type='button' data-save='"+t.id+"'>Save mpg</button><button class='btn' type='button' data-del='"+t.id+"'>Delete journey</button></div></div></div>";
+    return "<div class='card' data-id='"+t.id+"' data-ev='"+D3Ev.url(t.type==="run"?"run":"j",t.id,sel)+"'><b class='title'>"+ico+(t.from||"Start")+" → "+(t.to||"Finish")+"</b><p class='muted'>"+tm+(end?" – "+end:"")+(t.type==="run"&&t.time?" · "+t.time:"")+"</p><div class='kv'><span>Miles</span><b>"+(t.est?"~":"")+(+t.miles||0).toFixed(2)+(t.est?" <small class='est'>road estimate</small>":"")+"</b></div><div class='kv'><span>Cost</span><b>£"+(+t.cost||0).toFixed(2)+"</b></div><div class='kv'><span>MPG</span><button type='button' class='mpgTap' data-edit='"+t.id+"' aria-label='Edit MPG'>"+(t.mpg?(+t.mpg).toFixed(1).replace(/\.0$/,""):"Set")+" <span aria-hidden='true'>✎</span></button></div>"+(t.hasClip?"<div class='row'><button class='btn playClip' type='button' data-play='"+t.id+"'>Play dashcam clip</button></div>":"")+"<div class='row'><button class='btn' type='button' data-edit='"+t.id+"'>✎ Edit</button></div><div class='edit hide' id='ed-"+t.id+"'><label>Miles per gallon for this trip</label><input type='number' inputmode='decimal' step='0.1' value='"+(t.mpg||(window.D3JFix?D3JFix.carMpg(t):"")||"")+"' data-mpg='"+t.id+"'/><p class='muted' data-prev='"+t.id+"'></p><div class='row'><button class='btn' type='button' data-save='"+t.id+"'>Save mpg</button><button class='btn' type='button' data-del='"+t.id+"'>Delete journey</button></div></div></div>";
   }).join("")+rItems.map(function(t){ return "<div class='card route' data-ev='"+D3Ev.url("route",t.when,sel)+"'><b class='title'>🗺 "+escR(t.title||((t.from||"")+" \u2192 "+(t.to||"")))+"</b><p class='muted'>Saved route · "+(+t.miles||0).toFixed(1)+" mi · one way "+moneyTxt(t.oneGBP!=null?t.oneGBP:scoreTrip(t).gbp)+"</p></div>"; }).join("");
 }
 function remByDay(){
@@ -317,7 +326,7 @@ document.getElementById("list").addEventListener("click",function(e){
   var edit=e.target.closest("[data-edit]");
   if(edit){
     var box=document.getElementById("ed-"+edit.getAttribute("data-edit"));
-    if(box) box.classList.toggle("hide");
+    if(box){ box.classList.toggle("hide"); var mi=box.querySelector("[data-mpg]"); if(mi&&!box.classList.contains("hide")){ mi.focus(); mi.select&&mi.select(); mi.dispatchEvent(new Event("input",{bubbles:true})); } }
     return;
   }
   var save=e.target.closest("[data-save]");
@@ -328,12 +337,13 @@ document.getElementById("list").addEventListener("click",function(e){
     if(!mpg||mpg<=0) return;
     var list=logs().map(function(t){
       if(t.id!==id) return t;
-      t.mpg=mpg;
+      t.mpg=mpg; t.mpgEdited=true;
       t.cost=+costOf(t,mpg).toFixed(2);
       return t;
     });
     saveLogs(list); render(selected); return;
   }
+  var pl=e.target.closest("[data-play]"); if(pl){ playClip(pl.getAttribute("data-play")); return; }
   var del=e.target.closest("[data-del]");
   if(del && confirm("Delete this journey?")){
     var id=del.getAttribute("data-del");
@@ -341,6 +351,25 @@ document.getElementById("list").addEventListener("click",function(e){
     render(selected);
   }
 });
+/* MPG editor: live cost as you type. Dashcam clip player (clips in IndexedDB "dipstick"/"clips", keyed by journey id or clipIds). */
+document.getElementById("list").addEventListener("input",function(e){ var i=e.target.closest&&e.target.closest("[data-mpg]"); if(!i) return;
+  var id=i.getAttribute("data-mpg"), t=logs().filter(function(x){return x.id===id})[0], p=document.querySelector("[data-prev='"+id+"']"), v=parseFloat(i.value);
+  if(t&&p) p.textContent=v>0?"Cost at "+v+" MPG: £"+costOf(t,v).toFixed(2):""; });
+window.addEventListener("t3journeys",function(){ render(selected); });
+function clipBlob(id){ return new Promise(function(ok){ try{ var r=indexedDB.open("dipstick",2);
+  r.onupgradeneeded=function(){ var d=r.result; if(!d.objectStoreNames.contains("files")) d.createObjectStore("files"); if(!d.objectStoreNames.contains("clips")) d.createObjectStore("clips"); };
+  r.onsuccess=function(){ var d=r.result; if(!d.objectStoreNames.contains("clips")) return ok(null); var q=d.transaction("clips").objectStore("clips").get(id); q.onsuccess=function(){ ok(q.result&&q.result.blob||null); }; q.onerror=function(){ ok(null); }; };
+  r.onerror=function(){ ok(null); }; }catch(e){ ok(null); } }); }
+async function playClip(id){
+  var t=logs().filter(function(x){return x.id===id})[0]||{}, ids=(t.clipIds&&t.clipIds.length?t.clipIds:[]).concat([id]), blobs=[];
+  for(var i=0;i<ids.length;i++){ if(blobs.some(function(b){return b.id===ids[i]})) continue; var b=await clipBlob(ids[i]); if(b&&b.size) blobs.push({id:ids[i],b:b}); }
+  var dlg=document.getElementById("clipDlg"); if(!dlg){ dlg=document.createElement("dialog"); dlg.id="clipDlg"; dlg.className="clipDlg"; document.body.appendChild(dlg);
+    dlg.addEventListener("close",function(){ dlg.querySelectorAll("video").forEach(function(v){ v.pause(); URL.revokeObjectURL(v.src); }); dlg.innerHTML=""; }); }
+  dlg.innerHTML="<div class='clipHead'><b>Dashcam clip</b><button type='button' class='btn' id='clipX'>Close</button></div>"+(blobs.length?blobs.map(function(x){ return "<video controls playsinline preload='metadata' src='"+URL.createObjectURL(x.b)+"'></video>"; }).join(""):"<p class='muted'>This clip isn't saved on this phone any more. Clips are kept for the time set in Dashcam settings (Loop keeps the last 24 hours).</p>");
+  dlg.querySelector("#clipX").onclick=function(){ dlg.close(); };
+  if(dlg.showModal) dlg.showModal(); else dlg.setAttribute("open","");
+  var v=dlg.querySelector("video"); if(v) v.play().catch(function(){});
+}
 /* ---- DIY "Work done" entries (shared with History via diy-work.js) ---- */
 function curPlate(){ try{var g=JSON.parse(localStorage.getItem("gt.garage")||"null");var c=g&&g.cars&&(g.cars[g.i]||g.cars[0]);return c?c.plate:""}catch(e){return ""} }
 function diyByDay(){ var m={}; if(!window.D3Diy) return m; D3Diy.forPlate(curPlate()).forEach(function(w){(m[w.date]=m[w.date]||[]).push(w)}); return m; }

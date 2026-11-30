@@ -170,7 +170,14 @@ button.btn.addw .ico,button.btn.addw svg{color:var(--on-accent) !important;fill:
 .clipDlg{width:min(96vw,520px);padding:12px;border:1px solid #2a2a2e;border-radius:16px;background:#141416;color:#f2f2f2}
 .clipDlg::backdrop{background:rgba(0,0,0,.75)}
 .clipDlg video{width:100%;border-radius:10px;background:#000;margin-top:8px}
-.clipHead .btn{width:auto;flex:none;padding:8px 14px;min-height:0}
+.clipHead .btn{width:auto!important;flex:none!important;min-width:0!important;padding:8px 14px;min-height:0;margin:0}
+.clipBox{margin-top:12px;padding-top:10px;border-top:1px solid #2a2a2e}.clipBox:first-of-type{border-top:0}
+.clipLbl{margin:0;font-size:13px;color:#b8bec8}
+.clipBtns{display:flex;gap:8px;margin-top:8px}.clipBtns .btn{flex:1;width:auto;min-height:0;padding:9px 8px;font-size:14px;justify-content:center}
+.trimBox{margin-top:6px}.trimBox.hide{display:none}
+.trimRow{display:grid;gap:6px}.trimRow label{display:flex;flex-direction:column;font-size:13px;color:#9aa3b0}.trimRow b{color:#f2f2f2;font-weight:600}
+.trimRow input[type=range]{width:100%;accent-color:var(--accent,#7dd3fc)}
+.trimMsg{margin:8px 0 0;font-size:12.5px}
 .clipHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 </style>
 </head>
@@ -360,16 +367,67 @@ function clipBlob(id){ return new Promise(function(ok){ try{ var r=indexedDB.ope
   r.onupgradeneeded=function(){ var d=r.result; if(!d.objectStoreNames.contains("files")) d.createObjectStore("files"); if(!d.objectStoreNames.contains("clips")) d.createObjectStore("clips"); };
   r.onsuccess=function(){ var d=r.result; if(!d.objectStoreNames.contains("clips")) return ok(null); var q=d.transaction("clips").objectStore("clips").get(id); q.onsuccess=function(){ ok(q.result&&q.result.blob||null); }; q.onerror=function(){ ok(null); }; };
   r.onerror=function(){ ok(null); }; }catch(e){ ok(null); } }); }
-async function playClip(id){
-  var t=logs().filter(function(x){return x.id===id})[0]||{}, ids=(t.clipIds&&t.clipIds.length?t.clipIds:[]).concat([id]), blobs=[];
+var CNAT=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()), CTR=CNAT&&Capacitor.Plugins&&Capacitor.Plugins.Driv3Track;
+function clipPut(id,blob){ return new Promise(function(ok,no){ var r=indexedDB.open("dipstick",2); r.onsuccess=function(){ var q=r.result.transaction("clips","readwrite").objectStore("clips").put({blob:blob,when:Date.now()},id); q.onsuccess=ok; q.onerror=function(){ no(q.error); }; }; r.onerror=function(){ no(r.error); }; }); }
+function clipDel(id){ return new Promise(function(ok){ var r=indexedDB.open("dipstick",2); r.onsuccess=function(){ var q=r.result.transaction("clips","readwrite").objectStore("clips").delete(id); q.onsuccess=ok; q.onerror=ok; }; r.onerror=ok; }); }
+function hms(ms){ var s=Math.max(0,Math.round(ms/1000)), m=Math.floor(s/60); return m+":"+String(s%60).padStart(2,"0"); }
+function hmAt(ms){ return new Date(ms).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}); }
+function vidDur(v){ return new Promise(function(ok){ if(isFinite(v.duration)&&v.duration>0) return ok(v.duration);
+  // MediaRecorder WebM has no duration: seek to the end once to find it
+  var f=function(){ v.removeEventListener("durationchange",f); var d=v.duration; v.currentTime=0; ok(isFinite(d)?d:0); }; v.addEventListener("durationchange",f); v.currentTime=1e7; }); }
+function b64(blob){ return new Promise(function(ok,no){ var r=new FileReader(); r.onload=function(){ ok(String(r.result).split(",")[1]||""); }; r.onerror=no; r.readAsDataURL(blob); }); }
+async function playClip(id,shareId){
+  var t=logs().filter(function(x){return x.id===id})[0]||{}, ids=(t.clipIds&&t.clipIds.length?t.clipIds:[]).concat([id]), labels=t.clipLabels||{}, blobs=[];
   for(var i=0;i<ids.length;i++){ if(blobs.some(function(b){return b.id===ids[i]})) continue; var b=await clipBlob(ids[i]); if(b&&b.size) blobs.push({id:ids[i],b:b}); }
   var dlg=document.getElementById("clipDlg"); if(!dlg){ dlg=document.createElement("dialog"); dlg.id="clipDlg"; dlg.className="clipDlg"; document.body.appendChild(dlg);
     dlg.addEventListener("close",function(){ dlg.querySelectorAll("video").forEach(function(v){ v.pause(); URL.revokeObjectURL(v.src); }); dlg.innerHTML=""; }); }
-  dlg.innerHTML="<div class='clipHead'><b>Dashcam clip</b><button type='button' class='btn' id='clipX'>Close</button></div>"+(blobs.length?blobs.map(function(x){ return "<video controls playsinline preload='metadata' src='"+URL.createObjectURL(x.b)+"'></video>"; }).join(""):"<p class='muted'>This clip isn't saved on this phone any more. Clips are kept for the time set in Dashcam settings (Loop keeps the last 24 hours).</p>");
+  dlg.innerHTML="<div class='clipHead'><b>Dashcam clips</b><button type='button' class='btn' id='clipX'>Close</button></div>"+(blobs.length?blobs.map(function(x,i){
+    var short=!!labels[x.id];
+    return "<div class='clipBox' data-cid='"+x.id+"'><p class='clipLbl'>"+escR(labels[x.id]||"Full journey")+" · "+(x.b.size/1e6).toFixed(x.b.size<1e7?1:0)+" MB</p><video controls playsinline preload='metadata' src='"+URL.createObjectURL(x.b)+"'></video>"+
+      "<div class='clipBtns'><button type='button' class='btn' data-trim>Trim</button>"+(short?"<button type='button' class='btn' data-share>Share</button>":"")+"<button type='button' class='btn' data-cdel>Delete</button></div>"+
+      "<div class='trimBox hide'><div class='trimRow'><label>Start <b data-sl>0:00</b><input type='range' min='0' step='0.1' value='0' data-s></label><label>End <b data-el>0:00</b><input type='range' min='0' step='0.1' value='0' data-e></label></div>"+
+      "<div class='clipBtns'><button type='button' class='btn' data-setS>Set start here</button><button type='button' class='btn' data-setE>Set end here</button></div>"+
+      "<div class='clipBtns'><button type='button' class='btn' data-prev>Preview</button><button type='button' class='btn go' data-tsave>Save clip</button><button type='button' class='btn' data-tcancel>Cancel</button></div><p class='muted trimMsg' data-msg></p></div></div>"; }).join(""):"<p class='muted'>This clip isn't saved on this phone any more. Clips are kept for the time set in Dashcam settings (Loop keeps the last 24 hours).</p>");
   dlg.querySelector("#clipX").onclick=function(){ dlg.close(); };
-  if(dlg.showModal) dlg.showModal(); else dlg.setAttribute("open","");
-  var v=dlg.querySelector("video"); if(v) v.play().catch(function(){});
+  dlg.querySelectorAll(".clipBox").forEach(function(box){ wireClip(box,t,id,blobs.filter(function(x){return x.id===box.getAttribute("data-cid")})[0]); });
+  if(!dlg.open){ if(dlg.showModal) dlg.showModal(); else dlg.setAttribute("open",""); }
+  var first=dlg.querySelector(shareId?"[data-cid='"+shareId+"'] video":"video"); if(first&&!shareId) first.play().catch(function(){});
+  if(shareId){ var sb=dlg.querySelector("[data-cid='"+shareId+"']"); if(sb) sb.scrollIntoView({block:"nearest"}); }
 }
+function wireClip(box,t,jid,clip){
+  var v=box.querySelector("video"), tb=box.querySelector(".trimBox"), S=box.querySelector("[data-s]"), E=box.querySelector("[data-e]"), msg=box.querySelector("[data-msg]"), dur=0, stopAt=null;
+  var base=(t.clipStarts&&t.clipStarts[clip.id])||t.when||Date.now();
+  function lbl(){ box.querySelector("[data-sl]").textContent=hms(S.value*1000); box.querySelector("[data-el]").textContent=hms(E.value*1000);
+    msg.textContent="Clip "+hmAt(base+S.value*1000)+"–"+hmAt(base+E.value*1000)+" · "+hms((E.value-S.value)*1000)+(CTR?"":" · Trimming works in the Trac3 Android app."); }
+  S.oninput=function(){ if(+S.value>+E.value-1) S.value=Math.max(0,E.value-1); v.currentTime=+S.value; lbl(); };
+  E.oninput=function(){ if(+E.value<+S.value+1) E.value=Math.min(dur,+S.value+1); v.currentTime=+E.value; lbl(); };
+  box.querySelector("[data-trim]").onclick=async function(){ tb.classList.toggle("hide"); if(tb.classList.contains("hide")) return; v.pause(); dur=await vidDur(v);
+    S.max=E.max=dur; S.value=0; E.value=Math.min(dur,30); lbl(); box.querySelector("[data-tsave]").disabled=!CTR; };
+  box.querySelector("[data-setS]").onclick=function(){ S.value=Math.min(v.currentTime,E.value-1); lbl(); };
+  box.querySelector("[data-setE]").onclick=function(){ E.value=Math.max(v.currentTime,+S.value+1); lbl(); };
+  box.querySelector("[data-prev]").onclick=function(){ v.currentTime=+S.value; stopAt=+E.value; v.play().catch(function(){}); };
+  v.addEventListener("timeupdate",function(){ if(stopAt!=null&&v.currentTime>=stopAt){ v.pause(); stopAt=null; } });
+  box.querySelector("[data-tcancel]").onclick=function(){ tb.classList.add("hide"); };
+  box.querySelector("[data-cdel]").onclick=async function(){ if(!confirm("Delete this clip? The journey stays.")) return;
+    await clipDel(clip.id); saveLogs(logs().map(function(x){ if(x.id!==jid) return x; x.clipIds=(x.clipIds||[x.id]).filter(function(c){return c!==clip.id}); if(x.clipLabels) delete x.clipLabels[clip.id]; x.hasClip=x.clipIds.length>0; if(!x.clipIds.length) delete x.clipIds; return x; }));
+    render(selected); var l=logs().filter(function(x){return x.id===jid})[0]; if(l&&l.hasClip) playClip(jid); else document.getElementById("clipDlg").close(); };
+  var sh=box.querySelector("[data-share]"); if(sh) sh.onclick=async function(){
+    try{ if(CTR&&Capacitor.Plugins.Share){ var ext=/webm/.test(clip.b.type)?".webm":".mp4", nm="trac3-share-"+Date.now()+ext; await sendChunks(clip.b,nm); var f=await CTR.trimClip({src:nm,startMs:0,endMs:864e5});
+        await Capacitor.Plugins.Share.share({title:"Dashcam clip",files:["file://"+f.path],dialogTitle:"Share clip"}); setTimeout(function(){ CTR.trimDone({path:f.path}); },60000); }
+      else if(navigator.share){ await navigator.share({files:[new File([clip.b],"trac3-clip.mp4",{type:clip.b.type})],title:"Dashcam clip"}); } }catch(e){ console.warn(e); } };
+  box.querySelector("[data-tsave]").onclick=async function(){ if(!CTR){ msg.textContent="Trimming works in the Trac3 Android app."; return; }
+    var btn=this; btn.disabled=true; msg.textContent="Saving clip…";
+    try{ var ext=/webm/.test(clip.b.type)?".webm":".mp4", nm="trac3-src-"+Date.now()+ext;
+      await sendChunks(clip.b,nm,function(p){ msg.textContent="Saving clip… "+Math.round(p*100)+"%"; });
+      var r=await CTR.trimClip({src:nm,startMs:Math.round(S.value*1000),endMs:Math.round(E.value*1000)});
+      var nb=await fetch(Capacitor.convertFileSrc("file://"+r.path)).then(function(x){ return x.blob(); }); nb=new Blob([nb],{type:ext===".webm"?"video/webm":"video/mp4"});
+      var cid="k"+Date.now(), label="Clip "+hmAt(base+r.startMs)+"–"+hmAt(base+r.endMs);
+      await clipPut(cid,nb); CTR.trimDone({path:r.path});
+      saveLogs(logs().map(function(x){ if(x.id!==jid) return x; x.clipIds=(x.clipIds&&x.clipIds.length?x.clipIds:[x.id]).concat([cid]); x.clipLabels=Object.assign(x.clipLabels||{},{[cid]:label}); x.clipStarts=Object.assign(x.clipStarts||{},{[cid]:base+r.startMs}); x.hasClip=true; return x; }));
+      render(selected); playClip(jid,cid);
+    }catch(e){ msg.textContent="Couldn't save the clip: "+(e&&e.message||e); btn.disabled=false; } };
+}
+async function sendChunks(blob,name,prog){ var CH=3*1024*1024; for(var o=0;o<blob.size;o+=CH){ await CTR.clipChunk({name:name,reset:o===0,data:await b64(blob.slice(o,o+CH))}); if(prog) prog(Math.min(1,(o+CH)/blob.size)); } }
 /* ---- DIY "Work done" entries (shared with History via diy-work.js) ---- */
 function curPlate(){ try{var g=JSON.parse(localStorage.getItem("gt.garage")||"null");var c=g&&g.cars&&(g.cars[g.i]||g.cars[0]);return c?c.plate:""}catch(e){return ""} }
 function diyByDay(){ var m={}; if(!window.D3Diy) return m; D3Diy.forPlate(curPlate()).forEach(function(w){(m[w.date]=m[w.date]||[]).push(w)}); return m; }

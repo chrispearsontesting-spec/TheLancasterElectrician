@@ -282,6 +282,10 @@ html.native-app[data-webview-inset="1"] #deck .pg::before{content:none;height:0}
 #prev svg,#next svg{transform:translateX(.28px) !important}
 .nameRow .side{width:100px !important}
 .name .carName,.name .sub{text-shadow:0 1px 8px rgba(0,0,0,.6) !important}
+#btnEdit{display:none!important}
+.nameRow .side.right{justify-content:flex-start!important}
+#caption{pointer-events:auto;cursor:pointer}
+
 #dots{color:#c8c8cc !important;text-shadow:0 1px 6px rgba(0,0,0,.7) !important}
 /* Settings: car swipe effect */
 .fxRow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 2px 6px}
@@ -564,7 +568,7 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./photo-pos.js?v=2"></script>
 <script src="./backup-remind.js?v=2"></script>
 <script src="./swipe-cars.js?v=1"></script>
-<script src="./home-app.js?v=117"></script>
+<script src="./home-app.js?v=118"></script>
 <script src="./wallet-store.js?v=2"></script>
 <script src="./wallet-lock.js?v=3"></script>
 <script src="./tax-renew.js?v=2"></script>

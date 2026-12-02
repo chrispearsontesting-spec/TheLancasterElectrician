@@ -496,6 +496,11 @@ on("btnAdd",function(){
   openSheet("add");
 });
 on("btnEdit",function(){openSheet("edit")});
+on("caption",function(){ if(car()) openSheet("edit"); });
+(function(){ var cap=document.getElementById("caption"); if(!cap) return;
+  cap.setAttribute("role","button"); cap.setAttribute("tabindex","0"); cap.setAttribute("title","Edit car"); cap.setAttribute("aria-label","Edit car");
+  cap.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); if(car()) openSheet("edit"); } });
+})();
 on("btnLookup",doLookup);
 var plateForm=document.getElementById("plateForm");
 if(plateForm) plateForm.addEventListener("submit",function(e){e.preventDefault();doLookup();});

@@ -1,4 +1,5 @@
-/* Trac3 launch splash: option 06 style — outline traces, then fills; the 3 plate turns #0061B0. Under ~1.5s.
+/* Trac3 launch splash: option 05 style — outline draws (stroke-dashoffset, pathLength 1), then the solid
+   Trac3 wordmark fills. White letters, the 3 on a #0061B0 plate. About 3.0s (double the previous 1.5s hold).
    Shown only on a cold launch from the home-screen / app icon:
      - installed PWA: manifest start_url carries ?launch=1, or display-mode standalone with no in-app referrer;
      - Capacitor Android app: first page of the app process.
@@ -11,8 +12,8 @@
    no masks), animated with the Web Animations API on opacity + a tiny translateY only, so the compositor does the work
    off the main thread. The overlay is solid #0b0c0e from the first paint and the glyphs are never scaled, so they stay
    pixel-sharp at any screen density. Will-change is dropped when the fade finishes so the final frame re-rasterises crisp.
-   Timeline (s): 0.15-0.95 logo fades in (ease-out) | 0.80-1.50 tagline fades in | hold to 2.80 |
-   2.80-3.10 lock-up fades to the app | 3.10 overlay removed.
+   Timeline (s): 0.12-1.72 outline draws (smooth, 1.60s, clearly visible) | 1.60-2.00 solid fill in,
+   outline out | 1.90-2.40 tagline eases in | hold | 2.70-3.00 lock-up fades to the app.
    Logo paths are the approved traced master (garage/trac3-wordmark.svg, variant C 'a'). Logo is 880px / 81.5% of the 1080 canvas. */
 (function(){
   "use strict";
@@ -23,7 +24,7 @@
   function hideNative(){
     if(W.__t3NativeHidden) return; W.__t3NativeHidden = true;
     try{ var P = W.Capacitor && W.Capacitor.Plugins && W.Capacitor.Plugins.SplashScreen;
-      if(P && P.hide) P.hide({fadeOutDuration:200}).catch(function(){}); }catch(e){}
+      if(P && P.hide) P.hide({fadeOutDuration:0}).catch(function(){}); }catch(e){}
   }
   W.Trac3HideNativeSplash = hideNative;
 
@@ -72,7 +73,7 @@
     '<g id="t3s-rest"><path d="M28.41 0.00H228.00L199.59 42.40H137.75V205.20H90.25V42.40H0.00L28.41 0.00Z" fill="#ffffff" fill-rule="evenodd"/><g transform="translate(-25.90 0)"><path d="M271.90 205.20V106.40C271.90 59.60 304.30 34.40 343.90 34.40H417.40L386.91 79.90H357.40C334.60 79.90 319.40 93.20 319.40 108.40V205.20Z" fill="#ffffff" fill-rule="evenodd"/></g><g transform="translate(413.50 0)"><path d="M162.00 34.40 H75.67 C28.37 34.40 4.00 63.43 4.00 119.80 C4.00 176.17 28.37 205.20 75.67 205.20 H183.50 C184.88 205.20 186.00 204.08 186.00 202.70 V189.70 C186.00 188.32 184.88 187.20 183.50 187.20 H174.00 V46.40 C174.00 39.77 168.63 34.40 162.00 34.40 Z M126.50 93.69 V159.91 C126.50 165.43 122.02 169.91 116.50 169.91 H90.91 C49.40 169.91 36.29 157.88 36.29 119.80 C36.29 81.72 49.40 69.69 90.91 69.69 H102.50 C115.75 69.69 126.50 80.44 126.50 93.69 Z" fill="#ffffff" fill-rule="evenodd"/></g><g transform="translate(633.50 0)"><path d="M172.49 72.83L123.75 81.37C117.22 78.14 108.36 76.8 96.6 76.8L85.4 76.8C52.72 76.8 42.4 87.12 42.4 119.8C42.4 152.48 52.72 162.8 85.4 162.8L96.6 162.8C108.36 162.8 117.22 161.46 123.75 158.23L172.49 166.77C159.75 192.22 134.28 205.2 96.6 205.2L85.4 205.2C29.04 205.2 0 176.16 0 119.8C0 63.44 29.04 34.4 85.4 34.4L96.6 34.4C134.28 34.4 159.75 47.38 172.49 72.83Z" fill="#ffffff" fill-rule="evenodd"/></g></g>' +
     '<g id="t3s-plate"><g transform="translate(88.00 0)"><path d="M790,-20 H982 Q1004,-20 1004,2 V203 Q1004,225 982,225 H748 Q738,225 741,215 Z" fill="#0061B0"/><path d="M813.50 0.00H923.40C953.50 0.00 977.90 24.40 977.90 54.50V68.20C977.90 90.00 957.60 100.90 951.60 100.90C957.60 100.90 981.20 112.12 981.20 134.56V149.10C981.20 180.08 956.08 205.20 925.10 205.20H758.10L786.51 162.80H917.00C926.22 162.80 933.70 155.32 933.70 146.10V140.53C933.70 131.30 926.22 123.83 917.00 123.83H810.64L838.20 82.70H913.70C922.92 82.70 930.40 75.22 930.40 66.00V59.10C930.40 49.88 922.92 42.40 913.70 42.40H785.09Z" fill="#ffffff" fill-rule="evenodd"/></g></g>';
 
-  var LOGO_IN = [0.05, 0.55], FILL_IN = [0.35, 0.80], TAG_IN = [0.70, 1.05], PLATE_IN = [0.55, 0.95], OUT_AT = [1.20, 1.50], END = 1.50;
+  var DRAW = [0.12, 1.72], FILL_IN = [1.60, 2.00], TAG_IN = [1.90, 2.40], OUT_AT = [2.70, 3.00], END = 3.00;
   var EASE = "cubic-bezier(0.22,0.61,0.36,1)";
   var reduce = false; try{ reduce = W.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
 
@@ -94,7 +95,9 @@
   el.innerHTML = SVGO + '<g transform="' + BASE + '">' + FILLS + '</g></svg>' +
     SVGO + '<g id="t3s-tag" fill="' + TAGC + '" font-family="Geist Mono" font-size="33" font-weight="400"></g></svg>';
   (D.body || D.documentElement).appendChild(el);
-  hideNative();
+  try{ el.getBoundingClientRect(); }catch(e){}
+  if(typeof W.requestAnimationFrame==="function") W.requestAnimationFrame(function(){ hideNative(); });
+  else hideNative();
 
   var logoSvg = el.firstChild, tagSvg = el.lastChild, tagG = tagSvg.firstChild;
   var advance = 19.8;
@@ -133,13 +136,14 @@
     el.style.transition = "opacity .18s linear"; el.style.opacity = "0";
     setTimeout(finish, 200);
   }
-  safety = setTimeout(finish, reduce ? 1600 : 2500);
+  safety = setTimeout(finish, reduce ? 1800 : 4500);
   el.addEventListener("pointerdown", skip); el.addEventListener("click", skip);
   D.addEventListener("keydown", function k(){ D.removeEventListener("keydown", k); skip(); });
 
   function ms(s){ return Math.round(s * 1000); }
   function build(){
     var T = ms(END);
+    logoSvg.style.opacity = "1";
     function fade(node, a, b, dy){
       var fromO = 0, d = ms(b - a), startF = a / END, endF = b / END;
       var kf = [
@@ -150,45 +154,46 @@
       ];
       return node.animate(kf, {duration: T, fill: "both", easing: "linear"});
     }
-    // Outline traces first (stroke copies), then the solid fill fades in. Plate fill goes #0061B0 at the end.
+    // Option 05: one outline draw (pathLength 1, even 2.4 stroke) then the solid wordmark fills.
+    // Same path data as the fills, so stroke and fill stay registered. Plate stays #0061B0.
     try{
-      var plate = logoSvg.querySelector("#t3s-plate path");
-      if(plate && plate.getAttribute("fill")==="#0061B0"){
-        plate.setAttribute("fill","#1a1d22");
-        anims.push(plate.animate([
-          {offset:0, fill:"#1a1d22"},
-          {offset:PLATE_IN[0]/END, fill:"#1a1d22"},
-          {offset:PLATE_IN[1]/END, fill:"#0061B0"},
-          {offset:1, fill:"#0061B0"}
-        ],{duration:T,fill:"both",easing:"linear"}));
-      }
-      var rest = logoSvg.querySelector("#t3s-rest");
-      if(rest){
-        rest.style.opacity = "0";
-        anims.push(fade(rest, FILL_IN[0], FILL_IN[1], 0));
-        var paths = logoSvg.querySelectorAll("#t3s-rest path, #t3s-plate path:not(:first-child)");
-        paths.forEach(function(path, i){
-          var clone = path.cloneNode(true);
-          clone.removeAttribute("fill");
-          clone.setAttribute("fill","none");
-          clone.setAttribute("stroke","#ffffff");
-          clone.setAttribute("stroke-width","7");
-          clone.setAttribute("stroke-linejoin","round");
-          clone.setAttribute("stroke-linecap","round");
-          clone.setAttribute("stroke-dasharray","2400");
-          clone.setAttribute("stroke-dashoffset","2400");
-          path.parentNode.insertBefore(clone, path);
-          var d0 = (0.05 + i * 0.04) / END, d1 = (0.55 + i * 0.04) / END;
-          anims.push(clone.animate([
-            {offset:0, strokeDashoffset:2400, opacity:1},
-            {offset:Math.min(0.9,d0), strokeDashoffset:2400, opacity:1, easing:"ease-out"},
-            {offset:Math.min(0.95,d1), strokeDashoffset:0, opacity:1},
-            {offset:1, strokeDashoffset:0, opacity:0}
+      var fillRoot = logoSvg.querySelector("g");
+      if(fillRoot){
+        fillRoot.style.opacity = "0";
+        anims.push(fade(fillRoot, FILL_IN[0], FILL_IN[1], 0));
+        var ol = fillRoot.cloneNode(true);
+        ol.id = "t3s-outline";
+        ol.style.opacity = "0";
+        ol.querySelectorAll("path").forEach(function(path){
+          var isPlate = path.getAttribute("fill") === "#0061B0";
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", isPlate ? "#0061B0" : "#ffffff");
+          path.setAttribute("stroke-width", "2.4");
+          path.setAttribute("stroke-linejoin", "round");
+          path.setAttribute("stroke-linecap", "round");
+          path.setAttribute("pathLength", "1");
+          path.setAttribute("stroke-dasharray", "1 1");
+          path.setAttribute("stroke-dashoffset", "1");
+        });
+        fillRoot.parentNode.appendChild(ol);
+        var SMOOTH = "cubic-bezier(0.45,0,0.55,1)";
+        ol.querySelectorAll("path").forEach(function(path){
+          anims.push(path.animate([
+            {offset:0, strokeDashoffset:1},
+            {offset:DRAW[0]/END, strokeDashoffset:1, easing:SMOOTH},
+            {offset:DRAW[1]/END, strokeDashoffset:0},
+            {offset:1, strokeDashoffset:0}
           ],{duration:T,fill:"both",easing:"linear"}));
         });
+        anims.push(ol.animate([
+          {offset:0, opacity:0},
+          {offset:DRAW[0]/END, opacity:1, easing:"linear"},
+          {offset:FILL_IN[0]/END, opacity:1, easing:"ease-in-out"},
+          {offset:FILL_IN[1]/END, opacity:0},
+          {offset:1, opacity:0}
+        ],{duration:T,fill:"both",easing:"linear"}));
       }
     }catch(e){}
-    anims.push(fade(logoSvg, LOGO_IN[0], LOGO_IN[1], 8));
     anims.push(fade(tagSvg, TAG_IN[0], TAG_IN[1], 4));
     var o = el.animate([
       {offset: 0, opacity: 1}, {offset: OUT_AT[0] / END, opacity: 1, easing: "ease-in-out"},
@@ -215,7 +220,7 @@
     if(done) return;
     try{
       placeTag();
-      if(reduce || !el.animate){ el.classList.add("t3-static"); setTimeout(skip, reduce ? 600 : 900); return; }
+      if(reduce || !el.animate){ el.classList.add("t3-static"); setTimeout(skip, reduce ? 700 : 1100); return; }
       if(/[?&]splashpause=1/.test(location.search)){ renderAt(0); return; }
       var last = build();
       last.onfinish = function(){ finish(); };

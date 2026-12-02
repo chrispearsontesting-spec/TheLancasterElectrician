@@ -1,5 +1,5 @@
 /* Trac3 launch splash: option 05 style — outline draws (stroke-dashoffset, pathLength 1), then the solid
-   Trac3 wordmark fills. White letters, the 3 on a #0061B0 plate. About 3.0s (double the previous 1.5s hold).
+   Trac3 wordmark fills. White letters, the 3 on a #0061B0 plate. About 4.5s (outline 3.10s, 1.5s longer than 1.13).
    Shown only on a cold launch from the home-screen / app icon:
      - installed PWA: manifest start_url carries ?launch=1, or display-mode standalone with no in-app referrer;
      - Capacitor Android app: first page of the app process.
@@ -12,8 +12,8 @@
    no masks), animated with the Web Animations API on opacity + a tiny translateY only, so the compositor does the work
    off the main thread. The overlay is solid #0b0c0e from the first paint and the glyphs are never scaled, so they stay
    pixel-sharp at any screen density. Will-change is dropped when the fade finishes so the final frame re-rasterises crisp.
-   Timeline (s): 0.12-1.72 outline draws (smooth, 1.60s, clearly visible) | 1.60-2.00 solid fill in,
-   outline out | 1.90-2.40 tagline eases in | hold | 2.70-3.00 lock-up fades to the app.
+   Timeline (s): 0.12-3.22 outline draws (smooth, 3.10s) | 3.10-3.50 solid fill in,
+   outline out | 3.40-3.90 tagline eases in | hold | 4.20-4.50 lock-up fades to the app.
    Logo paths are the approved traced master (garage/trac3-wordmark.svg, variant C 'a'). Logo is 880px / 81.5% of the 1080 canvas. */
 (function(){
   "use strict";
@@ -73,7 +73,7 @@
     '<g id="t3s-rest"><path d="M28.41 0.00H228.00L199.59 42.40H137.75V205.20H90.25V42.40H0.00L28.41 0.00Z" fill="#ffffff" fill-rule="evenodd"/><g transform="translate(-25.90 0)"><path d="M271.90 205.20V106.40C271.90 59.60 304.30 34.40 343.90 34.40H417.40L386.91 79.90H357.40C334.60 79.90 319.40 93.20 319.40 108.40V205.20Z" fill="#ffffff" fill-rule="evenodd"/></g><g transform="translate(413.50 0)"><path d="M162.00 34.40 H75.67 C28.37 34.40 4.00 63.43 4.00 119.80 C4.00 176.17 28.37 205.20 75.67 205.20 H183.50 C184.88 205.20 186.00 204.08 186.00 202.70 V189.70 C186.00 188.32 184.88 187.20 183.50 187.20 H174.00 V46.40 C174.00 39.77 168.63 34.40 162.00 34.40 Z M126.50 93.69 V159.91 C126.50 165.43 122.02 169.91 116.50 169.91 H90.91 C49.40 169.91 36.29 157.88 36.29 119.80 C36.29 81.72 49.40 69.69 90.91 69.69 H102.50 C115.75 69.69 126.50 80.44 126.50 93.69 Z" fill="#ffffff" fill-rule="evenodd"/></g><g transform="translate(633.50 0)"><path d="M172.49 72.83L123.75 81.37C117.22 78.14 108.36 76.8 96.6 76.8L85.4 76.8C52.72 76.8 42.4 87.12 42.4 119.8C42.4 152.48 52.72 162.8 85.4 162.8L96.6 162.8C108.36 162.8 117.22 161.46 123.75 158.23L172.49 166.77C159.75 192.22 134.28 205.2 96.6 205.2L85.4 205.2C29.04 205.2 0 176.16 0 119.8C0 63.44 29.04 34.4 85.4 34.4L96.6 34.4C134.28 34.4 159.75 47.38 172.49 72.83Z" fill="#ffffff" fill-rule="evenodd"/></g></g>' +
     '<g id="t3s-plate"><g transform="translate(88.00 0)"><path d="M790,-20 H982 Q1004,-20 1004,2 V203 Q1004,225 982,225 H748 Q738,225 741,215 Z" fill="#0061B0"/><path d="M813.50 0.00H923.40C953.50 0.00 977.90 24.40 977.90 54.50V68.20C977.90 90.00 957.60 100.90 951.60 100.90C957.60 100.90 981.20 112.12 981.20 134.56V149.10C981.20 180.08 956.08 205.20 925.10 205.20H758.10L786.51 162.80H917.00C926.22 162.80 933.70 155.32 933.70 146.10V140.53C933.70 131.30 926.22 123.83 917.00 123.83H810.64L838.20 82.70H913.70C922.92 82.70 930.40 75.22 930.40 66.00V59.10C930.40 49.88 922.92 42.40 913.70 42.40H785.09Z" fill="#ffffff" fill-rule="evenodd"/></g></g>';
 
-  var DRAW = [0.12, 1.72], FILL_IN = [1.60, 2.00], TAG_IN = [1.90, 2.40], OUT_AT = [2.70, 3.00], END = 3.00;
+  var DRAW = [0.12, 3.22], FILL_IN = [3.10, 3.50], TAG_IN = [3.40, 3.90], OUT_AT = [4.20, 4.50], END = 4.50;
   var EASE = "cubic-bezier(0.22,0.61,0.36,1)";
   var reduce = false; try{ reduce = W.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
 
@@ -136,7 +136,7 @@
     el.style.transition = "opacity .18s linear"; el.style.opacity = "0";
     setTimeout(finish, 200);
   }
-  safety = setTimeout(finish, reduce ? 1800 : 4500);
+  safety = setTimeout(finish, reduce ? 1800 : 6500);
   el.addEventListener("pointerdown", skip); el.addEventListener("click", skip);
   D.addEventListener("keydown", function k(){ D.removeEventListener("keydown", k); skip(); });
 
@@ -145,13 +145,28 @@
     var T = ms(END);
     logoSvg.style.opacity = "1";
     function fade(node, a, b, dy){
-      var fromO = 0, d = ms(b - a), startF = a / END, endF = b / END;
-      var kf = [
-        {offset: 0, opacity: 0, transform: "translate3d(0," + dy + "px,0)"},
-        {offset: startF, opacity: 0, transform: "translate3d(0," + dy + "px,0)", easing: EASE},
-        {offset: endF, opacity: 1, transform: "translate3d(0,0,0)"},
-        {offset: 1, opacity: 1, transform: "translate3d(0,0,0)"}
-      ];
+      var startF = a / END, endF = b / END;
+      // Opacity-only on SVG elements that already have a transform attribute: a CSS
+      // transform (even translate3d(0,0,0)) overrides that attribute, which made the
+      // solid Trac3 wordmark jump from the centre to the top of the canvas after the
+      // outline drew in place. The tagline SVG has no SVG transform, so a tiny
+      // translateY there is safe.
+      var kf;
+      if(dy && !node.getAttribute("transform")){
+        kf = [
+          {offset: 0, opacity: 0, transform: "translate3d(0," + dy + "px,0)"},
+          {offset: startF, opacity: 0, transform: "translate3d(0," + dy + "px,0)", easing: EASE},
+          {offset: endF, opacity: 1, transform: "translate3d(0,0,0)"},
+          {offset: 1, opacity: 1, transform: "translate3d(0,0,0)"}
+        ];
+      }else{
+        kf = [
+          {offset: 0, opacity: 0},
+          {offset: startF, opacity: 0, easing: EASE},
+          {offset: endF, opacity: 1},
+          {offset: 1, opacity: 1}
+        ];
+      }
       return node.animate(kf, {duration: T, fill: "both", easing: "linear"});
     }
     // Option 05: one outline draw (pathLength 1, even 2.4 stroke) then the solid wordmark fills.

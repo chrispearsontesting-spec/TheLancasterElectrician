@@ -118,3 +118,29 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):
 
 /* hidden always wins over .btn display rules */
 :root [hidden][hidden]{display:none !important}
+
+/* Switches: grey track when off, accent-fill when on, white knob. !important beats the generic input{} rule. */
+input[type=checkbox][role=switch],
+input.sw[type=checkbox]{
+  appearance:none !important;-webkit-appearance:none !important;
+  width:46px !important;height:28px !important;border-radius:999px !important;
+  background:#3a3a3f !important;border:0 !important;color:transparent !important;
+  position:relative;flex:none;margin:0;padding:0;cursor:pointer;box-shadow:none !important;
+}
+input[type=checkbox][role=switch]::after,
+input.sw[type=checkbox]::after{
+  content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+  background:#fff !important;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s;
+}
+input[type=checkbox][role=switch]:checked,
+input.sw[type=checkbox]:checked{
+  background:var(--accent-fill, #0061B0) !important;
+}
+input[type=checkbox][role=switch]:checked::after,
+input.sw[type=checkbox]:checked::after{ transform:translateX(18px); background:#fff !important; }
+.tg{position:relative;width:46px;height:28px;display:inline-block;flex:none}
+.tg input{opacity:0;width:0;height:0;position:absolute}
+.tg span{position:absolute;inset:0;background:#3a3a3f;border-radius:999px;transition:background .2s}
+.tg span:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:transform .2s}
+.tg input:checked+span{background:var(--accent-fill, #0061B0)}
+.tg input:checked+span:before{transform:translateX(18px);background:#fff}

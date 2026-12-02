@@ -2,12 +2,12 @@
 <html lang="en-GB">
 <head>
 <meta charset="UTF-8"/>
-<script src="./accent.js?v=2"></script>
+<script src="./accent.js?v=3"></script>
 <script>try{var _l=localStorage.getItem("gt.logoPos");document.documentElement.setAttribute("data-logo",_l==="centre"||_l==="right"?_l:"left")}catch(e){}</script>
-<script src="./app-lock.js?v=5"></script>
+<script src="./app-lock.js?v=6"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="theme-color" content="#0b0c0e"/>
-<link rel="stylesheet" href="./ui.css?v=83"/>
+<link rel="stylesheet" href="./ui.css?v=84"/>
 <title>Trac3</title>
 <meta name="description" content="MOT, tax and insurance reminders, service cost estimates, receipts, route costs and a share-for-sale report. Free, and your data stays on your phone."/>
 <meta property="og:type" content="website"/>
@@ -191,7 +191,7 @@ body.noCars .hero,body.noCars .bar,body.noCars #car,body.noCars #remBanner{displ
 .remBox{margin-top:14px;padding:12px;border:1px solid #2a2a2e;border-radius:14px;background:#111113}
 .remBox label{display:block;color:#8b8b8b;font-size:12px;margin:10px 0 4px}.remBox select,.remBox input[type=number]{width:100%;background:#161618;border:1px solid #2a2a2e;color:#f2f2f2;border-radius:12px;padding:10px;font-size:16px}
 .remHead{display:flex;justify-content:space-between;align-items:center}.remHead label.tg{margin:0}
-.tg{position:relative;width:46px;height:26px;display:inline-block}.tg input{opacity:0;width:0;height:0}.tg span{position:absolute;inset:0;background:#3a3a3e;border-radius:13px;transition:.2s}.tg span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}.tg input:checked+span{background:var(--accent)}.tg input:checked+span:before{transform:translateX(20px);background:#0b0c0e}
+.tg{position:relative;width:46px;height:28px;display:inline-block}.tg input{opacity:0;width:0;height:0}.tg span{position:absolute;inset:0;background:#3a3a3f;border-radius:999px;transition:.2s}.tg span:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:.2s}.tg input:checked+span{background:var(--accent-fill,#0061B0)}.tg input:checked+span:before{transform:translateX(18px);background:#fff}
 
 #taxSheet .panel{max-width:440px}
 #taxSheet h2{margin:2px 0 8px}
@@ -368,11 +368,11 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 .fxRow.stack{flex-direction:column;align-items:stretch;gap:8px}
 .fxRow.stack .fxSeg{display:flex}.fxRow.stack .fxSeg button{flex:1}
 .accSet{margin:16px 2px 8px}
-.apHead{display:flex;align-items:baseline;justify-content:space-between}.apLab{font-size:15px;color:#f2f2f2}.apName{font-size:12.5px;color:#8b8b8b}
-.apRow{display:flex;justify-content:space-between;gap:4px;padding:6px 0 4px}
-.apS{width:44px;height:44px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;-webkit-tap-highlight-color:transparent;cursor:pointer}
-.apS i{width:32px;height:32px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center}
-.apS[aria-checked=true] i{box-shadow:0 0 0 2px #0f1012,0 0 0 4px currentColor}
+.apHead{display:flex;align-items:baseline;justify-content:space-between;margin:0 2px 2px}.apLab{font-size:15px;color:#f2f2f2;font-weight:600}.apName{font-size:12.5px;color:#8b8b8b}
+.apRow{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;padding:8px 0 6px;justify-items:center}
+.apS{width:48px;height:48px;border:0;background:none;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.apS i{width:36px;height:36px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);display:block}
+.apS[aria-checked=true] i{box-shadow:0 0 0 3px #0b0c0e,0 0 0 5px var(--accent-fill,#0061B0)}
 .apWheelBox{display:flex;align-items:center;gap:16px;margin-top:8px}
 .apWheel{position:relative;width:min(168px,48vw);aspect-ratio:1;border-radius:50%;flex:none;touch-action:none;cursor:crosshair;outline-offset:3px}
 .apWheel canvas{width:100%;height:100%;display:block;border-radius:50%}
@@ -461,6 +461,8 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 <div class="fxRow"><span class="fxLab" id="fxLab">Car swipe effect</span><div class="fxSeg" id="fxSeg" role="radiogroup" aria-labelledby="fxLab"><button type="button" role="radio" data-fx="slide" aria-checked="true">Slide</button><button type="button" role="radio" data-fx="turn" aria-checked="false">Page turn</button></div></div>
 <div class="fxRow stack"><span class="fxLab" id="hpLab">Show number plate on home</span><div class="fxSeg" id="hpSeg" role="radiogroup" aria-labelledby="hpLab"><button type="button" role="radio" data-hp="on" aria-checked="false">On</button><button type="button" role="radio" data-hp="off" aria-checked="true">Off</button></div></div>
 <div class="fxRow stack"><span class="fxLab" id="lpLab">Logo position</span><div class="fxSeg" id="lpSeg" role="radiogroup" aria-labelledby="lpLab"><button type="button" role="radio" data-lp="left" aria-checked="true">Left</button><button type="button" role="radio" data-lp="centre" aria-checked="false">Centre</button><button type="button" role="radio" data-lp="right" aria-checked="false">Right</button></div></div>
+<div class="fxRow stack"><span class="fxLab" id="lkLab">Lock</span><div class="fxSeg" id="lkSeg" role="radiogroup" aria-labelledby="lkLab"><button type="button" role="radio" data-lk="wallet" aria-checked="true">Wallet only</button><button type="button" role="radio" data-lk="app" aria-checked="false">Whole app</button></div></div>
+<p class="left" id="lkHint" style="margin:0 2px 8px">When a PIN is set, only Wallet asks for it. Choose Whole app to lock Trac3 whenever you open it.</p>
 <div class="psSet" id="psSet"></div>
 <div class="accSet" id="accSet"></div>
 <button class="btn" type="button" id="setClose">Back</button>
@@ -574,7 +576,7 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./home-swipe.js?v=1"></script>
 <script src="./accent-picker.js?v=1"></script>
 <script src="./plate-style.js?v=1"></script>
-<script src="./home-prefs.js?v=3"></script>
+<script src="./home-prefs.js?v=4"></script>
 <script src="./reminders-web.js?v=2"></script>
 <script>
 (function(){

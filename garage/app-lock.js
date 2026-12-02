@@ -44,6 +44,9 @@
     if(h&&Date.now()-h>RELOCK_MS){ ss.removeItem("d3.unlock"); return false; }
     return true;
   }
+  var SCOPE="gt.lockScope";
+  function scope(){ try{ return ls.getItem(SCOPE)==="app"?"app":"wallet"; }catch(e){ return "wallet"; } }
+  function setScope(s){ s=s==="app"?"app":"wallet"; try{ if(s==="wallet") ls.removeItem(SCOPE); else ls.setItem(SCOPE,s); }catch(e){} }
   var provider=null, el=null, entry="", busy=false, timer=null;
   var css='html.d3lk,html.d3lk body{overflow:hidden!important}html.d3lk body>*:not(#d3lock){visibility:hidden!important}'+
     '#d3lock{position:fixed;inset:0;z-index:2147483000;background:#0b0c0e;color:#f2f2f2;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom));font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;visibility:visible!important}'+
@@ -160,10 +163,12 @@
   }
   function lockNow(){ ss.removeItem("d3.unlock"); if(isOn()) show(); }
   function guard(){ if(!isOn()) return; if(unlocked()) ss.removeItem("d3.hiddenAt"); else show(); }
-  /* Wallet-only: do not prompt on app start or resume. Wallet (and Security > Lock now) call lockNow(). */
+  /* Wallet-only (default): do not prompt on app start or resume. Wallet (and Security > Lock now) call lockNow().
+     Whole-app: lock on launch and after the app has been in the background past RELOCK_MS. */
   doc.addEventListener("visibilitychange",function(){
     if(doc.visibilityState==="hidden"){ if(isOn()&&!intentFresh()) ss.setItem("d3.hiddenAt",String(Date.now())); }
     else if(intentFresh()){ if(!ss.getItem(BACK)) ss.setItem(BACK,String(Date.now())); ss.removeItem("d3.hiddenAt"); }
+    else if(scope()==="app"){ if(isOn()&&!unlocked()) show(); else ss.removeItem("d3.hiddenAt"); }
     else ss.removeItem("d3.hiddenAt");
   });
   var api={
@@ -173,12 +178,13 @@
     disable:async function(current){ if(isOn()&&!(await check(rec(),current))) throw new Error("The current PIN isn't right."); ls.removeItem(KEY); ls.removeItem(TRIES); return true; },
     verify:function(pin){ return check(rec(),pin); },
     setProvider:function(p){ provider=p; }, core:core,
+    scope:scope, setScope:setScope,
     /* "native" | "web" | "" : can the face/fingerprint sheet unlock Trac3 here? */
     bioKind:function(){ return nativeProvider()?"native":(webProvider()?"web":""); }
   };
   root.Driv3Lock=api;
   if(root.Driv3LockProvider) provider=root.Driv3LockProvider;
-  /* Not calling guard() — the lock only runs when Wallet (or Lock now) asks. */
+  if(scope()==="app"){ if(doc.readyState==="loading") doc.addEventListener("DOMContentLoaded",function(){ guard(); }); else guard(); }
 })(typeof window!=="undefined"?window:globalThis);
 
 (function(){

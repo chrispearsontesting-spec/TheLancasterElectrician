@@ -282,8 +282,6 @@ html.native-app[data-webview-inset="1"] #deck .pg::before{content:none;height:0}
 #prev svg,#next svg{transform:translateX(.28px) !important}
 .nameRow .side{width:100px !important}
 .name .carName,.name .sub{text-shadow:0 1px 8px rgba(0,0,0,.6) !important}
-html #btnEdit,html.native-app #btnEdit{display:none!important;visibility:hidden!important;width:0!important;min-width:0!important;height:0!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:hidden!important;pointer-events:none!important}
-.nameRow .side.right{justify-content:flex-start!important}
 #caption{pointer-events:auto;cursor:pointer}
 
 #dots{color:#c8c8cc !important;text-shadow:0 1px 6px rgba(0,0,0,.7) !important}
@@ -435,7 +433,7 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 <div class="name" id="caption">Your car</div>
 <div class="side right">
 <button type="button" id="next" aria-label="Next car" title="Next car" data-ico="next"></button>
-<button type="button" id="btnEdit" hidden aria-hidden="true" tabindex="-1" aria-label="Edit car" title="Edit car" data-ico="edit"></button>
+<button type="button" id="btnEdit" aria-label="Edit car" title="Edit car" data-ico="edit"></button>
 </div>
 </div><p class="dots" id="dots"></p></div>
 <section class="tabp on" id="car">

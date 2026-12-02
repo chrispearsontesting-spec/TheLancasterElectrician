@@ -120,6 +120,8 @@ a.backBtn.ib.fixed{position:absolute;left:max(14px,env(safe-area-inset-left));ri
 .krow input:checked{background:var(--accent-fill,#0061B0)!important}.krow input:checked::after{transform:translateX(18px);background:#fff!important}
 .krow input:disabled{opacity:.45}
 .knote{margin:8px 2px 0;font-size:12.5px;line-height:1.45;color:#b8bec8}.knote a{color:var(--accent)}
+.ktest{display:block;width:100%;margin:10px 0 0;min-height:44px;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 14px;background:#18181b;color:#f2f2f2;font:600 14px/1 inherit;cursor:pointer}
+.ktest[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -154,12 +156,15 @@ a.backBtn.ib.fixed{position:absolute;left:max(14px,env(safe-area-inset-left));ri
     <label class="kdays" id="keepDaysRow" for="keepDays">Delete after
       <select id="keepDays"><option value="1">1 day</option><option value="3">3 days</option><option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option></select>
     </label>
+    <h3 class="ksub" id="saveLab">Save videos to</h3>
+    <div class="kopts" id="saveVols" hidden></div>
     <h3 class="ksub">Background</h3>
     <div class="kbg">
       <label class="krow" for="bgOn"><span><b>Record in background</b><small>Dashcam keeps recording even when the app is closed.</small></span><input type="checkbox" id="bgOn" role="switch"/></label>
       <label class="krow" for="btOn"><span><b>Auto-start with car Bluetooth</b><small>Dashcam and journey tracking start when your car connects</small></span><input type="checkbox" id="btOn" role="switch"/></label>
     </div>
     <p class="knote" id="bgNote" hidden></p>
+    <button type="button" class="ktest" id="btTest" hidden>Test auto-start</button>
     <p class="kwarn" id="keepWarn"><span class="ico" data-k="warning"></span><span>Saving clips uses phone storage. <b id="keepUse">Checking space…</b></span></p>
     <button class="go" id="keepDone" type="button">Done</button>
   </section>
@@ -167,8 +172,8 @@ a.backBtn.ib.fixed{position:absolute;left:max(14px,env(safe-area-inset-left));ri
 <script src="./dash-keep.js?v=1"></script>
 <script src="./cam-flip.js?v=1"></script>
 <script src="drive-app.js?v=11"></script>
-<script src="./dash-keep-ui.js?v=2"></script>
-<script src="./dash-bg.js?v=1"></script>
+<script src="./dash-keep-ui.js?v=3"></script>
+<script src="./dash-bg.js?v=2"></script>
 <script>(function(){function ic(){document.querySelectorAll(".stage [data-k]").forEach(function(el){if(!el.firstChild&&window.dipstickIcon)el.innerHTML=window.dipstickIcon(el.getAttribute("data-k"))||""})}ic();window.addEventListener("load",ic);setTimeout(ic,300);})();</script>
 <script>(function(){var r=document.getElementById("rec");function u(){document.body.classList.toggle("on",/^(REC|TRACKING)$/.test(r.textContent.trim()));}new MutationObserver(u).observe(r,{childList:true,characterData:true,subtree:true});u();})();</script>
 </body>

@@ -225,6 +225,12 @@ details.fold[open]>summary{margin-bottom:12px}
     }
   }
   fetch("prices.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(apply).catch(function(){});
+  var prx=(window.MOT_PROXY||"https://dipstick-mot.chris-pearson-testing.workers.dev").replace(/\/+$/,"");
+  fetch(prx+"/fuel-avg",{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(p){
+    apply({petrol_ppl:p.petrol_ppl,diesel_ppl:p.diesel_ppl,date:p.date||p.asOf});
+    var w=document.getElementById("priceWhen");
+    if(w&&(p.date||p.asOf)) w.textContent=(p.date||p.asOf)+" \u00b7 UK Fuel Finder average";
+  }).catch(function(){});
 })();
 </script>
 <script>

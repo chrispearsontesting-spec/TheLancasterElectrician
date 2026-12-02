@@ -176,8 +176,16 @@ button.btn.addw .ico,button.btn.addw svg{color:var(--on-accent) !important;fill:
 .clipBtns{display:flex;gap:8px;margin-top:8px}.clipBtns .btn{flex:1;width:auto;min-height:0;padding:9px 8px;font-size:14px;justify-content:center}
 .trimBox{margin-top:6px}.trimBox.hide{display:none}
 .trimRow{display:grid;gap:6px}.trimRow label{display:flex;flex-direction:column;font-size:13px;color:#9aa3b0}.trimRow b{color:#f2f2f2;font-weight:600}
-.trimRow input[type=range]{width:100%;accent-color:var(--accent,#7dd3fc)}
+.trimRow input[type=range]{width:100%;accent-color:var(--accent-fill,#0061B0)}
 .trimMsg{margin:8px 0 0;font-size:12.5px}
+.stripWrap{position:relative;height:64px;margin:8px 0 4px;border-radius:10px;overflow:hidden;background:#0b0c0e;touch-action:none;user-select:none}
+.stripWrap canvas{display:block;width:100%;height:64px}
+.stripDim{position:absolute;top:0;bottom:0;background:rgba(0,0,0,.55);pointer-events:none}
+.stripDim.l{left:0}.stripDim.r{right:0}
+.stripH{position:absolute;top:0;bottom:0;width:22px;margin-left:-11px;background:var(--accent-fill,#0061B0);border-radius:4px;box-shadow:0 0 0 2px #0b0c0e;cursor:ew-resize;z-index:2}
+.stripH::after{content:"";position:absolute;left:8px;top:16px;bottom:16px;width:6px;border-left:2px solid #fff;border-right:2px solid #fff;opacity:.9}
+.stripPlay{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;z-index:3;pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
+.clipDlg{width:min(96vw,560px);max-height:92vh;overflow:auto}
 .clipHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
 </style>
 </head>
@@ -385,7 +393,8 @@ async function playClip(id,shareId){
     var short=!!labels[x.id];
     return "<div class='clipBox' data-cid='"+x.id+"'><p class='clipLbl'>"+escR(labels[x.id]||"Full journey")+" · "+(x.b.size/1e6).toFixed(x.b.size<1e7?1:0)+" MB</p><video controls playsinline preload='metadata' src='"+URL.createObjectURL(x.b)+"'></video>"+
       "<div class='clipBtns'><button type='button' class='btn' data-trim>Trim</button>"+(short?"<button type='button' class='btn' data-share>Share</button>":"")+"<button type='button' class='btn' data-cdel>Delete</button></div>"+
-      "<div class='trimBox hide'><div class='trimRow'><label>Start <b data-sl>0:00</b><input type='range' min='0' step='0.1' value='0' data-s></label><label>End <b data-el>0:00</b><input type='range' min='0' step='0.1' value='0' data-e></label></div>"+
+      "<div class='trimBox hide'><div class='stripWrap' data-stripw><canvas data-strip></canvas><div class='stripDim l' data-dl></div><div class='stripDim r' data-dr></div><i class='stripH' data-hs></i><i class='stripH' data-he></i><i class='stripPlay' data-hp></i></div>"+
+      "<div class='trimRow'><label>Start <b data-sl>0:00</b><input type='range' min='0' step='0.1' value='0' data-s hidden></label><label>End <b data-el>0:00</b><input type='range' min='0' step='0.1' value='0' data-e hidden></label></div>"+
       "<div class='clipBtns'><button type='button' class='btn' data-setS>Set start here</button><button type='button' class='btn' data-setE>Set end here</button></div>"+
       "<div class='clipBtns'><button type='button' class='btn' data-prev>Preview</button><button type='button' class='btn go' data-tsave>Save clip</button><button type='button' class='btn' data-tcancel>Cancel</button></div><p class='muted trimMsg' data-msg></p></div></div>"; }).join(""):"<p class='muted'>This clip isn't saved on this phone any more. Clips are kept for the time set in Dashcam settings (Loop keeps the last 24 hours).</p>");
   dlg.querySelector("#clipX").onclick=function(){ dlg.close(); };
@@ -399,14 +408,39 @@ function wireClip(box,t,jid,clip){
   var base=(t.clipStarts&&t.clipStarts[clip.id])||t.when||Date.now();
   function lbl(){ box.querySelector("[data-sl]").textContent=hms(S.value*1000); box.querySelector("[data-el]").textContent=hms(E.value*1000);
     msg.textContent="Clip "+hmAt(base+S.value*1000)+"–"+hmAt(base+E.value*1000)+" · "+hms((E.value-S.value)*1000)+(CTR?"":" · Trimming works in the Trac3 Android app."); }
-  S.oninput=function(){ if(+S.value>+E.value-1) S.value=Math.max(0,E.value-1); v.currentTime=+S.value; lbl(); };
-  E.oninput=function(){ if(+E.value<+S.value+1) E.value=Math.min(dur,+S.value+1); v.currentTime=+E.value; lbl(); };
+  function paintStrip(){ var w=box.querySelector("[data-stripw]"); if(!w||!dur) return;
+    var W=w.clientWidth||1, s=(+S.value)/dur, e=(+E.value)/dur, p=Math.max(0,Math.min(1,(v.currentTime||0)/dur));
+    box.querySelector("[data-dl]").style.width=(s*100)+"%";
+    box.querySelector("[data-dr]").style.width=((1-e)*100)+"%";
+    box.querySelector("[data-hs]").style.left=(s*W)+"px";
+    box.querySelector("[data-he]").style.left=(e*W)+"px";
+    box.querySelector("[data-hp]").style.left=(p*W)+"px"; }
+  S.oninput=function(){ if(+S.value>+E.value-1) S.value=Math.max(0,E.value-1); v.currentTime=+S.value; lbl(); paintStrip(); };
+  E.oninput=function(){ if(+E.value<+S.value+1) E.value=Math.min(dur,+S.value+1); v.currentTime=+E.value; lbl(); paintStrip(); };
+  function dragHandle(el,isStart){
+    el.addEventListener("pointerdown",function(ev){ ev.preventDefault(); el.setPointerCapture(ev.pointerId);
+      var move=function(e){ var r=box.querySelector("[data-stripw]").getBoundingClientRect(); var t=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*dur;
+        if(isStart) S.value=Math.min(t,E.value-0.5); else E.value=Math.max(t,+S.value+0.5);
+        v.currentTime=isStart?+S.value:+E.value; lbl(); paintStrip(); };
+      var up=function(){ el.removeEventListener("pointermove",move); el.removeEventListener("pointerup",up); };
+      el.addEventListener("pointermove",move); el.addEventListener("pointerup",up); });
+  }
+  dragHandle(box.querySelector("[data-hs]"),true); dragHandle(box.querySelector("[data-he]"),false);
+  async function thumbs(){
+    var cv=box.querySelector("[data-strip]"); if(!cv||!clip||!clip.b) return;
+    var n=16, W=Math.max(320, box.clientWidth||320), H=64; cv.width=W; cv.height=H;
+    var ctx=cv.getContext("2d"), tmp=document.createElement("video"); tmp.muted=true; tmp.playsInline=true; tmp.preload="auto"; tmp.src=URL.createObjectURL(clip.b);
+    await new Promise(function(ok){ tmp.onloadeddata=ok; setTimeout(ok,1200); });
+    var tw=W/n;
+    for(var i=0;i<n;i++){ tmp.currentTime=(dur||1)*(i+0.5)/n; await new Promise(function(ok){ tmp.onseeked=ok; setTimeout(ok,350); }); try{ ctx.drawImage(tmp,i*tw,0,tw,H); }catch(e){} }
+    URL.revokeObjectURL(tmp.src);
+  }
   box.querySelector("[data-trim]").onclick=async function(){ tb.classList.toggle("hide"); if(tb.classList.contains("hide")) return; v.pause(); dur=await vidDur(v);
-    S.max=E.max=dur; S.value=0; E.value=Math.min(dur,30); lbl(); box.querySelector("[data-tsave]").disabled=!CTR; };
+    S.max=E.max=dur; S.value=0; E.value=Math.min(dur,30); lbl(); paintStrip(); thumbs(); box.querySelector("[data-tsave]").disabled=!CTR; };
   box.querySelector("[data-setS]").onclick=function(){ S.value=Math.min(v.currentTime,E.value-1); lbl(); };
   box.querySelector("[data-setE]").onclick=function(){ E.value=Math.max(v.currentTime,+S.value+1); lbl(); };
   box.querySelector("[data-prev]").onclick=function(){ v.currentTime=+S.value; stopAt=+E.value; v.play().catch(function(){}); };
-  v.addEventListener("timeupdate",function(){ if(stopAt!=null&&v.currentTime>=stopAt){ v.pause(); stopAt=null; } });
+  v.addEventListener("timeupdate",function(){ if(stopAt!=null&&v.currentTime>=stopAt){ v.pause(); stopAt=null; } paintStrip(); });
   box.querySelector("[data-tcancel]").onclick=function(){ tb.classList.add("hide"); };
   box.querySelector("[data-cdel]").onclick=async function(){ if(!confirm("Delete this clip? The journey stays.")) return;
     await clipDel(clip.id); saveLogs(logs().map(function(x){ if(x.id!==jid) return x; x.clipIds=(x.clipIds||[x.id]).filter(function(c){return c!==clip.id}); if(x.clipLabels) delete x.clipLabels[clip.id]; x.hasClip=x.clipIds.length>0; if(!x.clipIds.length) delete x.clipIds; return x; }));

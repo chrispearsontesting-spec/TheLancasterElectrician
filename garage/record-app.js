@@ -27,7 +27,8 @@
   function fuelLine(){
     var lab=ELEC?"Electricity":(window.D3Fuel?D3Fuel.LABEL[FO.fuel]:FO.fuel), pr=price(), own=$("useOwn").checked;
     var hm=function(d){return new Date(d).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});};
-    var sub=own?"Your own price":LIVE?("Live UK average · "+(LIVE.stale?"last known "+(LIVE.date||""):"updated "+hm(LIVE.checked))):"Checking live price…";
+    var asof=LIVE&&(LIVE.asOf||LIVE.date);
+    var sub=own?"Your own price":LIVE?(LIVE.stale?"Last known UK average"+(asof?" · as of "+asof:""):(asof?"UK average as of "+asof:"Live UK average")):"Checking live price…";
     if(!FO.known) sub+=" · fuel guessed, set it in Edit car";
     $("fuelLine").innerHTML="<span class='fbig'>"+esc(lab)+" <b>"+(pr?pr.toFixed(1)+(ELEC?"p/kWh":"p/L"):"—")+"</b></span><span class='fsub'>"+esc(sub)+"</span>";
   }

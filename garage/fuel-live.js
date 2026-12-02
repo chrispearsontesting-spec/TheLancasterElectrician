@@ -1,9 +1,12 @@
-/* Driv3 live fuel price for journeys. Source: prices.json (UK daily average, refreshed by the
-   update-fuel-prices GitHub workflow - same file Route costs uses). Fuel type from the selected car. */
+/* Driv3 live fuel price for journeys, route costs and car costs.
+   Petrol (E10) and diesel (B7): UK daily average from the Fuel Finder API via the MOT proxy
+   (/fuel-avg), cached on this phone once a day. Fallback: prices.json, then the last saved value.
+   Electric still uses prices.json (Ofgem cap / off-peak). No API secrets in the app. */
 (function(root){
   var BASE=function(){ return root.DRIV3_PUBLIC_BASE||""; };
+  var PROXY=function(){ return root.MOT_PROXY||"https://dipstick-mot.chris-pearson-testing.workers.dev"; };
+  var DAY=24*3600*1000, AVG_KEY="gt.fuelAvg";
   function car(){ try{ var s=JSON.parse(localStorage.getItem("gt.garage")||"null"); return s&&s.cars&&(s.cars[s.i]||s.cars[0])||{}; }catch(e){ return {}; } }
-  /* diesel | petrol | hybrid | electric  (+ known:false when we had to guess) */
   function fuelOf(c){
     c=c||car();
     var f=String(c.fuel||c.fuelType||"").toLowerCase();
@@ -19,23 +22,55 @@
     return {fuel:"petrol",known:false};
   }
   var LABEL={diesel:"Diesel",petrol:"Petrol",hybrid:"Hybrid (petrol)",electric:"Electric"};
-  /* Resolves {fuel,label,known,electric,price,unit,date,checked}. price = p/litre, or p/kWh for electric. */
+  function getJson(url){ return fetch(url,{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
+  function pricesFile(){
+    function get(base){ return getJson(base+"prices.json?t="+Date.now()); }
+    return get(BASE()).catch(function(){ if(BASE()) return get(""); throw new Error("no price"); });
+  }
+  function cachedAvg(){
+    try{
+      var o=JSON.parse(localStorage.getItem(AVG_KEY)||"null");
+      if(o&&o.petrol_ppl&&o.diesel_ppl&&o.at&&(Date.now()-o.at)<DAY) return o;
+    }catch(e){}
+    return null;
+  }
+  function fetchAvg(){
+    var hit=cachedAvg(); if(hit) return Promise.resolve(hit);
+    return getJson(PROXY().replace(/\/+$/,"")+"/fuel-avg").then(function(p){
+      if(!(+p.petrol_ppl) && !(+p.diesel_ppl)) throw new Error("empty");
+      p.at=Date.now();
+      try{ localStorage.setItem(AVG_KEY,JSON.stringify(p)); }catch(e){}
+      return p;
+    });
+  }
   function live(c){
     var fo=fuelOf(c);
-    // The installed app reads the website copy first; if that can't be reached (no data, blocked) it uses the price file bundled in the app.
-    function get(base){ return fetch(base+"prices.json?t="+Date.now(),{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }); }
-    return get(BASE()).catch(function(){ if(BASE()) return get(""); throw new Error("no price"); }).then(function(p){
-      var el=fo.fuel==="electric", price=el?+p.electric_pkwh:(fo.fuel==="diesel"?+p.diesel_ppl:+p.petrol_ppl);
-      var out={fuel:fo.fuel,label:LABEL[fo.fuel],known:fo.known,electric:el,price:price,unit:el?"p/kWh":"p/L",date:p.date||"",checked:Date.now()};
+    if(fo.fuel==="electric"){
+      return pricesFile().then(function(p){
+        var out={fuel:fo.fuel,label:LABEL[fo.fuel],known:fo.known,electric:true,price:+p.electric_pkwh,unit:"p/kWh",date:p.date||"",checked:Date.now()};
+        try{ localStorage.setItem("gt.livePrice",JSON.stringify(out)); }catch(e){}
+        return out;
+      }).catch(fallback);
+    }
+    return fetchAvg().then(function(p){
+      var price=fo.fuel==="diesel"?+p.diesel_ppl:+p.petrol_ppl;
+      var out={fuel:fo.fuel,label:LABEL[fo.fuel],known:fo.known,electric:false,price:price,unit:"p/L",date:p.date||p.asOf||"",asOf:p.asOf||p.date||"",source:p.source||"UK Fuel Finder",checked:Date.now()};
       try{ localStorage.setItem("gt.livePrice",JSON.stringify(out)); }catch(e){}
       return out;
     }).catch(function(){
+      return pricesFile().then(function(p){
+        var price=fo.fuel==="diesel"?+p.diesel_ppl:+p.petrol_ppl;
+        var out={fuel:fo.fuel,label:LABEL[fo.fuel],known:fo.known,electric:false,price:price,unit:"p/L",date:p.date||"",asOf:p.date||"",source:p.source||"prices.json",fallback:true,checked:Date.now()};
+        try{ localStorage.setItem("gt.livePrice",JSON.stringify(out)); }catch(e){}
+        return out;
+      }).catch(fallback);
+    });
+    function fallback(){
       var last=null; try{ last=JSON.parse(localStorage.getItem("gt.livePrice")||"null"); }catch(e){}
       if(last&&last.fuel===fo.fuel){ last.stale=true; return last; }
       return null;
-    });
+    }
   }
-  /* Native TrackService costs as miles/mpg*4.54609*ppl/100; for electric pass an equivalent so that = miles/(mi per kWh)*p/kWh/100. */
   function nativeRate(eff,price,electric){ return electric?{mpg:(+eff||3.5)*4.54609,ppl:+price}:{mpg:+eff||38,ppl:+price}; }
   root.D3Fuel={fuelOf:fuelOf,live:live,nativeRate:nativeRate,LABEL:LABEL};
 })(this);

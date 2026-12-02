@@ -970,6 +970,41 @@ function shouldRefreshOfficial(env, merged) {
   return !officialMem.at || (Date.now() - officialMem.at > FUEL_CACHE_MS);
 }
 
+
+function averageGrade(stations, fuel) {
+  const vals = [];
+  for (const s of stations || []) {
+    const p = pickPrice(s.prices, fuel);
+    if (p != null && p > 50 && p < 400) vals.push(p);
+  }
+  if (!vals.length) return null;
+  const sum = vals.reduce((a, b) => a + b, 0);
+  return Math.round((sum / vals.length) * 10) / 10;
+}
+
+async function fuelAvgHandle(headers, env, ctx) {
+  const merged = await getFuelDataset(env);
+  if (shouldRefreshOfficial(env, merged) && ctx && typeof ctx.waitUntil === "function") {
+    ctx.waitUntil(refreshFuelCache(env));
+  }
+  const petrol = averageGrade(merged.stations, "petrol");
+  const diesel = averageGrade(merged.stations, "diesel");
+  if (petrol == null && diesel == null) {
+    return json({ error: "no prices", provider: merged.provider || "" }, 503, headers);
+  }
+  const updated = merged.updated || new Date().toISOString().slice(0, 10);
+  const hdrs = { ...headers, "Cache-Control": "public, max-age=3600, s-maxage=86400" };
+  return json({
+    date: updated,
+    asOf: updated,
+    petrol_ppl: petrol,
+    diesel_ppl: diesel,
+    count: (merged.stations || []).length,
+    source: merged.provider === "fuel-finder" ? "UK Fuel Finder daily average" : (merged.provider || "retailers"),
+    provider: merged.provider || ""
+  }, 200, hdrs);
+}
+
 async function fuelHandle(sp, headers, env, ctx) {
   const latRaw = sp.get("lat"), lngRaw = sp.get("lng");
   const lat = Number(latRaw), lng = Number(lngRaw);
@@ -1022,6 +1057,9 @@ export async function handle(req, env, ctx) {
       const path = u.pathname.replace(/\/+$/, "") || "/";
       if (path === "/fuel") {
         return fuelHandle(u.searchParams, headers, env, ctx);
+      }
+      if (path === "/fuel-avg") {
+        return fuelAvgHandle(headers, env, ctx);
       }
       if (path === "/ves") {
         return vesHandle(u.searchParams, headers, env);

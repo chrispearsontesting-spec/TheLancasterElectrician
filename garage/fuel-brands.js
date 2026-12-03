@@ -17,6 +17,8 @@
   function label(sel){ sel=sanitize(sel); if(!sel.length) return "All";
     var all=SUPER.every(function(x){return sel.indexOf(x)>=0}), rest=sel.filter(function(x){return !(all&&SUPER.indexOf(x)>=0)}), names=rest.map(function(x){ return x==="others"?"Others":GROUPS.filter(function(g){return g.id===x})[0].label; });
     if(all) names.push("Supermarkets"); return names.length>3?names.slice(0,2).join(", ")+" +"+(names.length-2):names.join(", "); }
-  var api={GROUPS:GROUPS,SUPER:SUPER,KEY:KEY,group:group,matches:matches,sanitize:sanitize,load:load,save:save,label:label};
+  function byLabel(a,b){ return a.label.localeCompare(b.label,"en-GB"); }
+  function sectioned(){ return { super:GROUPS.filter(function(g){return g.sm}).slice().sort(byLabel), fuel:GROUPS.filter(function(g){return !g.sm}).slice().sort(byLabel) }; }
+  var api={GROUPS:GROUPS,SUPER:SUPER,KEY:KEY,group:group,matches:matches,sanitize:sanitize,load:load,save:save,label:label,sectioned:sectioned};
   if(typeof module!=="undefined"&&module.exports) module.exports=api; else root.D3FuelBrands=api;
 })(typeof window!=="undefined"?window:this);

@@ -1,5 +1,21 @@
 window.FUEL_PICK=window.FUEL_PICK||"diesel";
 window.CYCLE=window.CYCLE||"combined";
+function fuelFamilyOf(kind){
+  kind=String(kind||"").toLowerCase();
+  if(kind==="offpeak"||kind==="peak"||kind==="electric") return "electric";
+  if(kind==="diesel"||kind==="b7"||kind==="sdv"||kind==="b10"||kind==="hvo") return "diesel";
+  return "petrol";
+}
+function pplOf(pick,P){
+  P=P||window.PRICE||{};
+  pick=String(pick||"").toLowerCase();
+  if(pick==="e5") return +P.e5||0;
+  if(pick==="sdv") return +P.sdv||0;
+  if(pick==="b10") return +P.b10||0;
+  if(pick==="hvo") return +P.hvo||0;
+  if(pick==="diesel"||pick==="b7") return +P.diesel||0;
+  return +P.petrol||0;
+}
 function mpgRow(){
   var c=window.car||{};
   var hay=String(c.name||c.nick||"").toLowerCase();
@@ -14,8 +30,8 @@ function mpgRow(){
     var pts=model.length;
     if(hay.indexOf(String(row[0]||"").toLowerCase())>=0) pts+=20;
     if(want==="electric"&&fuel.indexOf("elect")>=0) pts+=30;
-    if(want==="diesel"&&fuel.indexOf("diesel")>=0) pts+=25;
-    if(want==="petrol"&&fuel.indexOf("petrol")>=0) pts+=25;
+    if(fuelFamilyOf(want)==="diesel"&&fuel.indexOf("diesel")>=0) pts+=25;
+    if(fuelFamilyOf(want)==="petrol"&&fuel.indexOf("petrol")>=0) pts+=25;
     if(pts>score){ best=row; score=pts; }
   }
   return score>=8?best:null;
@@ -27,7 +43,7 @@ function officialPick(kind){
   var g=null; try{var s=JSON.parse(localStorage.getItem("gt.garage")||"null"); g=s&&s.cars&&(s.cars[s.i]||s.cars[0]);}catch(e){}
   if(!g||!(g.make||g.name)) return null;
   var fam=MpgLookup.fuelFamily(g.fuel);
-  if((kind==="diesel")!==(fam==="diesel")) return null;
+  if((fuelFamilyOf(kind)==="diesel")!==(fam==="diesel")) return null;
   var key=[g.make,g.model,g.name,g.fuel,g.year,g.engine,g.co2].join("|");
   if(!(key in __offCache)){
     var r=MpgLookup.lookUp({make:g.make||"",model:g.model||"",name:g.name||[g.make,g.model].join(" "),fuel:g.fuel,year:+g.year||null,engine:+g.engine||null,firstUsedDate:g.firstUsedDate||g.regDate||null,co2:+g.co2||null});
@@ -45,7 +61,7 @@ function learnedPick(kind){
 function cycleMpg(kind){
   var box=document.getElementById("mpgOverride");
   var row=mpgRow();
-  if(!row) return (box&&+box.value)||(kind==="electric"?3.5:kind==="diesel"?45:40);
+  if(!row) return (box&&+box.value)||(fuelFamilyOf(kind)==="electric"?3.5:fuelFamilyOf(kind)==="diesel"?45:40);
   if(window.CYCLE==="custom"&&box&&+box.value) return +box.value;
   if(kind==="electric") return row[7]||3.5;
   if(window.CYCLE==="combined"){ var lm=learnedPick(kind); if(lm) return lm.mpg; var off=officialPick(kind); if(off) return off.costMpg; }
@@ -62,7 +78,7 @@ function markFuel(){
   for(var i=0;i<cells.length;i++) cells[i].className="pcell"+(cells[i].getAttribute("data-fuel")===window.FUEL_PICK?" on":"");
   var pick=window.FUEL_PICK;
   var electric=pick==="offpeak"||pick==="peak";
-  var kind=electric?"electric":pick;
+  var kind=electric?"electric":fuelFamilyOf(pick);
   var row=mpgRow();
   var cycles=document.getElementById("cycles");
   var note=document.getElementById("fuelNote");
@@ -104,7 +120,7 @@ function wrapCosts(){
       return {ecoGBP:kwh*rate,quickGBP:qk*rate,ecoMin:mins,quickMin:mins*0.88,ecoUse:kwh.toFixed(1)+" kWh",quickUse:qk.toFixed(1)+" kWh"};
     }
     var mpg=cycleMpg(pick);
-    var ppl=((pick==="diesel"?P.diesel:P.petrol)||0)/100;
+    var ppl=(pplOf(pick,P)||0)/100;
     var ecoL=miles/Math.max(mpg,1)*UK, qL=miles/Math.max(mpg*0.8,1)*UK;
     return {ecoGBP:ecoL*ppl,quickGBP:qL*ppl,ecoMin:mins,quickMin:mins*0.88,ecoUse:ecoL.toFixed(1)+" L",quickUse:qL.toFixed(1)+" L"};
   };

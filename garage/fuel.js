@@ -11,6 +11,7 @@
 
   var state = {
     fuel: (function () {
+      if (window.D3Fuel && typeof D3Fuel.preferred === "function") return D3Fuel.preferred();
       try { return localStorage.getItem("gt.fuelPref") || ""; } catch (e) { return ""; }
     })(),
     miles: 5,
@@ -36,25 +37,76 @@
     el.className = "cf-status" + (kind ? " " + kind : "");
   }
 
-  function carFuel() {
-    if (window.D3Fuel && typeof window.D3Fuel.preferred === "function") {
-      var p = window.D3Fuel.preferred();
-      if (p === "electric") return "electric";
-      if (p === "petrol" || p === "diesel") return p;
+  function gradeList() {
+    var all = (window.D3Fuel && D3Fuel.TYPES) ? D3Fuel.TYPES : [
+      {id:"e10",label:"Unleaded (E10)"},{id:"e5",label:"Super unleaded (E5)"},
+      {id:"b7",label:"Diesel"},{id:"sdv",label:"Premium diesel"}
+    ];
+    return all.filter(function (t) { return t.id !== "electric" && !t.optional; }).concat(
+      all.filter(function (t) { return t.optional && window.D3Fuel && D3Fuel.priceFrom && D3Fuel.priceFrom(window.__t3FuelAvg || {}, t.id); })
+    );
+  }
+  function normalizeFuel(raw) {
+    if (window.D3Fuel && D3Fuel.normalizeGrade) {
+      var g = D3Fuel.normalizeGrade(raw);
+      if (g) return g;
+      if (String(raw).toLowerCase() === "electric") return "electric";
     }
+    var s = String(raw || "").toLowerCase();
+    if (s === "electric") return "electric";
+    if (s === "e5" || s === "super") return "e5";
+    if (s === "sdv" || s === "premium-diesel") return "sdv";
+    if (s === "b10") return "b10";
+    if (s === "hvo") return "hvo";
+    if (s === "petrol" || s === "e10" || s === "unleaded") return "e10";
+    if (s === "diesel" || s === "b7") return "b7";
+    return "";
+  }
+  function carFuel() {
+    var pref = normalizeFuel(state.fuel) || (window.D3Fuel && D3Fuel.preferred && D3Fuel.preferred()) || "";
+    if (pref === "electric") return "electric";
+    if (pref) return pref;
     try {
       var raw = localStorage.getItem("gt.garage");
-      var list = raw ? JSON.parse(raw) : [];
-      var car = list && list[0];
+      var store = raw ? JSON.parse(raw) : null;
+      var car = store && store.cars ? (store.cars[store.i] || store.cars[0]) : (store && store[0]);
       var f = car && String(car.fuel || "").toLowerCase();
       if (/electric|ev|phev|hybrid/.test(f) && !/diesel|petrol|unleaded/.test(f)) return "electric";
-      if (/diesel/.test(f)) return "diesel";
-      if (/petrol|unleaded|gasoline/.test(f)) return "petrol";
+      if (/diesel/.test(f)) return "b7";
+      if (/petrol|unleaded|gasoline/.test(f)) return "e10";
     } catch (e) {}
-    return state.fuel === "petrol" || state.fuel === "diesel" ? state.fuel : "diesel";
+    return "b7";
   }
-  function fuelParam() { var f = carFuel(); return f === "petrol" ? "petrol" : "diesel"; }
-  function fuelLabel() { return fuelParam() === "petrol" ? "petrol" : "diesel"; }
+  function fuelParam() { var f = carFuel(); return f === "electric" ? "e10" : f; }
+  function fuelLabel() {
+    var id = fuelParam();
+    if (window.D3Fuel && D3Fuel.typeOf) { var t = D3Fuel.typeOf(id); if (t) return t.label.toLowerCase(); }
+    return ({e10:"unleaded (E10)",e5:"super unleaded (E5)",b7:"diesel",sdv:"premium diesel",b10:"B10 diesel",hvo:"HVO"})[id] || id;
+  }
+  function paintFuels() {
+    var cur = fuelParam();
+    root.querySelectorAll("[data-fuel]").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-fuel") === cur));
+    });
+    var k = root.querySelector(".cf-kicker");
+    if (k) k.textContent = "Cheapest " + fuelLabel() + " nearby";
+  }
+  function pickFuel(id) {
+    var g = normalizeFuel(id);
+    if (!g || g === "electric") return;
+    state.fuel = g;
+    if (window.D3Fuel && D3Fuel.savePref) D3Fuel.savePref(g);
+    else try { localStorage.setItem("gt.fuelPref", g); } catch (e) {}
+    paintFuels();
+    if (last) search(last.lat, last.lng, last.label);
+  }
+  function fuelBox() {
+    return "<div class='cf-fuels' role='group' aria-label='Fuel type'>" +
+      gradeList().map(function (t) {
+        return "<button type='button' class='cf-chip cf-fuel' data-fuel='" + t.id + "' aria-pressed='" + (fuelParam() === t.id) + "'>" + t.label + "</button>";
+      }).join("") +
+      "</div>";
+  }
   function brandOn() { return !!(window.D3FuelBrands && state.brands.length); }
   // "No stations with diesel within 5 miles." / "No Shell or BP stations within 5 miles."
   function noneText() {
@@ -126,17 +178,23 @@
       "#cheapFuel .cf-price{margin:0;font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.1}" +
       "#cheapFuel .cf-meta{margin:8px 0 0;font-size:14px;color:#c7c7cc;line-height:1.45}" +
       "#cheapFuel .cf-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}" +
-      "#cheapFuel .cf-chip{appearance:none;border:1px solid #2a2a2e;background:#1c1c1e;color:#f2f2f2;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;font-weight:650;cursor:pointer}" +
+      "#cheapFuel .cf-chip{appearance:none;border:1px solid #2a2a2e;background:#1c1c1e;color:#f2f2f2;border-radius:12px;padding:9px 10px;font:inherit;font-size:13px;font-weight:650;cursor:pointer;line-height:1.2}" +
       "#cheapFuel .cf-chip[aria-pressed='true']{background:rgba(var(--accent-rgb),.08);border-color:rgba(var(--accent-rgb),.45);color:var(--accent)}" +
-      "#cheapFuel .cf-brand{margin-top:12px;border:1px solid #2a2a2e;border-radius:14px;background:#101012;padding:0 12px}" +
+      "#cheapFuel .cf-fuels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:14px 0 0}" +
+      "#cheapFuel .cf-fuels .cf-chip{width:100%;min-height:44px;text-align:center;display:flex;align-items:center;justify-content:center}" +
+      "#cheapFuel .cf-brand{margin-top:12px;border:1px solid #2a2a2e;border-radius:16px;background:#101012;padding:0 12px 12px}" +
       "#cheapFuel .cf-brand summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;cursor:pointer;list-style:none;font-size:14px;color:#c7c7cc}" +
       "#cheapFuel .cf-brand summary::-webkit-details-marker{display:none}" +
       "#cheapFuel .cf-brand summary::after{content:'\\203A';font-size:18px;color:var(--accent);transition:transform .2s;margin-left:2px}" +
       "#cheapFuel .cf-brand[open] summary::after{transform:rotate(90deg)}" +
       "#cheapFuel .cf-brand summary b{margin-left:auto;font-weight:650;color:#f2f2f2;font-size:13.5px;max-width:60%;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
       "#cheapFuel .cf-brand.cf-brand-on summary b{color:var(--accent)}" +
-      "#cheapFuel .cf-brand .cf-chips{margin:2px 0 12px}" +
-      "#cheapFuel .cf-brand .cf-subchips{margin:-4px 0 12px 14px;padding-left:12px;border-left:2px solid #2a2a2e}" +
+      "#cheapFuel .cf-brand-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 8px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#8a8a8e}" +
+      "#cheapFuel .cf-brand-h:first-child{margin-top:4px}" +
+      "#cheapFuel .cf-brand-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}" +
+      "#cheapFuel .cf-brand-grid .cf-chip{width:100%;min-height:44px;margin:0;text-align:center;display:flex;align-items:center;justify-content:center;padding:10px 8px}" +
+      "#cheapFuel .cf-brand-all{margin:4px 0 0}" +
+      "#cheapFuel .cf-brand-h .cf-chip{width:auto;min-height:28px;padding:4px 10px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;border-radius:999px}" +
       "#cheapFuel .cf-chip[aria-pressed='mixed']{border-color:rgba(var(--accent-rgb),.35);color:var(--accent)}" +
       "#cheapFuel .cf-go{display:block;width:100%;margin-top:14px;box-sizing:border-box;border:0;border-radius:16px;padding:14px 16px;font:inherit;font-size:16px;font-weight:700;background:#14532d;color:#fff;text-align:center;text-decoration:none;cursor:pointer}" +
       "#cheapFuel .cf-go[aria-disabled='true'],#cheapFuel .cf-go:disabled{opacity:.45;pointer-events:none}" +
@@ -193,14 +251,17 @@
     var chip = function (id, text, extra) {
       return "<button type='button' class='cf-chip cf-b" + (extra || "") + "' data-brand='" + id + "' aria-pressed='false'>" + text + "</button>";
     };
+    var sec = B.sectioned ? B.sectioned() : { super: B.GROUPS.filter(function (g) { return g.sm; }), fuel: B.GROUPS.filter(function (g) { return !g.sm; }) };
+    var grid = function (items, extra) {
+      return "<div class='cf-brand-grid' role='group'>" + items.map(function (g) { return chip(g.id, g.label, extra); }).join("") + "</div>";
+    };
     return "<details class='cf-brand' id='cfBrand'><summary><span>Brand</span><b id='cfBrandSum'>" + esc(B.label(state.brands)) + "</b></summary>" +
-      "<div class='cf-chips' role='group' aria-label='Brand'>" +
-        chip("all", "All") + chip("shell", "Shell") + chip("bp", "BP") + chip("esso", "Esso") + chip("texaco", "Texaco") + chip("jet", "Jet") +
-        chip("super", "Supermarkets") + chip("others", "Others") +
-      "</div>" +
-      "<div class='cf-chips cf-subchips' role='group' aria-label='Supermarkets'>" +
-        chip("tesco", "Tesco") + chip("asda", "Asda") + chip("sainsburys", "Sainsbury\u2019s") + chip("morrisons", "Morrisons") +
-      "</div></details>";
+      "<div class='cf-brand-h'><span>Supermarkets</span>" + chip("super", "All", " cf-brand-mini") + "</div>" +
+      grid(sec.super) +
+      "<div class='cf-brand-h'><span>Fuel brands</span></div>" +
+      grid(sec.fuel) +
+      "<div class='cf-brand-h'><span>Other</span></div>" +
+      "<div class='cf-brand-grid cf-brand-all' role='group'>" + chip("all", "All brands") + chip("others", "Others") + "</div></details>";
   }
   function paintBrands() {
     var B = window.D3FuelBrands;
@@ -595,6 +656,7 @@
       "<p class='cf-kicker'>Cheapest " + fuelLabel() + " nearby</p>" +
       "<p class='cf-price' id='cfPrice'>—</p>" +
       "<p class='cf-meta' id='cfMeta'>Not searched yet.</p>" +
+      fuelBox() +
       "<div class='cf-chips' role='group' aria-label='Search radius'>" +
         [3, 5, 10, 20].map(function (n) {
           return "<button type='button' class='cf-chip' data-miles='" + n + "' aria-pressed='" + (n === state.miles) + "'>" + n + " miles</button>";
@@ -622,7 +684,11 @@
     root.querySelectorAll("[data-brand]").forEach(function (b) {
       b.addEventListener("click", function () { pickBrand(b.getAttribute("data-brand")); });
     });
+    root.querySelectorAll("[data-fuel]").forEach(function (b) {
+      b.addEventListener("click", function () { pickFuel(b.getAttribute("data-fuel")); });
+    });
     paintBrands();
+    paintFuels();
     $("cfGo").addEventListener("click", takeMe);
     $("cfMapBtn").addEventListener("click", viewMap);
     $("cfSheetClose").addEventListener("click", closeSheet);
@@ -641,6 +707,18 @@
     $("cfPc").addEventListener("keydown", function (ev) {
       if (ev.key === "Enter") { ev.preventDefault(); $("cfPcBtn").click(); }
     });
+    if (window.D3Fuel && D3Fuel.fetchAvg) {
+      D3Fuel.fetchAvg().then(function (p) {
+        window.__t3FuelAvg = p;
+        var box = root.querySelector(".cf-fuels");
+        if (!box) return;
+        box.outerHTML = fuelBox();
+        root.querySelectorAll("[data-fuel]").forEach(function (b) {
+          b.addEventListener("click", function () { pickFuel(b.getAttribute("data-fuel")); });
+        });
+        paintFuels();
+      }).catch(function () {});
+    }
     // Home fuel shortcut (fuel.html?go=1): search straight away from here; if location is refused, use the postcode box.
     if (/[?&]go=1/.test(location.search)) {
       say("Finding your location…");

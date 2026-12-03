@@ -25,7 +25,7 @@
   function unit(){ return ELEC?"p/kWh":"p/litre"; }
   function cost(miles,eff,pr){ return ELEC?miles/Math.max(+eff||1,0.5)*((+pr||0)/100):miles/Math.max(+eff||1,1)*L_PER_GAL*((+pr||0)/100); }
   function fuelLine(){
-    var lab=ELEC?"Electricity":(window.D3Fuel?D3Fuel.LABEL[FO.fuel]:FO.fuel), pr=price(), own=$("useOwn").checked;
+    var lab=ELEC?"Electricity":(window.D3Fuel?D3Fuel.LABEL[FO.grade||FO.fuel]||D3Fuel.LABEL[FO.fuel]:FO.fuel), pr=price(), own=$("useOwn").checked;
     var hm=function(d){return new Date(d).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});};
     var asof=LIVE&&(LIVE.asOf||LIVE.date);
     var sub=own?"Your own price":LIVE?(LIVE.stale?"Last known UK average"+(asof?" · as of "+asof:""):(asof?"UK average as of "+asof:"Live UK average")):"Checking live price…";

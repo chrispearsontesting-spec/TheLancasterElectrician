@@ -96,7 +96,7 @@ details.fold>summary::after{content:"";width:8px;height:8px;border:solid #6b6f76
 details.fold[open]>summary::after{transform:rotate(-135deg);margin-bottom:-3px}
 details.fold[open]>summary{margin-bottom:12px}
 #setFold .prices{background:none !important;border:0 !important;box-shadow:none !important;padding:0 !important;margin:0 0 6px !important}
-#setFold .pgrid{grid-template-columns:repeat(4,1fr);gap:6px}
+#setFold .pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #setFold .pcell{padding:8px 4px}
 #setFold .pcell b{font-size:16px}
 #setFold .pcell span,#setFold .pcell em{font-size:10px}
@@ -158,8 +158,12 @@ details.fold[open]>summary{margin-bottom:12px}
 <div class="prices">
   <p class="kicker">UK average fuel price</p>
   <div class="pgrid" id="priceGrid">
+    <button class="pcell" type="button" data-fuel="petrol"><span>Unleaded (E10)</span><b id="pPetrol">174.8p</b><em>per litre</em></button>
+    <button class="pcell" type="button" data-fuel="e5"><span>Super unleaded (E5)</span><b id="pE5">—</b><em>per litre</em></button>
     <button class="pcell on" type="button" data-fuel="diesel"><span>Diesel</span><b id="pDiesel">199.9p</b><em>per litre</em></button>
-    <button class="pcell" type="button" data-fuel="petrol"><span>Petrol</span><b id="pPetrol">174.8p</b><em>per litre</em></button>
+    <button class="pcell" type="button" data-fuel="sdv"><span>Premium diesel</span><b id="pSdv">—</b><em>per litre</em></button>
+    <button class="pcell hide" type="button" data-fuel="b10" id="cellB10"><span>B10 diesel</span><b id="pB10">—</b><em>per litre</em></button>
+    <button class="pcell hide" type="button" data-fuel="hvo" id="cellHvo"><span>HVO</span><b id="pHvo">—</b><em>per litre</em></button>
     <button class="pcell" type="button" data-fuel="offpeak"><span>Off-peak</span><b id="pOff">9.9p</b><em>per kWh</em></button>
     <button class="pcell" type="button" data-fuel="peak"><span>Day rate</span><b id="pPeak">26.3p</b><em>per kWh</em></button>
   </div>
@@ -195,14 +199,14 @@ details.fold[open]>summary{margin-bottom:12px}
 <script src="cars-uk-6.js"></script>
 <script src="cars-uk-7.js"></script>
 <script src="./trip-engine.js"></script>
-<script src="./route-app.js?v=24"></script>
-<script src="./route-prices.js?v=24"></script>
+<script src="./route-app.js?v=25"></script>
+<script src="./route-prices.js?v=25"></script>
 <script src="./route-map.js?v=32"></script>
 <script src="./route-save.js"></script>
 <script src="./place-suggest.js"></script>
 <script src="./route-clear.js"></script>
 <script src="./mpg-uk.js?v=36"></script>
-<script src="./fuel-pick.js?v=40"></script>
+<script src="./fuel-pick.js?v=41"></script>
 <script src="./compare.js?v=41"></script>
 <script src="./mpg-lookup.js?v=1"></script>
 <script src="./route-cost.js?v=1"></script>
@@ -213,21 +217,29 @@ details.fold[open]>summary{margin-bottom:12px}
 (function(){
   function apply(p){
     if(!p)return;
-    if(document.getElementById("pDiesel")&&p.diesel_ppl) document.getElementById("pDiesel").textContent=(+p.diesel_ppl).toFixed(1)+"p";
-    if(document.getElementById("pPetrol")&&p.petrol_ppl) document.getElementById("pPetrol").textContent=(+p.petrol_ppl).toFixed(1)+"p";
+    function setP(id, val){ var el=document.getElementById(id); if(el&&+val) el.textContent=(+val).toFixed(1)+"p"; }
+    function showCell(id, on){ var el=document.getElementById(id); if(el) el.classList.toggle("hide", !on); }
+    setP("pDiesel", p.diesel_ppl||p.b7_ppl); setP("pPetrol", p.petrol_ppl||p.e10_ppl);
+    setP("pE5", p.e5_ppl); setP("pSdv", p.sdv_ppl); setP("pB10", p.b10_ppl); setP("pHvo", p.hvo_ppl);
+    showCell("cellB10", +p.b10_ppl); showCell("cellHvo", +p.hvo_ppl);
     if(document.getElementById("priceWhen")&&p.date) document.getElementById("priceWhen").textContent=p.date+" \u00b7 UK national average";
     if(window.PRICE){
-      if(+p.diesel_ppl) PRICE.diesel=+p.diesel_ppl;
-      if(+p.petrol_ppl) PRICE.petrol=+p.petrol_ppl;
+      if(+p.diesel_ppl||+p.b7_ppl) PRICE.diesel=+(p.diesel_ppl||p.b7_ppl);
+      if(+p.petrol_ppl||+p.e10_ppl) PRICE.petrol=+(p.petrol_ppl||p.e10_ppl);
+      if(+p.e5_ppl) PRICE.e5=+p.e5_ppl;
+      if(+p.sdv_ppl) PRICE.sdv=+p.sdv_ppl;
+      if(+p.b10_ppl) PRICE.b10=+p.b10_ppl;
+      if(+p.hvo_ppl) PRICE.hvo=+p.hvo_ppl;
       if(+p.electric_pkwh) PRICE.electric=+p.electric_pkwh;
       if(+p.offpeak_pkwh) PRICE.offpeak=+p.offpeak_pkwh;
       if(p.date) PRICE.date=p.date;
+      if(p.e5_ppl||p.sdv_ppl||p.e10_ppl||p.source) PRICE._fromAvg=true;
     }
   }
   fetch("prices.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(apply).catch(function(){});
   var prx=(window.MOT_PROXY||"https://dipstick-mot.chris-pearson-testing.workers.dev").replace(/\/+$/,"");
   fetch(prx+"/fuel-avg",{cache:"no-store"}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(p){
-    apply({petrol_ppl:p.petrol_ppl,diesel_ppl:p.diesel_ppl,date:p.date||p.asOf});
+    apply(Object.assign({}, p, {date:p.date||p.asOf}));
     var w=document.getElementById("priceWhen");
     if(w&&(p.date||p.asOf)) w.textContent=(p.date||p.asOf)+" \u00b7 UK Fuel Finder average";
   }).catch(function(){});

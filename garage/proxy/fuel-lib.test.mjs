@@ -145,6 +145,10 @@ await t("normalizeFFGrade and extractBrand cover official grades and supermarket
   assert.equal(normalizeFFGrade("B7_PREMIUM"), "SDV");
   assert.equal(normalizeFFGrade("E5"), "E5");
   assert.equal(normalizeFFGrade("E10"), "E10");
+  assert.equal(normalizeFFGrade("B10"), "B10");
+  assert.equal(normalizeFFGrade("HVO"), "HVO");
+  assert.equal(normalizeFFGrade("HVO100"), "HVO");
+  assert.equal(normalizeFFGrade("LPG"), "");
   assert.equal(extractBrand("TESCO EXTRA LANCASTER"), "Tesco");
   assert.equal(extractBrand("SHELL LANCASTER"), "Shell");
   assert.equal(extractBrand("SAINSBURYS SUPERMARKET MORECAMBE"), "Sainsbury's");
@@ -190,6 +194,22 @@ await t("joinOfficialStations maps forecourts to prices and keeps per-grade time
   assert.equal(filtered[0].price, 196.9);
   assert.equal(filtered[0].updated, "2026-11-10T01:05:00Z");
   assert.equal(filtered[0].stale, false);
+});
+
+await t("pickPrice and filterFuelStations support E5, premium diesel, B10 and HVO; unknown fuels do not fall back to E10", () => {
+  const prices = { E10: 151.9, E5: 164.9, B7: 184.9, SDV: 199.9, B10: 186.9, HVO: 210.1 };
+  assert.deepEqual(pickPrice(prices, "e5"), { price: 164.9, grade: "E5" });
+  assert.deepEqual(pickPrice(prices, "sdv"), { price: 199.9, grade: "SDV" });
+  assert.deepEqual(pickPrice(prices, "b10"), { price: 186.9, grade: "B10" });
+  assert.deepEqual(pickPrice(prices, "hvo"), { price: 210.1, grade: "HVO" });
+  assert.equal(pickPrice(prices, "lpg"), null);
+  const stations = [{ id: "1", brand: "Tesco", lat: 54.05, lng: -2.80, prices, times: { E5: "2026-12-03T10:00:00Z" } }];
+  const e5 = filterFuelStations(stations, { lat: 54.05, lng: -2.80, miles: 5, fuel: "e5", now: Date.parse("2026-12-03T12:00:00Z") });
+  assert.equal(e5.length, 1);
+  assert.equal(e5[0].grade, "E5");
+  assert.equal(e5[0].price, 164.9);
+  const none = filterFuelStations(stations, { lat: 54.05, lng: -2.80, miles: 5, fuel: "lpg" });
+  assert.equal(none.length, 0);
 });
 
 await t("officialList unwraps both a raw array and a data wrapper", () => {

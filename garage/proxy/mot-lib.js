@@ -399,16 +399,22 @@ export function milesBetween(aLat, aLng, bLat, bLng) {
 const GRADE = {
   petrol: ["E10", "e10"],
   e10: ["E10", "e10"],
+  unleaded: ["E10", "e10"],
   diesel: ["B7", "b7"],
   b7: ["B7", "b7"],
   e5: ["E5", "e5"],
   premium: ["E5", "e5"],
-  sdv: ["SDV", "sdv"]
+  super: ["E5", "e5"],
+  sdv: ["SDV", "sdv"],
+  premium_diesel: ["SDV", "sdv"],
+  b10: ["B10", "b10"],
+  hvo: ["HVO", "hvo"]
 };
 
 export function pickPrice(prices, fuel) {
   if (!prices || typeof prices !== "object") return null;
-  const keys = GRADE[String(fuel || "petrol").toLowerCase()] || GRADE.petrol;
+  const keys = GRADE[String(fuel || "petrol").toLowerCase()];
+  if (!keys) return null;
   for (const k of keys) {
     if (prices[k] == null) continue;
     const p = asPence(prices[k]);
@@ -545,6 +551,8 @@ export function normalizeFFGrade(raw) {
   if (k === "E5" || k === "SUPER" || k === "SUPER_UNLEADED" || k === "PREMIUM_UNLEADED" || k === "PREMIUM") return "E5";
   if (k === "B7" || k === "B7S" || k === "B7_S" || k === "B7_STANDARD" || k === "DIESEL" || k === "STANDARD_DIESEL") return "B7";
   if (k === "SDV" || k === "B7P" || k === "B7_P" || k === "B7_PREMIUM" || k === "PREMIUM_DIESEL") return "SDV";
+  if (k === "B10" || k === "B10_DIESEL") return "B10";
+  if (k === "HVO" || k === "HVO100" || k === "HVO_100" || k === "XTL") return "HVO";
   return "";
 }
 
@@ -987,9 +995,13 @@ async function fuelAvgHandle(headers, env, ctx) {
   if (shouldRefreshOfficial(env, merged) && ctx && typeof ctx.waitUntil === "function") {
     ctx.waitUntil(refreshFuelCache(env));
   }
-  const petrol = averageGrade(merged.stations, "petrol");
-  const diesel = averageGrade(merged.stations, "diesel");
-  if (petrol == null && diesel == null) {
+  const e10 = averageGrade(merged.stations, "e10");
+  const e5 = averageGrade(merged.stations, "e5");
+  const b7 = averageGrade(merged.stations, "b7");
+  const sdv = averageGrade(merged.stations, "sdv");
+  const b10 = averageGrade(merged.stations, "b10");
+  const hvo = averageGrade(merged.stations, "hvo");
+  if (e10 == null && e5 == null && b7 == null && sdv == null && b10 == null && hvo == null) {
     return json({ error: "no prices", provider: merged.provider || "" }, 503, headers);
   }
   const updated = merged.updated || new Date().toISOString().slice(0, 10);
@@ -997,8 +1009,14 @@ async function fuelAvgHandle(headers, env, ctx) {
   return json({
     date: updated,
     asOf: updated,
-    petrol_ppl: petrol,
-    diesel_ppl: diesel,
+    petrol_ppl: e10,
+    diesel_ppl: b7,
+    e10_ppl: e10,
+    e5_ppl: e5,
+    b7_ppl: b7,
+    sdv_ppl: sdv,
+    b10_ppl: b10,
+    hvo_ppl: hvo,
     count: (merged.stations || []).length,
     source: merged.provider === "fuel-finder" ? "UK Fuel Finder daily average" : (merged.provider || "retailers"),
     provider: merged.provider || ""

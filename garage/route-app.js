@@ -24,7 +24,7 @@ function fitFuelUi(){
   }
 }
 function setCar(c){car=c;if(c&&c.mpg&&$("mpgOverride"))$("mpgOverride").value=c.mpg;fitFuelUi();if(lastTrip)paintResult(lastTrip.title,lastTrip.oneMiles||lastTrip.miles,lastTrip.oneSecs||lastTrip.secs,lastTrip.roads);paintFavs();paintPrices()}
-function pplFor(k){return k==="diesel"?PRICE.diesel:(k==="electric"?PRICE.electric:PRICE.petrol)}
+function pplFor(k){return (typeof pplOf==="function"?pplOf(k,PRICE):(k==="diesel"?PRICE.diesel:(k==="electric"?PRICE.electric:PRICE.petrol)))}
 function tripMult(){return $("isReturn").checked?2:1}
 function yearTrips(){var d=parseFloat($("days").value)||5,w=parseFloat($("weeks").value)||46;return Math.max(1,d)*Math.max(1,w)}
 function costs(miles,secs){var over=parseFloat($("mpgOverride").value),evR=parseFloat($("evRange")&&$("evRange").value),k=car?car.kind:"diesel",mins=secs/60;if(k==="electric"){var mpk=over||(car.range&&car.kwh?car.range/car.kwh:3.5),eco=miles/Math.max(mpk,.4),q=miles/Math.max(mpk*.82,.3),p=PRICE.electric/100;return{ecoGBP:eco*p,quickGBP:q*p,ecoMin:mins,quickMin:mins*.88,ecoUse:eco.toFixed(1)+" kWh",quickUse:q.toFixed(1)+" kWh"}}var mpg=over||car.mpg||38,ppl=pplFor(k==="diesel"?"diesel":"petrol")/100;if(k==="phev"){var eMiles=Math.min(miles,evR||car.range||30),pMiles=Math.max(0,miles-eMiles),mpk=car.range&&car.kwh?car.range/car.kwh:3.5,ecoL=pMiles/Math.max(mpg,1)*UK_GALLON,qL=pMiles/Math.max(mpg*.8,1)*UK_GALLON,ep=PRICE.electric/100;return{ecoGBP:(eMiles/mpk)*ep+ecoL*ppl,quickGBP:(eMiles/(mpk*.82))*ep+qL*ppl,ecoMin:mins,quickMin:mins*.88,ecoUse:(eMiles?eMiles.toFixed(0)+" mi EV + ":"")+ecoL.toFixed(1)+" L",quickUse:(eMiles?eMiles.toFixed(0)+" mi EV + ":"")+qL.toFixed(1)+" L"}}var ecoL=miles/Math.max(mpg,1)*UK_GALLON,qL=miles/Math.max(mpg*.8,1)*UK_GALLON;return{ecoGBP:ecoL*ppl,quickGBP:qL*ppl,ecoMin:mins,quickMin:mins*.88,ecoUse:ecoL.toFixed(1)+" L",quickUse:qL.toFixed(1)+" L"}}
@@ -34,7 +34,9 @@ function showErr(m){$("err").textContent=m||""}
 function drawRoute(geo){if(!map){map=L.map("map",{zoomControl:false}).setView([54.05,-2.7],9);L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"\u00a9 OpenStreetMap"}).addTo(map)}if(line)map.removeLayer(line);line=L.geoJSON(geo,{style:{color:"#14b8a6",weight:5,opacity:.95}}).addTo(map);setTimeout(function(){map.invalidateSize();map.fitBounds(line.getBounds(),{padding:[20,20]})},80)}
 function paintPrices(){
   var k=car&&car.kind?car.kind:"diesel";
-  var bits=["Diesel "+PRICE.diesel+"p","Petrol "+PRICE.petrol+"p"];
+  var bits=["Diesel "+PRICE.diesel+"p","Unleaded (E10) "+PRICE.petrol+"p"];
+  if(+PRICE.e5) bits.push("Super unleaded "+PRICE.e5+"p");
+  if(+PRICE.sdv) bits.push("Premium diesel "+PRICE.sdv+"p");
   if(k==="electric"||k==="phev") bits.push("Electric "+PRICE.electric+"p/kWh");
   var pl=$("priceLine"); if(!pl) return; // price tiles are drawn by route-prices.js now
   pl.textContent=bits.join(" \u00b7 ")+" \u00b7 "+PRICE.date+" UK average";

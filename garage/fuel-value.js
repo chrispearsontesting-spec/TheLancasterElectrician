@@ -50,6 +50,28 @@
       miles: Math.round(top.miles * 10) / 10, mins: top.mins, litres: litres, mpg: mpg, isRef: top === ref
     };
   }
-  var api = { best: best, haversine: haversine, roadMiles: roadMiles, minutes: minutes, defaultMpg: defaultMpg, ROAD: ROAD, DEFAULT_LITRES: DEFAULT_LITRES };
+  /* ---- Tank size: no UK plate API returns it (DVLA VES and DVSA MOT history do not), so it is an optional field on the car.
+     Unknown = 50 L. Asked once (tankAsked). Litres chosen on the gauge are remembered in gt.fuelLitres. ---- */
+  var DEFAULT_TANK = 50;
+  function tankOf(car){ var n = +(car && (car.tank || car.tankL || car.tankLitres || car.fuelTank)); return n >= 10 && n <= 200 ? Math.round(n) : 0; }
+  function tankSize(car){ return tankOf(car) || DEFAULT_TANK; }
+  function clampLitres(l, tank){ l = Math.round(+l); if (!(l >= 0)) l = 0; return Math.min(l, tank); }
+  function garageStore(){ try { var g = JSON.parse(localStorage.getItem("gt.garage") || "null"); return g && g.cars ? g : null; } catch (e) { return null; } }
+  function curCar(){ var g = garageStore(); return g ? (g.cars[g.i] || g.cars[0] || null) : null; }
+  function patchCar(fn){
+    var g = garageStore(); if (!g) return false;
+    var c = g.cars[g.i] || g.cars[0]; if (!c) return false;
+    fn(c); try { localStorage.setItem("gt.garage", JSON.stringify(g)); return true; } catch (e) { return false; }
+  }
+  function saveTank(n){ n = Math.round(+n); if (!(n >= 10 && n <= 200)) return false; return patchCar(function(c){ c.tank = String(n); c.tankAsked = 1; }); }
+  function skipTank(){ return patchCar(function(c){ c.tankAsked = 1; }); }
+  function readLitres(tank){ var v = 0; try { v = +localStorage.getItem("gt.fuelLitres") || 0; } catch (e) {} return v >= 1 ? clampLitres(v, tank) : tank; }
+  function saveLitres(n){ try { localStorage.setItem("gt.fuelLitres", String(Math.round(n))); } catch (e) {} }
+  function fracLabel(f){
+    var t = [[0, "Empty"], [0.25, "\u00bc tank"], [0.5, "\u00bd tank"], [0.75, "\u00be tank"], [1, "Full tank"]];
+    for (var i = 0; i < t.length; i++) if (Math.abs(f - t[i][0]) < 0.02) return t[i][1];
+    return Math.round(f * 100) + "% of tank";
+  }
+  var api = { DEFAULT_TANK: DEFAULT_TANK, tankOf: tankOf, tankSize: tankSize, clampLitres: clampLitres, curCar: curCar, saveTank: saveTank, skipTank: skipTank, readLitres: readLitres, saveLitres: saveLitres, fracLabel: fracLabel, best: best, haversine: haversine, roadMiles: roadMiles, minutes: minutes, defaultMpg: defaultMpg, ROAD: ROAD, DEFAULT_LITRES: DEFAULT_LITRES };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.D3FuelValue = api;
 })(typeof window !== "undefined" ? window : this);

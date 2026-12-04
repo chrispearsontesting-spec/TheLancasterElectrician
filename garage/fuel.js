@@ -38,6 +38,11 @@
     el.className = "cf-status" + (kind ? " " + kind : "");
   }
 
+  function gaugeMarks() {
+    var h = "";
+    for (var i = 0; i <= 8; i++) h += "<span class='cf-tk" + (i % 4 === 0 ? " mj" : "") + "' style='bottom:calc(24px + (100% - 48px) * " + (i / 8) + ")'></span>";
+    return h;
+  }
   function gradeList() {
     var all = (window.D3Fuel && D3Fuel.TYPES) ? D3Fuel.TYPES : [
       {id:"e10",label:"Unleaded (E10)"},{id:"e5",label:"Super unleaded (E5)"},
@@ -203,11 +208,30 @@
       "#cheapFuel .cf-valbtn[aria-expanded='true']{background:var(--accent);color:#0b0c0e}" +
       "#cheapFuel .cf-val{margin-top:8px;border:1px solid rgba(var(--accent-rgb),.45);border-radius:16px;padding:14px;background:#141416}" +
       "#cheapFuel .cf-val[hidden]{display:none}" +
-      "#cheapFuel .cf-val-l{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;font-weight:650;color:#c7c7cc}" +
-      "#cheapFuel .cf-step{display:flex;align-items:center;gap:6px}" +
-      "#cheapFuel .cf-step button{appearance:none;width:44px;height:44px;border:1px solid #2a2a2e;border-radius:12px;background:#1c1c1e;color:var(--accent);font:inherit;font-size:22px;font-weight:700;line-height:1;cursor:pointer;padding:0}" +
-      "#cheapFuel .cf-step input{width:64px;height:44px;box-sizing:border-box;border:1px solid #2a2a2e;border-radius:12px;background:#0b0c0e;color:#f2f2f2;text-align:center;font:inherit;font-size:16px;font-weight:700;padding:0}" +
-      "#cheapFuel .cf-val-h{margin:14px 0 2px;font-size:30px;font-weight:800;line-height:1.1;color:var(--accent)}" +
+      "#cheapFuel .cf-gwrap{display:flex;gap:12px;align-items:stretch}" +
+      "#cheapFuel .cf-gauge{position:relative;flex:0 0 96px;height:264px}" +
+      "#cheapFuel .cf-gz{position:absolute;left:0;top:0;bottom:0;width:68px;touch-action:none;cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}" +
+      "#cheapFuel .cf-gz:focus-visible .cf-gk{box-shadow:0 0 0 3px rgba(var(--accent-rgb),.5)}" +
+      "#cheapFuel .cf-gt{position:absolute;left:30px;top:24px;bottom:24px;width:16px;border-radius:9px;background:#0b0c0e;border:1px solid #2a2a2e}" +
+      "#cheapFuel .cf-gf{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:8px;background:linear-gradient(0deg,rgba(var(--accent-rgb),.55),var(--accent))}" +
+      "#cheapFuel .cf-gk{position:absolute;left:50%;bottom:0;width:60px;height:34px;margin:0 0 -17px -30px;border-radius:12px;background:var(--accent);color:#0b0c0e;display:flex;align-items:center;justify-content:center;gap:4px;font-size:15px;font-weight:800;box-shadow:0 2px 8px rgba(0,0,0,.5)}" +
+      "#cheapFuel .cf-gk i{display:block;width:3px;height:14px;border-radius:2px;background:rgba(11,12,14,.55)}" +
+      "#cheapFuel .cf-tk{position:absolute;left:23px;width:8px;height:2px;background:#3a3a3e;margin-bottom:-1px}" +
+      "#cheapFuel .cf-tk.mj{left:19px;width:12px;background:#6b6b70}" +
+      "#cheapFuel .cf-gl{position:absolute;left:72px;top:24px;bottom:24px;width:24px}" +
+      "#cheapFuel .cf-gl button{appearance:none;position:absolute;left:0;margin:0 0 -14px;min-width:24px;height:28px;padding:0;border:0;background:none;color:#8a8a8e;font:inherit;font-size:13px;font-weight:700;text-align:left;cursor:pointer}" +
+      "#cheapFuel .cf-gl button.mj{color:#f2f2f2;font-size:15px}" +
+      "#cheapFuel .cf-gout{flex:1;min-width:0;display:flex;flex-direction:column}" +
+      "#cheapFuel .cf-lit{margin:0;font-size:15px;color:#c7c7cc;font-weight:650}" +
+      "#cheapFuel .cf-lit b{font-size:34px;color:#f2f2f2;font-weight:800;line-height:1}" +
+      "#cheapFuel .cf-lit span{display:block;font-size:13px;color:#8a8a8e;font-weight:600;margin-top:2px}" +
+      "#cheapFuel .cf-tankq{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid #2a2a2e;font-size:14px;font-weight:650;color:#c7c7cc}" +
+      "#cheapFuel .cf-tankq[hidden]{display:none}" +
+      "#cheapFuel .cf-tankq span{flex:1 0 100%}" +
+      "#cheapFuel .cf-tankq input{width:72px;height:40px;box-sizing:border-box;border:1px solid #2a2a2e;border-radius:12px;background:#0b0c0e;color:#f2f2f2;text-align:center;font:inherit;font-size:16px;font-weight:700;padding:0}" +
+      "#cheapFuel .cf-tankq button{appearance:none;height:40px;border:1px solid var(--accent);border-radius:12px;background:rgba(var(--accent-rgb),.12);color:var(--accent);font:inherit;font-size:14px;font-weight:700;padding:0 14px;cursor:pointer}" +
+      "#cheapFuel .cf-tankq button.g{border-color:#2a2a2e;background:#1c1c1e;color:#c7c7cc}" +
+      "#cheapFuel .cf-val-h{margin:12px 0 2px;font-size:28px;font-weight:800;line-height:1.1;color:var(--accent)}" +
       "#cheapFuel .cf-val-h.no{font-size:22px;color:#f2f2f2}" +
       "#cheapFuel .cf-val-s{margin:0;font-size:15px;color:#f2f2f2;font-weight:650}" +
       "#cheapFuel .cf-val-m{margin:4px 0 0;font-size:14px;color:#c7c7cc}" +
@@ -641,34 +665,66 @@
   }
 
   // ---- Best value: is the cheaper station worth the drive? (maths in fuel-value.js) ----
-  var litres = 0;
+  // Gauge: E at the bottom, 1/2 in the middle, F at the top = 0..tank litres. Tank size is an optional field on the car (no plate API returns it); unknown = 50 L.
+  var litres = -1;
+  var lastTank = 0;
   function carInfo() {
-    try {
-      var store = JSON.parse(localStorage.getItem("gt.garage") || "null");
-      var car = store && store.cars ? (store.cars[store.i] || store.cars[0]) : (store && store[0]);
-      if (car) return { mpg: +car.mpg || 0, tank: +(car.tank || car.tankL || car.tankLitres || car.fuelTank) || 0 };
-    } catch (e) {}
-    return { mpg: 0, tank: 0 };
+    var car = window.D3FuelValue ? D3FuelValue.curCar() : null;
+    return { mpg: car ? (+car.mpg || 0) : 0, tank: window.D3FuelValue ? D3FuelValue.tankSize(car) : 50, known: !!(car && D3FuelValue.tankOf(car)), asked: !!(car && car.tankAsked), has: !!car };
   }
   function plainName(s) {
     var who = String(s.brand || "Station").trim() || "Station";
     var where = shortAddr(s);
     return where ? who + ", " + where : who;
   }
-  function startLitres() {
-    var saved = 0;
-    try { saved = +localStorage.getItem("gt.fuelLitres") || 0; } catch (e) {}
-    return saved >= 5 && saved <= 150 ? saved : (carInfo().tank || D3FuelValue.DEFAULT_LITRES);
-  }
-  function setLitres(v) {
-    var n = Math.round(parseFloat(v));
-    if (!(n >= 5)) n = 5;
-    if (n > 150) n = 150;
-    litres = n;
-    try { localStorage.setItem("gt.fuelLitres", String(n)); } catch (e) {}
+  function setLitres(n, save) {
+    var ci = carInfo();
+    litres = D3FuelValue.clampLitres(n, ci.tank);
+    if (save) D3FuelValue.saveLitres(litres);
     paintValue();
   }
-  function stepLitres(d) { setLitres((litres || startLitres()) + d); }
+  function fracFromEvent(ev) {
+    var r = $("cfGz").querySelector(".cf-gt").getBoundingClientRect();
+    var f = 1 - (ev.clientY - r.top) / Math.max(1, r.height);
+    f = Math.max(0, Math.min(1, f));
+    var ticks = [0, 0.25, 0.5, 0.75, 1];
+    for (var i = 0; i < ticks.length; i++) if (Math.abs(f - ticks[i]) < 0.025) return ticks[i];
+    return f;
+  }
+  function bindGauge() {
+    var gz = $("cfGz"), drag = false;
+    gz.addEventListener("pointerdown", function (ev) {
+      drag = true;
+      try { gz.setPointerCapture(ev.pointerId); } catch (e) {}
+      ev.preventDefault();
+      setLitres(fracFromEvent(ev) * carInfo().tank, false);
+    });
+    gz.addEventListener("pointermove", function (ev) { if (drag) setLitres(fracFromEvent(ev) * carInfo().tank, false); });
+    function end() { if (!drag) return; drag = false; D3FuelValue.saveLitres(litres); }
+    gz.addEventListener("pointerup", end);
+    gz.addEventListener("pointercancel", end);
+    gz.addEventListener("keydown", function (ev) {
+      var k = ev.key, ci = carInfo(), d = 0;
+      if (k === "ArrowUp" || k === "ArrowRight") d = 1; else if (k === "ArrowDown" || k === "ArrowLeft") d = -1;
+      else if (k === "PageUp") d = 5; else if (k === "PageDown") d = -5;
+      else if (k === "Home") { ev.preventDefault(); setLitres(0, true); return; }
+      else if (k === "End") { ev.preventDefault(); setLitres(ci.tank, true); return; }
+      if (!d) return;
+      ev.preventDefault();
+      setLitres(litres + d, true);
+    });
+    root.querySelectorAll(".cf-gl [data-frac]").forEach(function (b) {
+      b.addEventListener("click", function () { setLitres(Number(b.getAttribute("data-frac")) * carInfo().tank, true); });
+    });
+    $("cfTankSave").addEventListener("click", function () {
+      var wasFull = litres >= lastTank;
+      if (!D3FuelValue.saveTank($("cfTank").value)) { say("Tank size is 10 to 200 litres.", "bad"); return; }
+      say("");
+      litres = wasFull ? 9999 : litres;
+      setLitres(litres, true);
+    });
+    $("cfTankSkip").addEventListener("click", function () { D3FuelValue.skipTank(); paintValue(); });
+  }
   function paintValue() {
     var box = $("cfVal");
     if (!box) return;
@@ -676,13 +732,26 @@
     btn.setAttribute("aria-expanded", String(valueOpen));
     box.hidden = !valueOpen;
     if (!valueOpen) return;
-    if (!litres) litres = startLitres();
-    if (document.activeElement !== $("cfLit")) $("cfLit").value = litres;
+    var ci = carInfo();
+    if (litres < 0) litres = D3FuelValue.readLitres(ci.tank);
+    if (litres > ci.tank) litres = ci.tank;
+    lastTank = ci.tank;
+    $("cfTankQ").hidden = !(ci.has && !ci.known && !ci.asked);
+    var f = ci.tank ? litres / ci.tank : 0;
+    $("cfGf").style.height = (f * 100) + "%";
+    $("cfGk").style.bottom = (f * 100) + "%";
+    $("cfLitV").textContent = litres;
+    $("cfLitF").textContent = D3FuelValue.fracLabel(f) + (ci.known ? "" : " \u00b7 " + ci.tank + " L");
+    var gz = $("cfGz");
+    gz.setAttribute("aria-valuemax", String(ci.tank));
+    gz.setAttribute("aria-valuenow", String(litres));
+    gz.setAttribute("aria-valuetext", litres + " litres, " + D3FuelValue.fracLabel(f));
     var out = $("cfValOut");
-    var r = (cheapest && window.D3FuelValue) ? D3FuelValue.best(allStations(), last, {
-      litres: litres, mpg: carInfo().mpg, family: (window.D3Fuel && D3Fuel.typeOf && D3Fuel.typeOf(fuelParam()) || {}).family
+    var r = (cheapest && window.D3FuelValue && litres >= 1) ? D3FuelValue.best(allStations(), last, {
+      litres: litres, mpg: ci.mpg, family: (window.D3Fuel && D3Fuel.typeOf && D3Fuel.typeOf(fuelParam()) || {}).family
     }) : null;
-    if (!r) { out.innerHTML = "<p class='cf-val-m'>Search first to compare stations.</p>"; return; }
+    if (!cheapest) { out.innerHTML = "<p class='cf-val-m'>Search first to compare stations.</p>"; return; }
+    if (!r) { out.innerHTML = "<p class='cf-val-m'>Slide up to fill.</p>"; return; }
     var s = r.best;
     var head = r.worth
       ? "<p class='cf-val-h'>Save \u00a3" + r.net.toFixed(2) + "</p>"
@@ -690,8 +759,8 @@
     var line = "<p class='cf-val-s'>" + esc(plainName(s)) + " \u00b7 " + fmtPrice(s.price) + "p</p>";
     var sub = "<p class='cf-val-m'>" + r.miles.toFixed(1) + " mi by road \u00b7 ~" + r.mins + " min</p>";
     var foot = r.worth
-      ? "<p class='cf-val-f'>vs nearest: " + esc(plainName(r.ref)) + " " + fmtPrice(r.ref.price) + "p \u00b7 " + r.litres + " L</p>"
-      : "<p class='cf-val-f'>Nearest is best for " + r.litres + " L</p>";
+      ? "<p class='cf-val-f'>vs nearest: " + esc(plainName(r.ref)) + " " + fmtPrice(r.ref.price) + "p</p>"
+      : "<p class='cf-val-f'>Nearest is best</p>";
     out.innerHTML = head + line + sub +
       "<a class='cf-go' id='cfValGo' href='" + esc(mapsUrl(s)) + "' target='_blank' rel='noopener'>Take me there</a>" + foot;
   }
@@ -753,11 +822,20 @@
       "<a class='cf-go' id='cfGo' target='_blank' rel='noopener' aria-disabled='true'>Take me to the cheapest</a>" +
       "<button type='button' class='cf-valbtn' id='cfValBtn' aria-expanded='false' aria-controls='cfVal'>Best value</button>" +
       "<div class='cf-val' id='cfVal' hidden>" +
-        "<div class='cf-val-l'><span>Litres</span><div class='cf-step'>" +
-          "<button type='button' id='cfLitM' aria-label='Fewer litres'>\u2212</button>" +
-          "<input id='cfLit' type='number' inputmode='numeric' min='5' max='150' step='1' aria-label='Litres to buy'>" +
-          "<button type='button' id='cfLitP' aria-label='More litres'>+</button></div></div>" +
-        "<div id='cfValOut'></div>" +
+        "<div class='cf-tankq' id='cfTankQ' hidden><span>Tank size (L)</span>" +
+          "<input id='cfTank' type='number' inputmode='numeric' min='10' max='200' placeholder='50' aria-label='Tank size in litres'>" +
+          "<button type='button' id='cfTankSave'>Save</button><button type='button' class='g' id='cfTankSkip'>Use 50 L</button></div>" +
+        "<div class='cf-gwrap'>" +
+          "<div class='cf-gauge'>" + gaugeMarks() +
+            "<div class='cf-gz' id='cfGz' role='slider' tabindex='0' aria-orientation='vertical' aria-label='Litres to buy' aria-valuemin='0'>" +
+              "<div class='cf-gt'><div class='cf-gf' id='cfGf'></div><div class='cf-gk' id='cfGk'><i></i><i></i><i></i></div></div>" +
+            "</div>" +
+            "<div class='cf-gl'>" + [["F",1,1],["\u00be",.75,0],["\u00bd",.5,1],["\u00bc",.25,0],["E",0,1]].map(function (m) {
+              return "<button type='button' class='" + (m[2] ? "mj" : "") + "' data-frac='" + m[1] + "' style='bottom:" + (m[1] * 100) + "%' aria-label='" + (m[0] === "E" ? "Empty" : m[0] === "F" ? "Full" : m[0]) + "'>" + m[0] + "</button>";
+            }).join("") + "</div>" +
+          "</div>" +
+          "<div class='cf-gout'><p class='cf-lit'><b id='cfLitV'>40</b> L<span id='cfLitF'>Full tank</span></p><div id='cfValOut'></div></div>" +
+        "</div>" +
       "</div>" +
       "<button type='button' class='cf-mapbtn' id='cfMapBtn' disabled>View on map</button>" +
       "<div class='cf-find'><button type='button' id='cfLoc'>Use my location</button></div>" +
@@ -787,10 +865,7 @@
     $("cfGo").addEventListener("click", takeMe);
     $("cfMapBtn").addEventListener("click", viewMap);
     $("cfValBtn").addEventListener("click", toggleValue);
-    $("cfLitM").addEventListener("click", function () { stepLitres(-5); });
-    $("cfLitP").addEventListener("click", function () { stepLitres(5); });
-    $("cfLit").addEventListener("change", function () { setLitres($("cfLit").value); });
-    $("cfLit").addEventListener("input", function () { var n = parseFloat($("cfLit").value); if (n >= 5 && n <= 150) { litres = n; paintValue(); } });
+    bindGauge();
     $("cfSheetClose").addEventListener("click", closeSheet);
     document.addEventListener("keydown", onKey);
     $("cfLoc").addEventListener("click", function () {

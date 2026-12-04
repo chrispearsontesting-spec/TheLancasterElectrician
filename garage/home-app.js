@@ -436,6 +436,7 @@ function openSheet(mode,opts){
   document.getElementById("fTyreLife").value=c.tyreLife||"20000";
   document.getElementById("fMiles").value=c.miles||"12000";
   document.getElementById("fMpg").value=c.mpg||"";
+  document.getElementById("fTank").value=c.tank||"";
   document.getElementById("fFuel").value=c.fuel||"petrol";
   document.getElementById("fGarage").value=c.motName||"";
   document.getElementById("fPhone").value=c.motPhone||"";
@@ -621,6 +622,7 @@ on("btnSave",function(){
   c.tyreLife=document.getElementById("fTyreLife").value||"20000";
   c.miles=document.getElementById("fMiles").value||"12000";
   c.mpg=document.getElementById("fMpg").value;
+  c.tank=document.getElementById("fTank").value;if(c.tank)c.tankAsked=1;
   c.fuel=document.getElementById("fFuel").value;
   c.motName=document.getElementById("fGarage").value;
   c.motPhone=document.getElementById("fPhone").value;

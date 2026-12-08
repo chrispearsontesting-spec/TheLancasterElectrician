@@ -2,7 +2,7 @@
    AFR: HMRC reviews 1 Mar, 1 Jun, 1 Sep, 1 Dec. AMAP: each tax year (6 Apr). VAT fuel scale: each 1 May. VED: each 1 Apr. Logged in /workspace/driv3/ops/tracker.md. */
 (function(root){
   root.T3Rates={
-    checked:"2026-11-28",
+    checked:"2026-12-08",
     amap:{from:"2026-04-06",to:"2027-04-05",src:"https://www.gov.uk/government/publications/rates-and-allowances-travel-mileage-and-fuel-allowances/travel-mileage-and-fuel-rates-and-allowances",
       car:{first:0.55,after:0.25,limit:10000},motorcycle:0.24,bicycle:0.20,passenger:0.05},
     afr:{from:"2026-12-01",next:"2027-03-01",src:"https://www.gov.uk/guidance/advisory-fuel-rates",
@@ -71,22 +71,30 @@
   /* VAT fuel scale charge for a car. period 12|3|1 months. Null if van. */
   R.scaleCharge=function(co2,period){var r=R.scale.rows,c=Math.floor((+co2||0)/5)*5,i=period==1?3:(period==3?2:1),row=r[0];
     for(var j=0;j<r.length;j++){ if(c>=r[j][0]) row=r[j]; } if(c<=120) row=r[0]; return row[i];};
-  /* Clean air zone likelihood from fuel and first-use date (same rules as the buying guide). */
+  /* Clean air zone check (ULEZ, and the Class D clean air zones that charge cars) from DVLA euroStatus + fuel.
+     Petrol needs Euro 4, diesel Euro 6. Without euroStatus it falls back on first-use date and sets est:true (an estimate). */
   R.caz=function(c){
     var f=String(c&&c.fuel||"").toLowerCase(), d=R.firstDate(c)||(R.yearOf(c)?R.yearOf(c)+"-06-01":"");
-    var e=parseInt(String(c&&(c.euro||c.euroStatus)||"").replace(/[^0-9]/g,""),10);
-    if(R.isEv(f)) return {ok:true,lab:"Meets ULEZ and CAZ",why:"Electric"};
-    var diesel=/diesel/.test(f);
-    if(e) return e>=(diesel?6:4)?{ok:true,lab:"Meets ULEZ and CAZ",why:"Euro "+e}:{ok:false,lab:"Charged in ULEZ and CAZ D",why:"Euro "+e};
-    if(!d) return {ok:null,lab:"Clean air zones not checked",why:"No first-use date"};
-    if(diesel){
-      if(d>="2015-09-01") return {ok:true,lab:"Likely meets ULEZ and CAZ",why:"Diesel from Sept 2015 (Euro 6)"};
-      if(d>="2014-01-01") return {ok:null,lab:"May be charged in ULEZ",why:"Some 2014–15 diesels are Euro 6. Check the V5C"};
-      return {ok:false,lab:"Charged in ULEZ and CAZ D",why:"Diesel before Euro 6 (2015)"};
+    var e=parseInt(String(c&&(c.euro||c.euroStatus)||"").replace(/[^0-9]/g,"").slice(0,1),10);
+    var OK={ok:true,est:false,lab:"Meets ULEZ and CAZ"}, NO={ok:false,est:false,lab:"Charged in ULEZ and CAZ D"};
+    function mk(o,why,est){ return {ok:o.ok,est:!!est,lab:o.lab,why:why}; }
+    if(R.bodyOf(c)==="motorcycle"){
+      if(e) return e>=3?mk(OK,"Euro "+e+" (bikes need Euro 3 for ULEZ)"):mk(NO,"Euro "+e+" (bikes need Euro 3 for ULEZ)");
+      if(d) return d>="2007-07-01"?{ok:true,est:true,lab:"Likely meets ULEZ",why:"Bike from July 2007 (Euro 3)"}:{ok:null,est:true,lab:"May be charged in ULEZ",why:"Bikes before July 2007 may be below Euro 3"};
+      return {ok:null,est:true,lab:"Clean air zones not checked",why:"No first-use date"};
     }
-    if(d>="2006-01-01") return {ok:true,lab:"Likely meets ULEZ and CAZ",why:"Petrol from 2006 (Euro 4)"};
-    if(d>="2001-01-01") return {ok:null,lab:"May be charged in ULEZ",why:"Many 2001–05 petrols are Euro 4. Check the V5C"};
-    return {ok:false,lab:"Charged in ULEZ and CAZ D",why:"Petrol before 2001"};
+    if(R.isEv(f)) return mk(OK,"Electric, no exhaust emissions");
+    var diesel=/diesel/.test(f), need=diesel?6:4;
+    if(e) return e>=need?mk(OK,"Euro "+e+(diesel?" diesel":" petrol")):mk(NO,"Euro "+e+(diesel?" diesel":" petrol")+" (needs Euro "+need+")");
+    if(!d) return {ok:null,est:true,lab:"Clean air zones not checked",why:"No first-use date"};
+    if(diesel){
+      if(d>="2015-09-01") return {ok:true,est:true,lab:"Likely meets ULEZ and CAZ",why:"Estimate: diesel from Sept 2015 is Euro 6"};
+      if(d>="2014-01-01") return {ok:null,est:true,lab:"May be charged in ULEZ",why:"Estimate: some 2014–15 diesels are Euro 6. Check the V5C"};
+      return {ok:false,est:true,lab:"Charged in ULEZ and CAZ D",why:"Estimate: diesel before Euro 6 (Sept 2015)"};
+    }
+    if(d>="2006-01-01") return {ok:true,est:true,lab:"Likely meets ULEZ and CAZ",why:"Estimate: petrol from 2006 is Euro 4"};
+    if(d>="2001-01-01") return {ok:null,est:true,lab:"May be charged in ULEZ",why:"Estimate: many 2001–05 petrols are Euro 4. Check the V5C"};
+    return {ok:false,est:true,lab:"Charged in ULEZ and CAZ D",why:"Estimate: petrol before 2001"};
   };
   if(!root.plateYear) root.plateYear=R.plateYear;
 })(typeof window!=="undefined"?window:globalThis);

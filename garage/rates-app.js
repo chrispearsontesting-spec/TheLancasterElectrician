@@ -45,13 +45,13 @@
     else if(b==="motorcycle") h+=tick("ok","VAT fuel scale charge","Not used for motorcycles.");
     else if(!(c&&c.co2)) { h+=tick("miss","VAT fuel scale charge","Add CO₂ for the yearly charge (cars only)."); asks.push("co2"); }
     else h+=tick("ok","VAT fuel scale charge", gbp(R.scaleCharge(c.co2,12))+" a year at "+c.co2+" g/km, if you reclaim all fuel VAT.");
-    var ved=window.vedAnnual?vedAnnual(c||{}):null;
+    var wi=window.D3Watch&&c?D3Watch.info(c):c, ved=window.vedAnnual?vedAnnual(wi||{}):null;
     if(ved&&ved.ok) h+=tick("ok","Road tax", ved.label+(ved.note? ". "+ved.note.split(".")[0]+".":""));
     else if(!R.yearOf(c)) h+=tick("miss","Road tax","Add the plate or first registration date.");
     else if(/CO₂|CO2/.test(ved&&ved.label||"")){ h+=tick("miss","Road tax","Add CO₂ for exact tax (2001–March 2017 band)."); asks.push("co2"); }
     else if(/Engine/.test(ved&&ved.label||"")){ h+=tick("miss","Road tax","Add engine size for exact tax (pre-2001 band)."); asks.push("cc"); }
     else h+=tick("miss","Road tax",(ved&&ved.note)||"Need a bit more detail.");
-    if(c){ var z=R.caz(c); var st=z.ok===true?"ok":z.ok===false?"no":"miss";
+    if(c){ var z=R.caz(wi); var st=z.ok===true?"ok":z.ok===false?"no":"miss";
       h+=tick(st,z.lab,z.why+(b==="van"?" Vans may also be charged in Class C zones.":"")); }
     $("ticks").innerHTML=h;
     var ah="";

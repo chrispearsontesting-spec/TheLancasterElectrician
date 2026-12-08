@@ -175,6 +175,16 @@ input,select{width:100%;background:#161618;border:1px solid #2a2a2e;color:#f2f2f
 .chip.pub{background:#163d27;color:#3dd68c}
 .due{font-style:normal;font-size:11.5px;color:#f5b84a;background:#2e2410;border:1px solid #5c4a1f;border-radius:999px;padding:1px 8px;margin-left:auto}
 #remBanner{margin:10px 0}
+#watchAlerts{margin:0}#watchAlerts:not(:empty){margin:10px 0 0}
+.cfCard{background:#141416;border:1px solid #2a2a2e;border-radius:16px;margin:10px 0;padding:4px 14px}
+.cfRow{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid #222226}
+.cfRow i{flex:none;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:15px;background:#2a2a2e;color:#b0b0b0}
+.cfRow.ok i{background:#143524;color:#3dd68c}.cfRow.no i{background:#3a1a1a;color:#ff6b6b}.cfRow.miss i{background:#2e2410;color:#f5b84a}
+.cfRow b{display:block;font-size:13px;font-weight:650;color:#8b8b8b}.cfRow em{display:block;font-style:normal;font-size:16px;font-weight:700;margin-top:1px}
+.cfRow small{display:block;font-size:12.5px;color:#9a9aa0;margin-top:2px}
+.cfRow.no em{color:#ff8a8a}.cfRow.miss em{color:#f5b84a}
+.cfFoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0 7px;font-size:12.5px;color:#8b8b8b}
+.cfFoot button{background:none;border:0;color:var(--accent,#5aa9ff);font:inherit;font-size:13px;font-weight:650;padding:6px 0 6px 10px}
 .remB{display:flex;align-items:center;gap:10px;background:#141416;border:1px solid #2a2a2e;border-radius:16px;padding:12px 12px 12px 14px;margin-bottom:8px}
 .remB b{display:block;font-size:15px}.remB span{display:block;color:#a8a8a8;font-size:13px;margin-top:2px}
 .remB .btn{flex:0 0 auto !important;width:auto !important;min-width:72px;max-width:128px;margin:0 !important;padding:10px 14px !important;min-height:0 !important}
@@ -446,6 +456,8 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 <button class="btn wide dd" type="button" id="datesToggle" data-iconed="1" aria-expanded="false" aria-controls="dues" aria-label="Reminders"><span class="chev" aria-hidden="true" data-ico="chevron"></span><span class="lab"><img class="remLogo" src="./header-logo.svg" alt="" width="117" height="28"/></span><span class="chev" aria-hidden="true" data-ico="chevron"></span></button>
 <div class="card hide" id="dues"></div>
 </div>
+<div id="watchAlerts"></div>
+<section id="carFacts" class="cfCard" hidden aria-label="Road tax and clean air zones"></section>
 <nav class="appGrid" id="appGrid" aria-label="Trac3 apps">
 <a class="app" href="drive.html?v=6" data-g="rec"><span class="ring"></span><span class="al">Record journey</span></a>
 <a class="app" href="dashcam.html?v=3" data-g="dashcam"><span class="ring"></span><span class="al">Dashcam</span></a>
@@ -576,6 +588,9 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./garage-contact.js?v=1"></script>
 <script src="mot-client.js"></script>
 <script src="./tax-lookup.js?v=2"></script>
+<script src="./gov-rates.js?v=4"></script>
+<script src="./ved.js?v=4"></script>
+<script src="./car-watch.js?v=1"></script>
 <script src="plate-fill.js?v=2"></script>
 <script src="./car-fill.js?v=2"></script>
 <script src="./car-fill-ui.js?v=2"></script>
@@ -585,7 +600,8 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./photo-pos.js?v=2"></script>
 <script src="./backup-remind.js?v=2"></script>
 <script src="./swipe-cars.js?v=1"></script>
-<script src="./home-app.js?v=119"></script>
+<script src="./home-app.js?v=120"></script>
+<script src="./car-facts.js?v=1"></script>
 <script src="./wallet-store.js?v=2"></script>
 <script src="./wallet-lock.js?v=3"></script>
 <script src="./tax-renew.js?v=2"></script>

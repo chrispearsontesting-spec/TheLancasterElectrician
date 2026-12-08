@@ -190,7 +190,7 @@
     var co2=raw.co2Emissions!=null?raw.co2Emissions:null, co2Src=co2!=null?"DVLA":"";
     if(co2==null&&eea&&eea.co2&&year&&year<2017){co2=eea.co2;co2Src="EEA typical";}
     if(co2==null&&Rl&&year&&year>=2001&&year<2017){co2=Rl.co2FromMpg(c.official,fuelKey,c.scheme);if(co2!=null)co2Src="official mpg";}
-    var ved=root.vedAnnual?root.vedAnnual({year:year,fuel:info.fuel||fuelKey,co2:co2,plate:c.plate}):null;
+    var ved=root.vedAnnual?root.vedAnnual({year:year,fuel:info.fuel||fuelKey,co2:co2,plate:c.plate,firstUsedDate:fu.slice(0,10),engine:info.engine}):null;
     var cz=Rl?Rl.caz(info.fuel||fuelKey,fu,year,raw.euroStatus):null;
     var nc=root.ncapFor?root.ncapFor(info.name||c.name,year):null;
     var spec=specsFor(info.make,info.model,year,info.fuel,info.engine);

@@ -238,6 +238,7 @@ function paint(){
     row("Timing belt",bd,bd?("fitted "+nice(c.beltDate)+", every "+(c.beltYears||5)+" yrs"):"",[{lab:"Book change",job:"belt"}])+
     "<div class='item"+(tl!=null&&tl<=0?" cOver":(tl!=null&&tl<=30?" cAmber":""))+"' data-key='tyres'><div><h3>Tyres"+(tl==null?"":(tl<=0?"<span class='mark bad'>"+IC("close")+"</span>":(tl<=15?"<span class='mark soon'>"+IC("excl")+"</span>":"<span class='mark ok'>"+IC("done")+"</span>")))+"</h3><p class='when'>"+(tl==null?"Set in Edit":(tl+"% tread life left"))+"</p><p class='left'><button type='button' class='dchip' data-date='tyres' data-name='Tyres' aria-label='Change tyre fitted date'>"+"<span class='dtxt'>"+(c.tyreDate?("Fitted "+nice(c.tyreDate)):"Add fitted date")+"</span><span class='pen' aria-hidden='true'>"+IC("edit")+"</span></button></p></div>"+btns([{lab:"Book change",job:"tyre"},{lab:"Compare tyres",href:"https://www.thetirelab.com/",ext:1,copyPlate:1}])+"</div>";
   try{remindBanner()}catch(e){}
+  try{ if(window.D3Facts) D3Facts.render(); }catch(e){}
 }
 function heroFrameSize(){
   var hero=document.getElementById("hero");
@@ -607,7 +608,7 @@ on("btnSave",function(){
   var typed=document.getElementById("fName").value.trim();
   c.nick=typed || looked.name || c.nick || plate(plateNow) || "Car";
   c.name=c.nick;
-  if(D3Rem.vrn(c.plate)!==plateKey)["make","model","odometer","odometerDate","odometerUnit","garageBookings","garageBookingDrafts","year","co2","bhp","tq","s060","mph","kg","specSrc"].forEach(function(k){delete c[k]});
+  if(D3Rem.vrn(c.plate)!==plateKey)["make","model","odometer","odometerDate","odometerUnit","garageBookings","garageBookingDrafts","year","co2","bhp","tq","s060","mph","kg","specSrc","ves","watch","firstUsedDate","euro"].forEach(function(k){delete c[k]});
   if(looked.engine) c.engine = looked.engine;
   ["make","model","odometer","odometerDate","odometerUnit"].forEach(function(k){if(looked[k])c[k]=looked[k]});
   if(looked.plate){ c.motChecked = Date.now(); }

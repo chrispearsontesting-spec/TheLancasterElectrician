@@ -1,4 +1,4 @@
-// Playwright preview of cheapest fuel nearby and free full export at 390x844.
+// Playwright preview of Cheapest fuel (fuel.html), the free full export (Security & backup rows) and Record journey at 390x844.
 // Run: node --experimental-import-meta-resolve features-preview.test.mjs
 // Playwright is loaded from /tmp/pw-install if it is not in this folder.
 import assert from "node:assert/strict";
@@ -111,7 +111,7 @@ async function mockApis(page) {
 const { chromium } = await loadPlaywright();
 const { server, port } = await startServer();
 const base = `http://127.0.0.1:${port}`;
-const browser = await chromium.launch({ headless: true });
+const browser = await chromium.launch({ headless: true, ...(fs.existsSync("/usr/bin/google-chrome") ? { executablePath: "/usr/bin/google-chrome" } : {}) });
 const context = await browser.newContext({
   viewport: { width: 390, height: 844 },
   deviceScaleFactor: 2,
@@ -140,14 +140,13 @@ async function step(name, fn) {
   }
 }
 
-await step("Record journey shows a cheapest-fuel strip for the car's diesel", async () => {
-  await page.goto(base + "/drive.html", { waitUntil: "domcontentloaded" });
+await step("Cheapest fuel shows the car's diesel", async () => {
+  await page.goto(base + "/fuel.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#cheapFuel .cf-kicker");
   const kicker = await page.textContent("#cheapFuel .cf-kicker");
   assert.match(kicker, /diesel/i);
-  const meta = await page.textContent("#cfMeta");
-  assert.match(meta, /diesel/i);
-  await page.screenshot({ path: path.join(shots, "01-journey-fuel-strip.png"), fullPage: false });
+  assert.equal(await page.textContent("#cfMeta"), "Not searched yet.");
+  await page.screenshot({ path: path.join(shots, "01-fuel-page.png"), fullPage: false });
 });
 
 await step("postcode search fills the strip, lists other stations, and opens Maps to the cheapest", async () => {
@@ -168,19 +167,21 @@ await step("postcode search fills the strip, lists other stations, and opens Map
   const href = await page.getAttribute("#cfList .cf-dir", "href");
   assert.match(href, /google\.com\/maps\/dir/);
   assert.match(href, /travelmode=driving/);
-  await page.screenshot({ path: path.join(shots, "02-journey-fuel-results.png"), fullPage: false });
+  await page.screenshot({ path: path.join(shots, "02-fuel-results.png"), fullPage: false });
 
   const popupPromise = page.waitForEvent("popup");
   await page.click("#cfGo");
   const popup = await popupPromise;
-  assert.match(popup.url(), /google\.com\/maps\/dir/);
-  assert.match(popup.url(), /54\.043/);
-  assert.match(popup.url(), /travelmode=driving/);
+  const pu = decodeURIComponent(decodeURIComponent(popup.url())); // Google may bounce through its consent page
+  assert.match(pu, /google\.com\/maps\/dir/);
+  assert.match(pu, /54\.043/);
+  assert.match(pu, /travelmode=driving/);
   await popup.close();
 });
 
 await step("export builds a JSON file, shows the restore check, then restores into a cleared phone", async () => {
   await page.goto(base + "/security.html", { waitUntil: "domcontentloaded" });
+  await page.click("#exCard .secHead");
   await page.click("#mkEx");
   await page.waitForSelector("#exReady:not(.hide)");
   const sum = await page.textContent("#exSum");
@@ -207,6 +208,8 @@ await step("export builds a JSON file, shows the restore check, then restores in
   const afterClear = await page.evaluate(() => localStorage.getItem("gt.garage"));
   assert.equal(afterClear, null);
 
+  await page.click("#rsCard .secHead");
+  assert.equal(await page.isVisible("#mkEx"), false, "one row open at a time");
   await page.setInputFiles("#rsFile", tmp);
   await page.click("#openBk");
   await page.waitForSelector("#rsReady:not(.hide)");
@@ -236,7 +239,7 @@ await step("export builds a JSON file, shows the restore check, then restores in
 await step("CSV download includes the demo journey", async () => {
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.click("#mkCsv")
+    page.click("#exCard .secHead").then(() => page.click("#mkCsv"))
   ]);
   assert.match(download.suggestedFilename(), /^driv3-costs-\d{4}-\d{2}-\d{2}\.csv$/);
   const tmp = path.join(shots, download.suggestedFilename());
@@ -250,7 +253,6 @@ await step("CSV download includes the demo journey", async () => {
 await step("every Record journey action still works after the tidy", async () => {
   await page.goto(base + "/drive.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#jBtn");
-  await page.waitForSelector("#cheapFuel .cf-kicker");
   const tops = await page.evaluate(() => {
     const pick = (sel) => {
       const el = document.querySelector(sel);
@@ -258,20 +260,16 @@ await step("every Record journey action still works after the tidy", async () =>
     };
     return {
       journey: pick("#jBtn"),
-      fuel: pick("#cheapFuel"),
       auto: pick("#autoOn"),
-      dash: pick("#dashBtn"),
       back: pick("a.backBtn")
     };
   });
-  assert.ok(tops.journey < tops.fuel, "Start journey should be above fuel");
-  assert.ok(tops.fuel < tops.auto, "fuel should be above auto journeys");
-  assert.ok(tops.auto < tops.dash, "auto journeys should be above dashcam");
-  assert.ok(tops.dash < tops.back, "dashcam should be above Back");
+  assert.ok(tops.journey < tops.auto, "Start journey should be above auto journeys");
+  assert.ok(tops.auto < tops.back, "auto journeys should be above Back");
   assert.equal(await page.getAttribute("#costFold", "open"), null);
   assert.equal(await page.getAttribute("#autoSetup", "open"), null);
   assert.equal(await page.isVisible("#mpg"), false);
-  assert.equal(await page.isVisible("#dev"), false);
+  assert.equal(await page.isVisible("#webSetup"), false);
 
   await page.click("#costFold > summary");
   assert.equal(await page.isVisible("#mpg"), true);
@@ -290,20 +288,20 @@ await step("every Record journey action still works after the tidy", async () =>
 
   await page.locator("#autoCard .tg").click();
   await page.waitForSelector("#webNote:not(.hide)");
-  assert.match(await page.textContent("#webNote"), /Available on your phone/);
+  assert.match(await page.textContent("#webNote"), /Android app/);
   assert.equal(await page.isChecked("#autoOn"), false);
 
   await page.click("#autoSetup > summary");
-  assert.equal(await page.isVisible("#dev"), true);
+  assert.equal(await page.isVisible("#webSetup"), true); // website build: setup lives in the Android app
   assert.equal(await page.locator("#perms").count(), 1);
 
-  assert.match(await page.getAttribute("#dashBtn", "href"), /dashcam\.html/);
-  assert.match(await page.getAttribute("a.backBtn", "href"), /home\.html#drive/);
-  assert.equal(await page.locator("#cfGo").count(), 1);
-  assert.equal(await page.locator("#cfMapBtn").count(), 1);
-  assert.equal(await page.locator("#cfLoc").count(), 1);
-  assert.equal(await page.locator("#cfPcBtn").count(), 1);
+  assert.match(await page.getAttribute("a.backBtn", "href"), /home\.html/);
+});
 
+await step("Cheapest fuel: map sheet opens with pins after a postcode search", async () => {
+  await page.goto(base + "/fuel.html", { waitUntil: "domcontentloaded" });
+  assert.equal(await page.locator("#cfGo").count(), 1);
+  assert.equal(await page.locator("#cfLoc").count(), 1);
   await page.fill("#cfPc", "LA1 1AA");
   await page.click("#cfPcBtn");
   await page.waitForFunction(() => /195\.7/.test(document.querySelector("#cfPrice")?.textContent || ""));
@@ -315,7 +313,7 @@ await step("every Record journey action still works after the tidy", async () =>
   await page.locator("#cfSheet").waitFor({ state: "hidden" });
 });
 
-await step("no console errors on the Record journey page", async () => {
+await step("no console errors on the tested pages", async () => {
   const noise = (s) => /favicon|ERR_BLOCKED_BY_CLIENT|net::ERR_ABORTED/i.test(s);
   assert.deepEqual(pageErrors.filter((s) => !noise(s)), []);
   assert.deepEqual(consoleErrors.filter((s) => !noise(s)), []);

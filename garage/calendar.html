@@ -187,6 +187,8 @@ button.btn.addw .ico,button.btn.addw svg{color:var(--on-accent) !important;fill:
 .stripPlay{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff;z-index:3;pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
 .clipDlg{width:min(96vw,560px);max-height:92vh;overflow:auto}
 .clipHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+/* tap targets 44px (audit 2026-12-08) */
+#prev,#next{min-width:44px !important;min-height:44px !important}.mpgTap{position:relative}.mpgTap::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
 </style>
 </head>
 <body>
@@ -226,7 +228,7 @@ button.btn.addw .ico,button.btn.addw svg{color:var(--on-accent) !important;fill:
 <script src="./car-scope.js?v=1"></script>
 <script src="./diy-work.js?v=3"></script>
 <script src="./ev-url.js?v=1"></script>
-<script src="./journey-fix.js?v=1"></script>
+<script src="./journey-fix.js?v=2"></script>
 <script>
 var view=new Date();
 view.setDate(1);
@@ -289,7 +291,7 @@ function remCard(e){
   if(e.type==="mot") acts.push("<a class='btn' href='mot.html?plate="+e.vrn+"#history'>View history</a>");
   if(e.book) acts.push("<a class='btn' href='"+e.bookLink+"'>Book with my garage</a>");
   if(e.type==="tax") acts.push("<a class='btn' href='https://www.gov.uk/vehicle-tax' target='_blank' rel='noopener'>Renew</a>","<a class='btn' href='tax.html?plate="+e.vrn+"'>Check tax</a>");
-  if(e.type==="insurance") acts.push("<a class='btn' href='insurance.html?v=19'>Policy</a>","<a class='btn' href='renew.html?v=13'>Renew</a>");
+  if(e.type==="insurance") acts.push("<a class='btn' href='insurance.html?v=19'>Policy</a>","<a class='btn' href='insurance.html?v=21#renew'>Renew</a>");
   var ico=(window.dipstickIconHtml&&window.dipstickIconHtml(e.icon))||e.icon||"";
   return "<div class='card rem-card"+(D3Rem.daysUntil(e.due)<0?" over":"")+"' data-ev='"+D3Ev.url("rem",e.type,e.due,"&c="+e.carIndex)+"'><b class='title'>"+ico+" "+escR(e.label)+" · "+escR(e.plate)+"</b><p class='muted'>"+escR(e.name)+" · "+D3Rem.niceDate(e.due)+" · "+left+"</p><div class='row'>"+acts.join("")+"</div></div>";
 }

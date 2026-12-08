@@ -209,6 +209,13 @@ h1{font-size:26px;margin:8px 0 6px;font-weight:650}
 <script src="./icons.js?v=36"></script>
 <script src="./sticker/sticker.js?v=14"></script>
 <script>
+/* Plain-language errors: raw network/server text ("Failed to fetch", "Not allowed", "HTTP 500") never reaches the screen. */
+function niceErr(e){ var m=String((e&&e.message)||""), st=e&&e.status;
+  if(st===401||st===403||/not allowed|unauthori|forbidden/i.test(m)) return "this phone isn't linked to that yet";
+  if(!m||(e&&e.name==="TypeError")||/failed to fetch|networkerror|load failed|network|abort|timeout|^HTTP \d/i.test(m)||st>=500) return "no signal, or the server didn't answer";
+  return m.replace(/\.$/,""); }
+</script>
+<script>
 (function(){
   var U=window.DipUploads;
   var s=U.garage();
@@ -232,7 +239,7 @@ h1{font-size:26px;margin:8px 0 6px;font-weight:650}
   function drawQr(){
     var cv=$("qr");
     return Driv3Sticker.draw(cv,{url:url,id:stickerId(),theme:theme,size:1080}).then(function(){ cv.dataset.url=url; })
-      .catch(function(e){ $("regStatus").textContent=e.message; $("regStatus").className="status bad"; });
+      .catch(function(e){ $("regStatus").textContent="Couldn't set up the link: "+niceErr(e)+"."; $("regStatus").className="status bad"; });
   }
   function setTheme(t){ theme=t; ["stBlack","qvBlack"].forEach(function(i){$(i).setAttribute("aria-pressed",String(t==="black"))}); ["stWhite","qvWhite"].forEach(function(i){$(i).setAttribute("aria-pressed",String(t==="white"))}); drawQr(); if(qvOpen) drawView(); }
   $("stBlack").onclick=function(){setTheme("black")}; $("stWhite").onclick=function(){setTheme("white")};
@@ -339,7 +346,7 @@ h1{font-size:26px;margin:8px 0 6px;font-weight:650}
   // Activate the link on the server (stores only the hash of this phone's secret key).
   U.register(car).then(function(r){ $("regStatus").textContent="Link is active."; $("regStatus").className="status good"; syncFromServer(r);
     U.getMode(idx).then(function(){ reload(); paintCtl(); },function(){}); },
-    function(e){ $("regStatus").textContent="Link not active yet: "+e.message+". It will retry next time."; $("regStatus").className="status bad"; });
+    function(e){ $("regStatus").textContent="Link not active yet: "+niceErr(e)+". It will retry next time."; $("regStatus").className="status bad"; });
 
   // ---- Phase 2: pause, job code, new link ----
   function ask(title,lines,yes){
@@ -389,7 +396,7 @@ h1{font-size:26px;margin:8px 0 6px;font-weight:650}
     if(m==="show"&&!(car.showId&&car.showPublished)){ ctlSay(""); $("regStatus").textContent="Publish your showcase first, then switch to Show mode."; $("regStatus").className="status bad"; $("showCard").scrollIntoView({behavior:"smooth",block:"center"}); return; }
     $("modeMech").disabled=$("modeShow").disabled=true;
     try{ await U.setMode(idx,m); reload(); $("regStatus").textContent=m==="show"?"Show mode on. The same QR now opens your showcase.":"Mechanic mode on. Your mechanic can send work again."; $("regStatus").className="status good"; }
-    catch(e){ $("regStatus").textContent="Couldn't switch: "+e.message; $("regStatus").className="status bad"; }
+    catch(e){ $("regStatus").textContent="Couldn't switch: "+niceErr(e); $("regStatus").className="status bad"; }
     $("modeMech").disabled=$("modeShow").disabled=false; drawQr(); paintCtl();
   }
   $("modeMech").onclick=function(){ pickMode("mechanic"); };
@@ -397,7 +404,7 @@ h1{font-size:26px;margin:8px 0 6px;font-weight:650}
   $("pause").onchange=async function(){
     var want=this.checked, el=this; el.disabled=true; ctlSay(want?"Pausing…":"Turning uploads back on…");
     try{ await U.setControls(idx,{paused:want}); ctlSay(want?"Uploads paused.":"Uploads are on again.","good"); }
-    catch(e){ el.checked=!want; ctlSay("Couldn't change that: "+e.message,"bad"); }
+    catch(e){ el.checked=!want; ctlSay("Couldn't change that: "+niceErr(e),"bad"); }
     el.disabled=false; paintCtl();
   };
   $("codeSet").onclick=function(){
@@ -412,13 +419,13 @@ h1{font-size:26px;margin:8px 0 6px;font-weight:650}
     var v=$("codeIn").value; if(!/^\d{4}$/.test(v)){ ctlSay("The code needs 4 digits.","bad"); return; }
     this.disabled=true;
     try{ await U.setControls(idx,{code:v}); reload(); car.srvCode=true; $("codeEdit").classList.add("hide"); $("codeBtns").classList.remove("hide"); ctlSay("Code saved. Tell your mechanic: "+v,"good"); }
-    catch(e){ ctlSay("Couldn't save the code: "+e.message,"bad"); }
+    catch(e){ ctlSay("Couldn't save the code: "+niceErr(e),"bad"); }
     this.disabled=false; paintCtl();
   };
   $("codeClear").onclick=async function(){
     if(!(await ask("Remove the job code?",["Anyone with the QR or link will be able to send work again."],"Remove code"))) return;
     try{ await U.setControls(idx,{code:""}); reload(); car.srvCode=false; ctlSay("Code removed.","good"); }
-    catch(e){ ctlSay("Couldn't remove the code: "+e.message,"bad"); }
+    catch(e){ ctlSay("Couldn't remove the code: "+niceErr(e),"bad"); }
     paintCtl();
   };
   $("rotate").onclick=async function(){
@@ -431,7 +438,7 @@ h1{font-size:26px;margin:8px 0 6px;font-weight:650}
       ctlSay("Done."+(r.downloaded?" Collected "+r.downloaded+" upload"+(r.downloaded>1?"s":"")+" first.":""),"good");
       document.querySelector(".qrBox").parentNode.scrollIntoView({behavior:"smooth",block:"center"});
       render();
-    }catch(e){ ctlSay("Couldn't make a new link: "+e.message+". Your old link still works.","bad"); }
+    }catch(e){ ctlSay("Couldn't make a new link: "+niceErr(e)+". Your old link still works.","bad"); }
     b.disabled=false; b.textContent="New link"; paintCtl();
   };
   paintCtl();
@@ -482,7 +489,7 @@ h1{font-size:26px;margin:8px 0 6px;font-weight:650}
       var r=await U.checkCar(car);
       st.textContent=r.downloaded?("Downloaded "+r.downloaded+" new upload"+(r.downloaded>1?"s":"")+" to this phone."):(auto?"":"No new uploads.");
       st.className="status"+(r.downloaded?" good":"");
-    }catch(e){ st.textContent="Could not check: "+e.message; st.className="status bad"; }
+    }catch(e){ st.textContent="Could not check: "+niceErr(e); st.className="status bad"; }
     $("check").disabled=false;
     await render();
   }

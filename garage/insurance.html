@@ -60,14 +60,30 @@ label.btn{cursor:pointer}
 .split{display:flex !important;align-items:center !important;justify-content:center !important;gap:18px !important}
 #docToggle{display:flex !important;justify-content:center !important;align-items:center !important;position:relative}
 #docToggle .chev{position:absolute;right:16px}
-label.btn,#renew{display:flex !important;justify-content:center !important;align-items:center !important}
+label.btn{display:flex !important;justify-content:center !important;align-items:center !important}
 
+#setup{display:none}#setup.on{display:block}
+.rin{width:100%;margin-top:8px;background:#0f0f11;color:#f2f2f2;border:1px solid #2a2a2e;border-radius:12px;padding:12px;font-size:15px}
+#renew .btn{min-height:52px;justify-content:center}
 </style>
 </head>
 <body>
 <h1>Insurance</h1>
 <div class="card"><p class="note">Renewal date</p><p class="when" id="exp">—</p><p class="left" id="expLeft"></p></div>
 <div class="stack">
+<div class="card" id="renew">
+  <p class="when" style="font-size:17px">Renew</p>
+  <button class="btn" type="button" id="mine" data-ico="shield">My current insurer</button>
+  <div id="setup">
+    <p class="note" style="margin-top:10px">Save your insurer once to open it here next time.</p>
+    <input class="rin" id="iName" placeholder="Insurer name, e.g. Admiral"/>
+    <input class="rin" id="iWeb" placeholder="Website, e.g. admiral.com" inputmode="url"/>
+    <button class="btn" type="button" id="iSave">Save insurer</button>
+  </div>
+  <button class="btn" type="button" id="cmp" data-ico="search">Compare quotes</button>
+  <button class="btn" type="button" id="chg" data-ico="edit" hidden>Change insurer</button>
+  <p class="left" id="msg"></p>
+</div>
 <div class="card" style="margin:0">
   <p class="when" style="font-size:17px">Insurance documents</p>
   <p class="note" style="margin-top:4px">PDFs or photos.</p>
@@ -77,7 +93,6 @@ label.btn,#renew{display:flex !important;justify-content:center !important;align
   <p class="left" id="pdfName"></p>
   <div id="list"></div>
 </div>
-<a class="btn" id="renew" data-iconed="1" href="renew.html?v=14">Renew</a>
 <a class="btn backBtn" href="home.html">Back</a>
 </div>
 <style>
@@ -233,6 +248,50 @@ pick.addEventListener("change", async function(){
 });
 show();
 </script>
+<script>
+/* Renew (merged from renew.html): current insurer, save insurer, compare quotes. */
+(function(){
+function state(){try{var s=JSON.parse(localStorage.getItem("gt.garage")||"null");if(s&&s.cars&&s.cars.length)return s}catch(e){}return null}
+function car(){var s=state();return s?(s.cars[s.i]||s.cars[0]):{}}
+function vrn(){return String(car().plate||"").toUpperCase().replace(/[^A-Z0-9]/g,"")}
+function url(u){u=String(u||"").trim();if(!u)return "";return /^https?:\/\//i.test(u)?u:"https://"+u}
+function nice(iso){if(!iso)return "Not set";return new Date(iso+"T12:00:00").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
+function left(iso){if(!iso)return "Set it in Reminders on the home page";var n=new Date();n.setHours(12,0,0,0);var d=Math.round((new Date(iso+"T12:00:00")-n)/86400000);return d<0?-d+" days overdue":d===0?"Due today":d+" days left"}
+function paint(){
+  var c=car();
+  document.getElementById("mine").textContent=c.insName?"My current insurer · "+c.insName:"My current insurer";
+  document.getElementById("chg").hidden=!c.insWeb;document.getElementById("iName").value=c.insName||"";document.getElementById("iWeb").value=c.insWeb||"";
+}
+document.getElementById("mine").onclick=function(){
+  var c=car();
+  if(c.insWeb){window.open(url(c.insWeb),"_blank","noopener");return}
+  document.getElementById("setup").classList.add("on");document.getElementById("iName").focus();
+};
+document.getElementById("iSave").onclick=function(){
+  var s=state();if(!s){document.getElementById("msg").textContent="Add a car first.";return}
+  var c=s.cars[s.i]||s.cars[0];
+  c.insName=document.getElementById("iName").value.trim();c.insWeb=url(document.getElementById("iWeb").value);
+  localStorage.setItem("gt.garage",JSON.stringify(s));
+  document.getElementById("setup").classList.remove("on");document.getElementById("msg").textContent="Insurer saved.";paint();
+};
+document.getElementById("chg").onclick=function(e){e.preventDefault();paint();document.getElementById("setup").classList.add("on");document.getElementById("iName").focus();document.getElementById("setup").scrollIntoView({block:"center",behavior:"smooth"})};
+document.getElementById("mine").addEventListener("contextmenu",function(e){e.preventDefault();document.getElementById("setup").classList.toggle("on")});
+document.getElementById("cmp").onclick=function(){
+  if(window.d3CopyPlateAndOpen){ d3CopyPlateAndOpen(); return; }
+  var v=vrn();
+  var text=v&&v.length>4?v.slice(0,-3)+" "+v.slice(-3):v;
+  var base="https://www.gocompare.com/journeys/car/vehicle";
+  function go(){
+    if(text) document.getElementById("msg").textContent="Plate copied — paste it in";
+    window.open(base,"_blank","noopener");
+  }
+  if(text&&navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(go).catch(go);
+  else go();
+};
+paint();
+})();
+</script>
+<script src="./home-insure.js?v=4"></script>
 <script src="./icons.js?v=36"></script>
 </body>
 </html>

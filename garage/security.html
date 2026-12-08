@@ -63,15 +63,23 @@ label.l{display:block;font-size:13px;color:#b0b0b0;margin:12px 0 5px}
 .linkBtn{background:none;border:0;color:var(--accent);font-size:14px;font-weight:600;padding:8px 2px;margin:2px 0 4px;cursor:pointer}
 #pmBp,#pmGet{font-size:15px !important;white-space:nowrap;gap:8px !important;padding-left:10px !important;padding-right:10px !important;justify-content:center !important}
 .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.row3 .btn{margin-top:0!important;padding:10px 6px!important;gap:6px!important;font-size:14px!important;justify-content:center!important}
+.secHead{display:flex !important;align-items:center;gap:12px;width:100%;min-height:56px;background:none !important;border:0 !important;padding:0 !important;margin:0 !important;color:inherit !important;font:inherit;text-align:left;cursor:pointer;box-shadow:none !important}
+.secHead .sIco{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(var(--accent-rgb),.1);border:1px solid rgba(var(--accent-rgb),.3);color:var(--accent)}
+.secHead .sIco svg{width:20px;height:20px}
+.secHead .t{flex:1;min-width:0}.secHead b{display:block;font-size:16px;font-weight:600}.secHead small{display:block;font-size:13px;color:#8b8b8b;margin-top:2px}
+.secHead .chev{width:9px;height:9px;border-right:2px solid #8b8b8b;border-bottom:2px solid #8b8b8b;transform:rotate(45deg);margin:0 6px 4px 4px;transition:transform .2s}
+.card.open .secHead .chev{transform:rotate(-135deg);margin-bottom:-4px}
+.secBody{display:none;margin-top:10px;padding-top:4px;border-top:1px solid #2a2a2e}
+.card.open .secBody{display:block}
 </style>
 </head>
 <body>
-<img class="aboutLockup" src="./about-lockup.png" alt="Trac3. Everything Auto" width="240" height="91" style="display:block;width:min(240px,70%);height:auto;margin:0 0 10px"/>
 <h1>Security &amp; backup</h1>
 <p class="lead">Lock, backups and restore. Your data stays on this phone.</p>
 
 <div class="card" id="lockCard">
-  <h2>Wallet lock <span class="pill" id="lockPill">Off</span></h2>
+  <button type="button" class="secHead" aria-expanded="false"><span class="sIco" data-ico="lock" aria-hidden="true"></span><span class="t"><b>Wallet lock</b><small>PIN or fingerprint for Wallet</small></span><span class="pill" id="lockPill">Off</span><span class="chev" aria-hidden="true"></span></button>
+  <div class="secBody">
   <div class="bioRow" id="bioRow"><span class="ico" data-ico="lock" aria-hidden="true"></span><div><b>Face or fingerprint unlocks Wallet</b><span id="bioTxt">Your phone’s own face or fingerprint check opens Wallet. Your PIN is the backup.</span></div></div>
   <button class="btn" type="button" id="bioOn" data-ico="check" hidden>Use face or fingerprint too</button>
   <p class="note">Asks when you open Wallet. Doesn’t encrypt your data.</p>
@@ -91,12 +99,13 @@ label.l{display:block;font-size:13px;color:#b0b0b0;margin:12px 0 5px}
   </div>
   <p class="note">Forgot the PIN? Only clearing Trac3’s data resets it, which deletes your cars. Keep a backup.</p>
   <div class="status" id="lockStatus"></div>
+  </div>
 </div>
 
 <div class="card" id="bkCard">
-  <h2>Make a backup</h2>
+  <button type="button" class="secHead" aria-expanded="false"><span class="sIco" data-ico="shield" aria-hidden="true"></span><span class="t"><b>Backup</b><small>One locked file with everything</small></span><span class="chev" aria-hidden="true"></span></button>
+  <div class="secBody">
   <p class="note" id="lastBk">You haven't made a backup on this phone yet.</p>
-  <p class="note">One locked file with everything.</p>
   <label class="l" for="bp1">Passphrase</label>
   <button class="btn" type="button" id="genBp" data-ico="add">Make a random passphrase</button>
   <div class="phraseBox" id="phraseBox" hidden>
@@ -118,24 +127,13 @@ label.l{display:block;font-size:13px;color:#b0b0b0;margin:12px 0 5px}
     <button class="btn" type="button" id="dlBk">Download instead</button>
   </div>
   <div class="status" id="bkStatus"></div>
+  </div>
 </div>
 
-<div class="card" id="exCard">
-  <h2>Full data export</h2>
-  <p class="note">A readable copy of everything. Not locked: anyone with the file can open it.</p>
-  <button class="btn green" type="button" id="mkEx">Download all data</button>
-  <button class="btn" type="button" id="mkCsv">Download costs as CSV</button>
-  <div id="exReady" class="hide">
-    <div class="sum" id="exSum"></div>
-    <button class="btn green" type="button" id="saveEx">Save or share file</button>
-    <button class="btn" type="button" id="dlEx">Download instead</button>
-  </div>
-  <div class="status" id="exStatus"></div>
-</div>
 
 <div class="card" id="rsCard">
-  <h2>Restore a backup</h2>
-  <p class="note">Works with .driv3 backups and .json exports.</p>
+  <button type="button" class="secHead" aria-expanded="false"><span class="sIco" data-ico="hist" aria-hidden="true"></span><span class="t"><b>Restore</b><small>Load a .driv3 or .json file</small></span><span class="chev" aria-hidden="true"></span></button>
+  <div class="secBody">
   <label class="file" id="fileLab">Choose a .driv3 or .json file<input type="file" id="rsFile" accept=".driv3,.json,application/json,application/octet-stream"/></label>
   <label class="l" for="rp">Passphrase</label><input class="in" id="rp" type="password" autocomplete="current-password"/>
   <button class="btn" type="button" id="pmGet" hidden>Fill from Google Password Manager</button>
@@ -146,10 +144,36 @@ label.l{display:block;font-size:13px;color:#b0b0b0;margin:12px 0 5px}
     <button class="btn danger" type="button" id="doRs">Replace with this backup</button>
   </div>
   <div class="status" id="rsStatus"></div>
+  </div>
+</div>
+
+<div class="card" id="exCard">
+  <button type="button" class="secHead" aria-expanded="false"><span class="sIco" data-ico="doc" aria-hidden="true"></span><span class="t"><b>Export</b><small>A readable copy, or costs as CSV</small></span><span class="chev" aria-hidden="true"></span></button>
+  <div class="secBody">
+  <p class="note">A readable copy of everything. Not locked: anyone with the file can open it.</p>
+  <button class="btn green" type="button" id="mkEx">Download all data</button>
+  <button class="btn" type="button" id="mkCsv">Download costs as CSV</button>
+  <div id="exReady" class="hide">
+    <div class="sum" id="exSum"></div>
+    <button class="btn green" type="button" id="saveEx">Save or share file</button>
+    <button class="btn" type="button" id="dlEx">Download instead</button>
+  </div>
+  <div class="status" id="exStatus"></div>
+  </div>
 </div>
 <a class="btn backBtn" href="home.html">Back</a>
 
 
+<script>
+/* Four tappable rows; one open at a time. #lockCard/#bkCard/#rsCard/#exCard in the link opens that row. */
+(function(){
+  var cards=[].slice.call(document.querySelectorAll(".card"));
+  function open(card,on){ card.classList.toggle("open",on); card.querySelector(".secHead").setAttribute("aria-expanded",on?"true":"false"); }
+  cards.forEach(function(c){ c.querySelector(".secHead").addEventListener("click",function(){ var on=!c.classList.contains("open"); cards.forEach(function(o){ open(o,false); }); open(c,on); if(on) c.scrollIntoView({block:"nearest",behavior:"smooth"}); }); });
+  function fromHash(){ var c=document.getElementById((location.hash||"").slice(1)); if(c&&c.classList.contains("card")){ cards.forEach(function(o){ open(o,o===c); }); setTimeout(function(){ c.scrollIntoView({block:"start"}); },0); } }
+  fromHash(); window.addEventListener("hashchange",fromHash);
+})();
+</script>
 <script src="./backup.js?v=3"></script>
 <script src="./passphrase.js?v=1"></script>
 <script src="./backup-remind.js?v=2"></script>
@@ -201,7 +225,7 @@ label.l{display:block;font-size:13px;color:#b0b0b0;margin:12px 0 5px}
     $("bioTxt").textContent=k
       ? "On. Your phone’s own face or fingerprint check opens Wallet."+(L.isOn()?" Your PIN is the backup.":" Set a PIN below as a backup.")
       : (plat?"Tap below to let your phone’s face or fingerprint check open Wallet."
-             :"This browser can’t use face or fingerprint. Use a PIN, or the Trac3 Android app.");
+             :"This phone can’t use face or fingerprint here. Use a PIN instead.");
   }
   $("bioOn").onclick=async function(){
     try{ await WL.enroll(); say("lockStatus","Face or fingerprint is on.","good"); }

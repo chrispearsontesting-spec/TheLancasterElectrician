@@ -42,6 +42,19 @@ window.fetchMotVehicle = function (plate) {
     })
     .catch(function () { return empty; });
 };
+/* One MOT lookup per plate per minute: the Buying guide, MOT page and history box all ask for the same plate. */
+(function () {
+  var plain = window.fetchMotVehicle, memo = {};
+  window.fetchMotVehicle = function (plate) {
+    var raw = String(plate || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), m = memo[raw];
+    if (m && Date.now() - m.t < 60000) return m.p;
+    var p = plain(plate);
+    memo[raw] = { t: Date.now(), p: p };
+    p.then(function (r) { if (!r || !r.ok) delete memo[raw]; }, function () { delete memo[raw]; });
+    return p;
+  };
+})();
+
 window.loadMotHistory = function (plate) {
   var box = document.getElementById("motBox");
   var majorsBox = document.getElementById("motMajors");

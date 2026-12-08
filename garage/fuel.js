@@ -239,7 +239,8 @@
       "#cheapFuel .cf-mapbtn{display:block;width:100%;margin-top:8px;box-sizing:border-box;border:1px solid #2a2a2e;border-radius:16px;padding:13px 16px;font:inherit;font-size:16px;font-weight:650;background:#1c1c1e;color:#f2f2f2;text-align:center;cursor:pointer}" +
       "#cheapFuel .cf-mapbtn:disabled{opacity:.45;cursor:default}" +
       "#cheapFuel .cf-find{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}" +
-      "#cheapFuel .cf-find button{appearance:none;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:650;padding:0;cursor:pointer}" +
+      "#cheapFuel .cf-find button{appearance:none;border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:650;padding:0;min-height:44px;cursor:pointer}" +
+      "#cheapFuel .cf-chips .cf-chip{min-height:44px}" +
       "#cheapFuel .cf-pc{display:flex;gap:8px;margin-top:10px}" +
       "#cheapFuel .cf-pc input{flex:1;min-width:0;border:1px solid #2a2a2e;border-radius:12px;background:#0b0c0e;color:#f2f2f2;padding:10px 12px;font:inherit;font-size:16px}" +
       "#cheapFuel .cf-pc button{appearance:none;border:1px solid #2a2a2e;border-radius:12px;background:#1c1c1e;color:#f2f2f2;padding:10px 14px;font:inherit;font-size:14px;font-weight:650;cursor:pointer}" +

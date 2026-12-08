@@ -34,7 +34,7 @@
     js.forEach(function(t){ var p=out[out.length-1];
       if(p&&plateOk(p,t)&&+t.when<=endOf(p)+SLACK&&+p.when<=endOf(t)+SLACK){ out[out.length-1]=combine(p,t); changed=true; } else out.push(t); });
     return {list:out.concat(other).sort(function(a,b){ return (b.when||0)-(a.when||0); }),changed:changed}; }
-  async function geocode(q){ if(!placeOk(q)) return null; try{ var j=await fetch("https://photon.komoot.io/api/?limit=1&lat=54&lon=-2&q="+encodeURIComponent(q)).then(function(r){ return r.json(); });
+  async function geocode(q){ if(!placeOk(q)) return null; try{ var ac=window.AbortController?new AbortController():null,tm=ac?setTimeout(function(){ac.abort()},8000):0; var j=await fetch("https://photon.komoot.io/api/?limit=1&lat=54&lon=-2&q="+encodeURIComponent(q),ac?{signal:ac.signal}:{}).finally(function(){clearTimeout(tm)}).then(function(r){ return r.json(); });
     var c=j.features&&j.features[0]&&j.features[0].geometry.coordinates; return c?[c[1],c[0]]:null; }catch(e){ return null; } }
   async function road(points){ var u="https://router.project-osrm.org/route/v1/driving/"+points.map(function(p){ return p[1].toFixed(5)+","+p[0].toFixed(5); }).join(";")+"?overview=false";
     var j=await fetch(u).then(function(r){ return r.json(); }); return j&&j.routes&&j.routes[0]?j.routes[0].distance/1609.344:0; }

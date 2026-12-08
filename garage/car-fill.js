@@ -4,6 +4,7 @@
    Shard row: [model, variant, yearFrom, yearTo(0=on sale), fuel P/D/E/H, cc, bhp, nm, s060, mph, tankL, kerbKg, ukMpg, co2] */
 (function (root) {
   "use strict";
+  function hpLabel(l) { return String(l).replace(/\((\d{2,4})\)\s*$/, "($1 HP)"); } /* a few spec rows say "(205)", most say "(205 HP)" */
   var FIELDS = ["bhp", "tq", "s060", "mph", "kg", "tank", "mpg"];
   var LABEL = { bhp: "Power", tq: "Torque", s060: "0\u201360", mph: "Top speed", kg: "Kerb weight", tank: "Tank", mpg: "Official mpg" };
   var NM_TO_LBFT = 0.737562;
@@ -90,7 +91,7 @@
     var options = [];
     if (!one) {
       var seen = {};
-      near.forEach(function (r) { var k = r[6]; if (k && !seen[k] && options.length < 6) { seen[k] = 1; options.push({ label: r[1] || (r[5] + " cc"), bhp: r[6], row: r }); } });
+      near.forEach(function (r) { var k = r[6]; if (k && !seen[k] && options.length < 6) { seen[k] = 1; options.push({ label: hpLabel(r[1] || (r[5] + " cc")), bhp: r[6], row: r }); } });
       options.sort(function (a, b) { return a.bhp - b.bhp; });
     }
     return { fields: fields, variant: one && near.length === 1 ? top[1] : "", options: options, exact: one, n: near.length };

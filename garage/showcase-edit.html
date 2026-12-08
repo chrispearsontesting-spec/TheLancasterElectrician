@@ -110,6 +110,8 @@ body>h1{font-size:18px !important;margin:12px 2px 2px !important}
 .spTop label.f{margin:0}
 .spPub{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#a0a0a0;cursor:pointer;white-space:nowrap}
 .spPub input{width:18px;height:18px;margin:0;accent-color:#3dd68c}
+/* tap targets 44px (audit 2026-12-08) */
+.vsw button,.gal .tabs button{min-height:44px !important}
 </style>
 </head>
 <body>
@@ -120,7 +122,6 @@ body>h1{font-size:18px !important;margin:12px 2px 2px !important}
 <div class="card pubCard" id="pubCard">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h2 id="carName">Your car</h2><span class="pill" id="pubPill">Draft</span></div>
   <p class="note" id="pubTxt">Your showcase is only on this phone until you publish it.</p>
-  <button class="btn go big wide" type="button" id="pub1" data-iconed="1">Publish showcase</button>
   <button class="btn danger wide hide" type="button" id="unpub" data-iconed="1">Unpublish</button>
   <div class="status" id="pubStatus"></div>
   <div id="liveBox" class="hide">
@@ -445,7 +446,7 @@ body>h1{font-size:18px !important;margin:12px 2px 2px !important}
     var st=await S.status(idx), on=st.published;
     $("pubPill").textContent=on?"Published":"Draft"; $("pubPill").className="pill"+(on?" on":""); $("pubCard").classList.toggle("live",on);
     $("pubTxt").textContent=on?"Live. Changes stay on this phone until you press Update showcase.":"Only on this phone until you publish. That puts the card online at a private link.";
-    $("pub1").textContent=$("pub2").textContent=on?"Update showcase":"Publish showcase";
+    $("pub2").textContent=on?"Update showcase":"Publish showcase";
     var sm=car.upMode==="show"; $("qrMode").classList.toggle("on",sm); $("toShow").classList.toggle("hide",sm||!car.upId);
     $("qrModeTxt").textContent=sm?"Show mode is on: your sticker opens this card.":(car.upId?"Your sticker still opens Mechanic uploads. Switch it to Show mode to show this card.":"Share the link or QR below. To use your car sticker, set it up in Sticker settings first.");
     $("mechLink").href="mechanic.html?car="+idx;
@@ -459,14 +460,14 @@ body>h1{font-size:18px !important;margin:12px 2px 2px !important}
     if(bad){ say("pubStatus","Fix or remove the video link"+(bad>1?"s":"")+" that aren't YouTube first.","bad"); $("videos").scrollIntoView({block:"center"}); return; }
     var bad2=d.socials.filter(function(v){return v.url&&!P.social(v.url)}).length;
     if(bad2){ say("pubStatus","Fix or remove the social link"+(bad2>1?"s":"")+" that aren't a single Instagram or Facebook post.","bad"); $("socials").scrollIntoView({block:"center"}); return; }
-    $("pub1").disabled=$("pub2").disabled=true;
+    $("pub2").disabled=true;
     try{
       var r=await S.publish(idx,function(t){ say("pubStatus",t); $("saveStatus").textContent=t; });
       say("pubStatus","Published. Photo space used: "+(r.photoBytes/1048576).toFixed(1)+" of 15 MB.","good"); $("saveStatus").textContent="Published.";
     }catch(e){ say("pubStatus","Couldn't publish: "+e.message,"bad"); $("saveStatus").textContent="Not published: "+e.message; }
-    $("pub1").disabled=$("pub2").disabled=false; paintPub();
+    $("pub2").disabled=false; paintPub();
   }
-  $("pub1").onclick=$("pub2").onclick=publish;
+  $("pub2").onclick=publish;
   $("unpub").onclick=async function(){
     if(!confirm("Unpublish your showcase? The card, photos and clips are deleted from the cloud straight away. Your draft stays on this phone.")) return;
     try{ var c0=U.garage().cars[idx], back="";

@@ -135,7 +135,7 @@
     if(e.type==="mot") a.push(["View MOT history","mot.html?plate="+e.vrn+"#history","hist"]);
     if(e.book) a.push(["Book with my garage",e.bookLink,"cal"]);
     if(e.type==="tax") a.push(["Renew tax on GOV.UK","https://www.gov.uk/vehicle-tax","gbp"],["Check tax","tax.html?plate="+e.vrn,"search"]);
-    if(e.type==="insurance") a.push(["Policy","insurance.html?v=19","shield"],["Renew","renew.html?v=13","edit"]);
+    if(e.type==="insurance") a.push(["Policy","insurance.html?v=19","shield"],["Renew","insurance.html?v=21#renew","edit"]);
     a.push(["Edit dates on Home","home.html","edit"]);
     h+=acts(a);
     return {bar:e.label,html:h,day:e.due}; };

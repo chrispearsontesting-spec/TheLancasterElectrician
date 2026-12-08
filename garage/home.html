@@ -407,6 +407,8 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 .apBri input{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);padding:0;margin:0}
 .apBri input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.45);box-shadow:0 1px 5px rgba(0,0,0,.5)}
 .apBri input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.45)}
+/* tap targets 44px (audit 2026-12-08) */
+#fuelFab::after,.heroWrap #gear::after{content:"";position:absolute;inset:-3px;border-radius:50%}.remOther{position:relative}.remOther::after{content:"";position:absolute;left:-6px;right:-6px;top:50%;height:44px;transform:translateY(-50%)}
 </style>
 </head>
 <body>
@@ -475,7 +477,6 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 </section>
 </div></div>
 <div class="sheet" id="settings"><div class="panel">
-<img class="aboutLockup" src="./about-lockup.png" alt="Trac3. Everything Auto" width="280" height="106"/>
 <h2>Settings</h2>
 <a class="btn wide" href="security.html" data-ico="shield">Security &amp; backup <i class="due" id="secDue" hidden></i></a>
 <a class="btn wide" href="reminders.html?v=16" data-ico="cal">Reminders</a>
@@ -595,7 +596,7 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./ved.js?v=4"></script>
 <script src="./car-watch.js?v=1"></script>
 <script src="plate-fill.js?v=2"></script>
-<script src="./car-fill.js?v=2"></script>
+<script src="./car-fill.js?v=3"></script>
 <script src="./car-fill-ui.js?v=2"></script>
 <script src="./reminders-core.js?v=6"></script>
 <script src="./diy-work.js?v=3"></script>
@@ -603,7 +604,7 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./photo-pos.js?v=2"></script>
 <script src="./backup-remind.js?v=2"></script>
 <script src="./swipe-cars.js?v=1"></script>
-<script src="./home-app.js?v=120"></script>
+<script src="./home-app.js?v=121"></script>
 <script src="./car-facts.js?v=1"></script>
 <script src="./wallet-store.js?v=2"></script>
 <script src="./wallet-lock.js?v=3"></script>

@@ -106,6 +106,10 @@ body>h1{font-size:18px !important;margin:12px 2px 2px !important}
 .gal .tabs button.on::after{bottom:-1px !important;height:2px !important}
 .vsw::before{box-shadow:inset 0 0 0 1px rgba(var(--accent-rgb),.45) !important}
 .vsw{margin:0 0 6px !important}
+.spTop{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:10px 0 4px}
+.spTop label.f{margin:0}
+.spPub{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#a0a0a0;cursor:pointer;white-space:nowrap}
+.spPub input{width:18px;height:18px;margin:0;accent-color:#3dd68c}
 </style>
 </head>
 <body>
@@ -156,6 +160,8 @@ body>h1{font-size:18px !important;margin:12px 2px 2px !important}
     <div><label class="f" for="zero60">0-60 mph (secs)</label><input class="in" id="zero60" inputmode="decimal"/></div>
     <div><label class="f" for="top">Top speed (mph)</label><input class="in" id="top" inputmode="decimal"/></div>
     <div><label class="f" for="weight">Weight (kg)</label><input class="in" id="weight" inputmode="decimal"/></div>
+    <div><label class="f" for="tank">Tank (litres)</label><input class="in" id="tank" inputmode="decimal"/></div>
+    <div><label class="f" for="mpg">Official mpg</label><input class="in" id="mpg" inputmode="decimal"/></div>
   </div>
   <label class="f" for="bestTime">Best time</label>
   <div class="g3"><input class="in" id="bestTime" maxlength="20" placeholder="12.9s"/><input class="in" id="bestLabel" maxlength="40" placeholder="1/4 mile"/><input class="in" id="bestVenue" maxlength="60" placeholder="Santa Pod"/></div>
@@ -226,9 +232,10 @@ body>h1{font-size:18px !important;margin:12px 2px 2px !important}
 <script src="./uploads-config.js?v=1"></script>
 <script src="./uploads-client.js?v=5"></script>
 <script src="./show-parse.js?v=2"></script>
-<script src="./show-client.js?v=3"></script>
+<script src="./show-client.js?v=4"></script>
 <script src="./icons.js?v=36"></script>
 <script src="./photo-pos.js?v=2"></script>
+<script src="./showcase-specs.js?v=1"></script>
 <script>
 (function(){
   var U=window.DipUploads, S=window.Driv3Show, P=window.Driv3Parse;
@@ -240,7 +247,7 @@ body>h1{font-size:18px !important;margin:12px 2px 2px !important}
   $("mechLink").href="mechanic.html?car="+idx;
   var car=g.cars[idx], d=S.getDraft(idx), urls={};
   $("carName").textContent=U.niceName(car);
-  var F=["title"], B=["make","model","variant","year","colour","plate"], ST=["bhp","torque","zero60","top","weight"];
+  var F=["title"], B=["make","model","variant","year","colour","plate"], ST=["bhp","torque","zero60","top","weight","tank","mpg"];
   F.forEach(function(k){ $(k).value=d[k]||""; });
   B.forEach(function(k){ $(k).value=d.basics[k]||""; });
   $("hidePlate").checked=!!d.basics.hidePlate;
@@ -493,6 +500,6 @@ body>h1{font-size:18px !important;margin:12px 2px 2px !important}
 <script src="./car-scope.js?v=1"></script>
 <script src="./diy-work.js?v=3"></script>
 <script src="./perf-g.js?v=2"></script>
-<script src="./showcase-view.js?v=5"></script>
+<script src="./showcase-view.js?v=6"></script>
 </body>
 </html>

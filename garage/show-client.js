@@ -82,7 +82,7 @@
       try{
         // Only items the owner has shared (off !== true) are published. Unshared ones drop off the card and the server deletes their files.
         var G=d.gallery.filter(function(g){return g&&!g.off}), CL=d.clips.filter(function(k){return k&&!k.off}), hg=d.gallery[d.hero], hero=Math.max(0,G.indexOf(hg&&!hg.off?hg:G[0]));
-        var base={title:d.title,basics:d.basics,stats:d.stats,mods:d.mods,story:d.story,hero:0,videos:d.videos.filter(function(v){return v.url&&!v.off}).map(function(v){return {url:v.url,title:v.title||""}}),socials:d.socials.filter(function(v){return v.url}),playlist:d.playlist,instagram:d.instagram};
+        var base={title:d.title,basics:d.basics,stats:window.D3ShowSpecs?D3ShowSpecs.publicStats(i,d.stats):d.stats,mods:d.mods,story:d.story,hero:0,videos:d.videos.filter(function(v){return v.url&&!v.off}).map(function(v){return {url:v.url,title:v.title||""}}),socials:d.socials.filter(function(v){return v.url}),playlist:d.playlist,instagram:d.instagram};
         // Free server space first: if already live, re-send the card with only kept, already-uploaded files so dropped ones are deleted before new uploads.
         if(c.showPublished){ var kg=[], kc=[];
           for(var a=0;a<G.length;a++){ var r0=G[a].m?await getMedia(G[a].m):null; if(r0&&r0.n&&r0.sid===c.showId) kg.push({n:r0.n,cap:G[a].cap||""}); else if(G[a].url) kg.push({url:G[a].url,cap:G[a].cap||""}); }

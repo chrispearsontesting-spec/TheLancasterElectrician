@@ -233,10 +233,10 @@
 
   // ---------- Show view preview (only what the show card shares) ----------
   function paintShow(){
-    var d=S.getDraft(idx), b=d.basics||{}, s=d.stats||{}, pub=!!(car.showId&&car.showPublished);
+    var d=S.getDraft(idx), b=d.basics||{}, s=window.D3ShowSpecs?D3ShowSpecs.publicStats(idx,d.stats||{}):(d.stats||{}), pub=!!(car.showId&&car.showPublished);
     var name=d.title||[b.make,b.model].filter(Boolean).join(" ")||U.niceName(car);
     var sub=[b.year,b.variant,car.engine||b.engine,b.colour].filter(Boolean).join(" · ");
-    var sts=[["bhp","bhp"],["torque","Nm"],["zero60","0-60 (s)"],["top","mph top"],["weight","kg"]].filter(function(x){return s[x[0]]!==""&&s[x[0]]!=null}).map(function(x){return '<div class="st"><b>'+esc(s[x[0]])+'</b><span>'+x[1]+'</span></div>'}).join("");
+    var sts=[["bhp","bhp"],["torque","Nm"],["zero60","0-60 (s)"],["top","mph top"],["weight","kg"],["tank","L tank"],["mpg","mpg"]].filter(function(x){return s[x[0]]!==""&&s[x[0]]!=null}).map(function(x){return '<div class="st"><b>'+esc(s[x[0]])+'</b><span>'+x[1]+'</span></div>'}).join("");
     var best=s.best&&s.best.time?'<p class="note">🏁 Best: <b style="color:#f2f2f2">'+esc(s.best.time)+'</b> '+esc([s.best.label,s.best.venue].filter(Boolean).join(" · "))+'</p>':"";
     var mods=(d.mods||[]).map(function(m){ var t=typeof m==="string"?m:(m&&(m.t||m.name||m.title||m.text))||""; return t?"<li>"+esc(t)+"</li>":""; }).join("");
     $("pubBanTxt").textContent=pub?"What people see if they scan your sticker in Show mode, or open your link.":"What the public will see once you publish. Only on this phone for now.";

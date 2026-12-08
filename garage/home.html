@@ -288,6 +288,9 @@ html.native-app[data-webview-inset="1"] #deck .pg::before{content:none;height:0}
 .hero{flex:1 1 auto;height:auto !important;min-height:236px;border-radius:0 0 24px 24px !important;border:0 !important}
 #car{flex:0 0 auto}
 .hero img{height:100% !important;object-position:50% 74% !important}
+/* Header photo fills the whole hero down to its rounded bottom edge (a % height does not resolve against the
+   flex-sized hero, so the img fell back to its own aspect ratio and left a dark strip under the photo). */
+.hero img{position:absolute;inset:0;width:100% !important;height:100% !important;object-fit:cover}
 .hint{left:14px !important;top:calc(var(--nh) + 10px) !important}
 .fuelFab{z-index:3 !important;left:14px !important;bottom:calc(var(--bh) + 10px) !important;width:40px !important;height:40px !important;background:rgba(11,12,14,.45) !important;border-color:rgba(255,255,255,.2) !important;-webkit-backdrop-filter:blur(10px) !important;backdrop-filter:blur(10px) !important}
 .bar{position:relative !important;z-index:5 !important;margin:calc(-1 * var(--bh)) 0 8px !important;height:var(--bh) !important;background:transparent !important;border:0 !important;padding:14px 4px 0 !important}
@@ -407,7 +410,7 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 </style>
 </head>
 <body>
-<script src="./splash.js?v=6"></script>
+<script src="./splash.js?v=7"></script>
 <script>
 /* --sat = real status-bar height. If the WebView is already inset (native flag), leave it at 0 so we don't double-pad. */
 (function(){

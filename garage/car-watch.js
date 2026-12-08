@@ -112,10 +112,34 @@
       return {checked:true,alerts:found};
     });
   }
+  /* Android app: the native CarWatchWorker checks weekly while Trac3 is closed. It gets the cars + snapshots from here,
+     and hands back what it found (alerts, newer snapshots) so Home shows them and nothing is notified twice. */
+  function nativeW(){ var C=root.Capacitor, W=C&&C.Plugins&&C.Plugins.Driv3Widget; return C&&C.isNativePlatform&&C.isNativePlatform()&&W&&W.setWatchList?W:null; }
+  function handOff(){
+    var W=nativeW(), g=readGarage(); if(!W||!g) return;
+    try{ W.setWatchList({cars:g.cars.filter(function(c){ return vrn(c.plate); }).map(function(c){ var w=c.watch||{};
+      return {plate:vrn(c.plate),label:String(c.nick||c.name||"").trim()||"Your car",snap:w.snap||null,at:w.at||0}; })}).catch(function(){}); }catch(e){}
+  }
+  function takeNative(){
+    var W=nativeW(); if(!W||!W.takeWatchAlerts) return Promise.resolve();
+    return W.takeWatchAlerts().then(function(o){
+      o=o||{}; var g=readGarage(); if(!g) return; var snaps=o.snaps||{}, changed=false;
+      g.cars.forEach(function(c){ var s=snaps[vrn(c.plate)]; if(!s||!s.snap) return; var w=c.watch||{};
+        if(!w.at||s.at>w.at){ c.watch={at:s.at,snap:Object.assign({},w.snap||{},s.snap)}; if(s.snap.tax==="Taxed"&&s.snap.taxDue) c.tax=s.snap.taxDue; if(s.snap.motExp&&s.snap.mot!=="Expired") c.mot=s.snap.motExp; changed=true; } });
+      if(changed) writeGarage(g);
+      var al=(o.alerts||[]).filter(function(a){ return a&&a.id; });
+      if(al.length){ var list=alerts(), have={}; list.forEach(function(a){ have[a.id]=1; }); al.forEach(function(a){ if(!have[a.id]) list.unshift(a); }); saveAlerts(list); }
+      if(changed||al.length){ try{ document.dispatchEvent(new Event("d3watchchanged")); }catch(e){} }
+    }).catch(function(){});
+  }
   var running=null;
   /* Check every saved car that hasn't been checked in the last week (or all, if force). */
   function run(force){
     if(running) return running;
+    if(nativeW()){ running=takeNative().then(function(){ running=null; return runWeb(force); }).then(function(n){ handOff(); return n; },function(){ running=null; handOff(); return 0; }); return running; }
+    return runWeb(force);
+  }
+  function runWeb(force){
     var g=readGarage(); if(!g) return Promise.resolve(0);
     var now=Date.now(), due=g.cars.filter(function(c){
       if(!vrn(c.plate)) return false; var w=c.watch||{};

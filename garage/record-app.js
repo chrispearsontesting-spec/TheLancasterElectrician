@@ -85,12 +85,39 @@
   }
   // App-style explanation shown once, right before each Android permission prompt.
   var WHY={location:"Trac3 uses your location while a journey is recording to measure the miles. It stays on this phone.",
-    background:"To record journeys when your car connects with Trac3 closed, choose “Allow all the time” on the next screen.",
+    background:"Trac3 collects location data to enable automatic journey recording even when the app is closed or not in use.",
     bluetooth:"Trac3 needs Nearby devices to see when your phone connects to your car’s Bluetooth.",
     notifications:"Trac3 shows a notification while a journey records, and a summary of miles and cost when it ends.",
     battery:"So journeys can start in the background, allow Trac3 to run without battery restrictions on the next screen."};
   var RAW=T; if(T){ T={status:function(o){return RAW.status(o)},configure:function(o){return RAW.configure(o)},devices:function(){return RAW.devices()},startJourney:function(){return RAW.startJourney()},stopJourney:function(){return RAW.stopJourney()},takeJourneys:function(){return RAW.takeJourneys()}};
-    var _ask=function(o){return RAW.ask(o)}; T.ask=function(o){ var k="driv3.why."+o.what; if(WHY[o.what]&&!localStorage.getItem(k)){ alert(WHY[o.what]); localStorage.setItem(k,"1"); } return _ask(o); }; }
+    var _ask=function(o){return RAW.ask(o)}; T.ask=function(o){ if(o&&o.what==="background") return bgAsk(); var k="driv3.why."+o.what; if(WHY[o.what]&&!localStorage.getItem(k)){ alert(WHY[o.what]); localStorage.setItem(k,"1"); } return _ask(o); }; }
+  /* Play policy: a prominent in-app disclosure right before Android's "Allow all the time" (background location) screen.
+     Shown every time background location is about to be requested, so it is always in the flow and in the review video. */
+  function bgDisclose(){
+    return new Promise(function(resolve){
+      var old=document.getElementById("bgDisc"); if(old) old.remove();
+      var bg=document.createElement("div"); bg.id="bgDisc";
+      bg.setAttribute("role","dialog"); bg.setAttribute("aria-modal","true"); bg.setAttribute("aria-labelledby","bgDiscT");
+      bg.style.cssText="position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.66);display:flex;align-items:flex-end;justify-content:center;padding:14px";
+      bg.innerHTML='<div style="width:100%;max-width:440px;background:#161618;border:1px solid #2a2a2e;border-radius:20px;padding:18px 16px calc(14px + env(safe-area-inset-bottom))">'+
+        '<h2 id="bgDiscT" style="margin:0 0 8px;font-size:18px;font-weight:650">Location when Trac3 is closed</h2>'+
+        '<p style="margin:0 0 8px;color:#f2f2f2;font-size:15px;line-height:1.45">'+WHY.background+'</p>'+
+        '<p style="margin:0 0 14px;color:#bdbdbd;font-size:14px;line-height:1.45">This lets auto journeys (and dashcam auto-start) record your miles and fuel cost when your car\u2019s Bluetooth connects, with Trac3 closed. Journeys are saved only on this phone. Your location is never sold or shared.</p>'+
+        '<p style="margin:0 0 12px;color:#8b8b8b;font-size:13px;line-height:1.4">On the next screen, choose \u201cAllow all the time\u201d.</p>'+
+        '<button type="button" class="btn go" id="bgDiscGo" style="margin-bottom:8px">Continue</button>'+
+        '<button type="button" class="btn" id="bgDiscNo">Not now</button></div>';
+      document.body.appendChild(bg);
+      function done(ok){ bg.remove(); resolve(ok); }
+      bg.querySelector("#bgDiscGo").onclick=function(){ done(true); };
+      bg.querySelector("#bgDiscNo").onclick=function(){ done(false); };
+    });
+  }
+  async function bgAsk(){
+    var s=await RAW.status();
+    if(s.background) return s;
+    if(!(await bgDisclose())) return s;
+    return RAW.ask({what:"background"});
+  }
   async function ensureLoc(){ var s=await T.status(); if(!s.location) s=await T.ask({what:"location"}); if(!s.notifications) await T.ask({what:"notifications"}); return s.location; }
   /* Manual start: make sure a fuel price is loaded first, otherwise the £ figure would stay at £0.00. */
   async function ensurePrice(){
@@ -139,7 +166,7 @@
     try{
       var s=RAW.askAll?await RAW.askAll():null;
       if(!s){ s=await RAW.ask({what:"location"}); s=await RAW.ask({what:"bluetooth"}); s=await RAW.ask({what:"notifications"}); }
-      if(s.location&&!s.background) s=await RAW.ask({what:"background"}).catch(function(){ return s; });
+      if(s.location&&!s.background) s=await bgAsk().catch(function(){ return s; });
       if(!s.batteryOk) await RAW.ask({what:"battery"}).catch(function(){});
     }catch(e){}
     if($("permAll")) $("permAll").disabled=false; setTimeout(refresh,600);

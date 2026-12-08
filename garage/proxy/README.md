@@ -73,6 +73,20 @@ To roll back, use Workers & Pages → `dipstick-mot` → Deployments → pick th
 
 DVSA revokes keys after 90 days of no use. Looking up a plate in the app counts as use. The home page now re-checks each car's MOT at most once every 7 days, so open the app and tap Lookup now and then if you rarely add cars.
 
+## DVLA key and Populate details (added 8 Dec 2026, not deployed yet)
+
+New routes (all behind the same origin lock and rate limit):
+- `GET /spec?make=&model=&year=&cc=&fuel=[&plate=]`: shared community numbers for the car, official power and kerb weight from the Dutch RDW open data (no key), and, when the DVLA key is set and a plate is given, DVLA CO2 and year. The plate is only used for the DVLA call and is never stored.
+- `GET /spec?save=1&make=&model=&year=&cc=&fuel=&variant=&bhp=&tq=&s060=&mph=&kg=&tank=&mpg=`: adds one owner's typed or corrected numbers. Values are range-checked; the newest 7 per field are kept and the most common wins. 20 saves an hour per IP.
+- `GET /ves?plate=` and `/?plate=...&tax=1`: use the official DVLA Vehicle Enquiry API when the secret `DVLA_VES_KEY` is set. Tax answers fall back to the old GOV.UK page read if DVLA is busy or the key is missing.
+
+Owner steps (needs Chris's OK, nothing here has been run on the live Worker):
+1. `cd garage/proxy && wrangler secret put DVLA_VES_KEY` (paste the key from the DVLA email; never commit it).
+2. `wrangler deploy`. No new database: the shared cache uses the existing KV namespace `GARAGE_CONTACTS` under keys starting `spec1`. Free tier: 1,000 writes/day, 100,000 reads/day.
+3. Test: `curl -H "Origin: https://thelancasterelectrician.com" "$WORKER/spec?make=VOLVO&model=XC60&year=2012&cc=2400&fuel=DIESEL"`.
+
+The bundled numbers (power, torque, 0-60, top speed, tank, kerb weight, mpg) are static files in `garage/data/spec/<make>.json`, built by `garage/tools/build-spec-shards.py` from the free cardata.wiki CSVs (CC BY 4.0). Tests: `node --test garage/proxy/spec-lib.test.mjs` and `node garage/car-fill.test.js`.
+
 ## Local tests
 
 The Worker logic is tested with mocked `fetch` (no DVSA calls):

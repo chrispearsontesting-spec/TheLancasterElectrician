@@ -1,0 +1,106 @@
+/* Populate details: pick the best spec row for a car and merge the sources. Pure logic, no page code (car-fill-ui.js does the page).
+   Sources, best first, per field:  you (typed, never overwritten)  >  official (RDW / DVLA)  >  shared (other owners, via the Worker)  >  database (data/spec/*.json, cardata.wiki, CC BY 4.0).
+   Fields: bhp, tq (lb-ft), s060 (s), mph, kg (kerb weight), tank (L), mpg (official combined, UK).
+   Shard row: [model, variant, yearFrom, yearTo(0=on sale), fuel P/D/E/H, cc, bhp, nm, s060, mph, tankL, kerbKg, ukMpg, co2] */
+(function (root) {
+  "use strict";
+  var FIELDS = ["bhp", "tq", "s060", "mph", "kg", "tank", "mpg"];
+  var LABEL = { bhp: "Power", tq: "Torque", s060: "0\u201360", mph: "Top speed", kg: "Kerb weight", tank: "Tank", mpg: "Official mpg" };
+  var NM_TO_LBFT = 0.737562;
+  var MAKEFIX = { "MERCEDES": "MERCEDES-BENZ", "MERCEDES BENZ": "MERCEDES-BENZ", "VW": "VOLKSWAGEN", "CITRO\u00cbN": "CITROEN", "SKODA AUTO": "SKODA", "OPEL": "VAUXHALL" };
+  function up(s) { return String(s == null ? "" : s).toUpperCase().replace(/\s+/g, " ").trim(); }
+  function normMake(m) { m = up(m); return MAKEFIX[m] || m; }
+  function slug(m) { return normMake(m).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+  function fuelCode(f) { f = String(f || "").toLowerCase(); if (/hybrid|phev/.test(f)) return "H"; if (/elec/.test(f)) return "E"; if (/diesel/.test(f)) return "D"; if (/petrol|gasoline/.test(f)) return "P"; return "O"; }
+  function modelKey(model) { var t = up(model).split(" "); if (/^\d+$/.test(t[0]) && t[1]) return t[0] + " " + t[1]; return t[0] || ""; }
+  function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
+
+  /* Community datasets name the same car many ways ("C-CLASS", "C CLASS SEDAN", "C-KLASSE"). Compare on a tidy form. */
+  function tidy(m) {
+    return up(m).replace(/-/g, " ").replace(/KLASSE/g, "CLASS").replace(/\b(SEDAN|SALOON|COUPE|COUP|ESTATE|T MODELL|FACELIFT|FOUR DOOR|MODEL YEAR \d{4}|L)\b/g, " ").replace(/\s+/g, " ").trim();
+  }
+  /* DVSA gives "320D" or "C220D"; the dataset says "3 SERIES" or "C CLASS". Extra names to try. */
+  function aliases(make, model) {
+    var m = tidy(model), out = [m, modelKey(m), m.replace(/ /g, "")], mk = normMake(make), t;
+    if (mk === "BMW" && (t = /^([1-8])\d\d/.exec(m.replace(/ /g, "")))) out.push(t[1] + " SERIES");
+    if (mk === "BMW" && (t = /^(X[1-7]|Z[348]|I[3-8X])/.exec(m.replace(/ /g, "")))) out.push(t[1]);
+    if (mk === "MERCEDES-BENZ" && (t = /^(A|B|C|E|S|V|G|R)\s?\d{2,3}/.exec(m))) out.push(t[1] + " CLASS");
+    if (mk === "MERCEDES-BENZ" && (t = /^(CLA|CLS|GLA|GLB|GLC|GLE|GLS|SLK|SLC|SL)\s?\d*/.exec(m))) out.push(t[1] === "SLK" ? "SLK" : t[1] + (/^(CLA|CLS|SLK|SLC|SL)$/.test(t[1]) ? "" : " CLASS"), t[1]);
+    return out.filter(function (x, i) { return x && out.indexOf(x) === i; });
+  }
+  /* Rows that could be this car, best fit first. q = {make, model, year, cc, fuel, co2}. */
+  function candidates(rows, q) {
+    var al = aliases(q.make, q.model), fu = fuelCode(q.fuel), year = +q.year || 0, cc = +q.cc || 0, co2 = +q.co2 || 0;
+    if (!rows || !al.length || !al[0]) return [];
+    function fits(r) {
+      var y0 = r[2], y1 = r[3] || (y0 + 7);
+      if (year && y0 && (year < y0 || year > y1 + 1)) return false;
+      if (fu !== "O" && r[4] && r[4] !== fu && !(fu === "H" && r[4] === "P")) return false;
+      if (cc && r[5] && Math.abs(r[5] - cc) > 60) return false;
+      return true;
+    }
+    var out = [], tier = 0, i;
+    for (i = 0; i < al.length && !out.length; i++) { var a = al[i]; out = rows.filter(function (r) { return tidy(r[0]) === a && fits(r); }); tier = i; }
+    if (!out.length) { var k = al[1] || al[0]; out = rows.filter(function (r) { return tidy(r[0]).indexOf(k + " ") === 0 && fits(r); }); tier = 3; }
+    if (!out.length) { var tok = al[0].replace(/ /g, ""); if (tok.length >= 3) { out = rows.filter(function (r) { return (tidy(r[0]) + tidy(r[1])).replace(/ /g, "").indexOf(tok) >= 0 && fits(r); }); tier = 4; } }
+    return out.map(function (r) {
+      var y0 = r[2], y1 = r[3] || (y0 + 7), mid = (y0 + y1) / 2;
+      var d = (cc && r[5] ? Math.abs(r[5] - cc) : 30) + (co2 && r[13] ? Math.abs(r[13] - co2) * 1.5 : 0) + (year ? Math.abs(year - mid) * 0.3 : 0) + tier;
+      return { row: r, d: d };
+    }).sort(function (a, b) { return a.d - b.d; }).map(function (x) { return x.row; });
+  }
+  function fromRow(r) {
+    var o = {};
+    if (r[6]) o.bhp = r[6]; if (r[7]) o.tq = Math.round(r[7] * NM_TO_LBFT); if (r[8]) o.s060 = r[8]; if (r[9]) o.mph = r[9];
+    if (r[10]) o.tank = r[10]; if (r[11]) o.kg = r[11]; if (r[12]) o.mpg = r[12];
+    return o;
+  }
+  /* Which of the close rows agree? Fields where they all agree (within 6%) are safe to fill; power-type fields need one engine. */
+  function choose(cands, year) {
+    if (!cands.length) return { fields: {}, variant: "", options: [], exact: false, n: 0 };
+    var top = cands[0], near = cands.filter(function (r) { return r[5] === top[5] && r[4] === top[4]; });
+    year = +year || 0;
+    if (year) { var inYear = near.filter(function (r) { return r[2] <= year && year <= (r[3] || r[2] + 7); }); if (inYear.length) near = inYear; }
+    var bhps = near.map(function (r) { return r[6]; }).filter(Boolean);
+    var one = !bhps.length || (Math.max.apply(0, bhps) - Math.min.apply(0, bhps)) <= Math.min.apply(0, bhps) * 0.06;
+    var fields = {};
+    FIELDS.forEach(function (f) {
+      var idx = { bhp: 6, tq: 7, s060: 8, mph: 9, tank: 10, kg: 11, mpg: 12 }[f];
+      var vals = near.map(function (r) { return r[idx]; }).filter(Boolean);
+      if (!vals.length) return;
+      var lo = Math.min.apply(0, vals), hi = Math.max.apply(0, vals);
+      var tol = f === "tank" ? 0.1 : f === "kg" ? 0.04 : 0.06;
+      if (hi - lo <= lo * tol || (one && near.length === 1)) fields[f] = f === "tq" ? Math.round(median(vals) * NM_TO_LBFT) : Math.round(median(vals) * 10) / 10;
+    });
+    var options = [];
+    if (!one) {
+      var seen = {};
+      near.forEach(function (r) { var k = r[6]; if (k && !seen[k] && options.length < 6) { seen[k] = 1; options.push({ label: r[1] || (r[5] + " cc"), bhp: r[6], row: r }); } });
+      options.sort(function (a, b) { return a.bhp - b.bhp; });
+    }
+    return { fields: fields, variant: one && near.length === 1 ? top[1] : "", options: options, exact: one, n: near.length };
+  }
+  /* A chosen option: take every number from that row. */
+  function useOption(opt) { return { fields: fromRow(opt.row), variant: opt.row[1] || "", options: [], exact: true, n: 1 }; }
+
+  /* Merge. parts = {you:{}, official:{}, shared:{}, db:{}}. Returns {values:{f:v}, src:{f:"you"|"official"|"shared"|"db"}}. */
+  function merge(parts) {
+    var order = ["you", "official", "shared", "db"], values = {}, src = {};
+    FIELDS.forEach(function (f) {
+      for (var i = 0; i < order.length; i++) { var v = parts[order[i]] && parts[order[i]][f]; if (v) { values[f] = v; src[f] = order[i]; break; } }
+    });
+    return { values: values, src: src };
+  }
+  /* RDW gives bhp only when one engine fits and kerb weight nearly always. A dataset that cannot tell engines apart yields to RDW; a clear dataset engine is kept unless RDW disagrees by over 12%. */
+  function officialFrom(rdw, dbFields, dbExact) {
+    var o = {};
+    if (!rdw) return o;
+    if (rdw.bhp && (!dbFields.bhp || !dbExact || Math.abs(rdw.bhp - dbFields.bhp) / rdw.bhp > 0.12)) o.bhp = rdw.bhp;
+    if (rdw.kg && (!dbFields.kg || !dbExact || Math.abs(rdw.kg - dbFields.kg) / rdw.kg > 0.15)) o.kg = rdw.kg;
+    return o;
+  }
+  function mpgFromCo2(co2, fuel) { var L = root.MpgLookup; if (!L || !L.officialFromCo2) return 0; var r = L.officialFromCo2(co2, L.fuelFamily ? L.fuelFamily(fuel) : fuel, "NEDC"); return r ? r.official : 0; }
+
+  var api = { FIELDS: FIELDS, LABEL: LABEL, normMake: normMake, slug: slug, fuelCode: fuelCode, candidates: candidates, choose: choose, useOption: useOption, fromRow: fromRow, merge: merge, officialFrom: officialFrom, mpgFromCo2: mpgFromCo2 };
+  if (typeof module !== "undefined" && module.exports) module.exports = api; else root.D3CarFill = api;
+})(typeof window !== "undefined" ? window : globalThis);

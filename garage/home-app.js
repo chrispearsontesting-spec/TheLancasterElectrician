@@ -438,6 +438,7 @@ function openSheet(mode,opts){
   document.getElementById("fMpg").value=c.mpg||"";
   document.getElementById("fTank").value=c.tank||"";
   document.getElementById("fFuel").value=c.fuel||"petrol";
+  if(window.D3CarFillUI) D3CarFillUI.onOpen(c,mode);
   document.getElementById("fGarage").value=c.motName||"";
   document.getElementById("fPhone").value=c.motPhone||"";
   document.getElementById("fEmail").value=c.motEmail||"";document.getElementById("fEmail").dataset.auto=c.motEmailAuto?"1":"";
@@ -606,7 +607,7 @@ on("btnSave",function(){
   var typed=document.getElementById("fName").value.trim();
   c.nick=typed || looked.name || c.nick || plate(plateNow) || "Car";
   c.name=c.nick;
-  if(D3Rem.vrn(c.plate)!==plateKey)["make","model","odometer","odometerDate","odometerUnit","garageBookings","garageBookingDrafts"].forEach(function(k){delete c[k]});
+  if(D3Rem.vrn(c.plate)!==plateKey)["make","model","odometer","odometerDate","odometerUnit","garageBookings","garageBookingDrafts","year","co2","bhp","tq","s060","mph","kg","specSrc"].forEach(function(k){delete c[k]});
   if(looked.engine) c.engine = looked.engine;
   ["make","model","odometer","odometerDate","odometerUnit"].forEach(function(k){if(looked[k])c[k]=looked[k]});
   if(looked.plate){ c.motChecked = Date.now(); }
@@ -623,6 +624,7 @@ on("btnSave",function(){
   c.miles=document.getElementById("fMiles").value||"12000";
   c.mpg=document.getElementById("fMpg").value;
   c.tank=document.getElementById("fTank").value;if(c.tank)c.tankAsked=1;
+  if(window.D3CarFillUI) try{ D3CarFillUI.onSave(c,looked); }catch(e){}
   c.fuel=document.getElementById("fFuel").value;
   c.motName=document.getElementById("fGarage").value;
   c.motPhone=document.getElementById("fPhone").value;

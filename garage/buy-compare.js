@@ -96,7 +96,9 @@
 
   /* ---------- owner data on this phone ---------- */
   function store(){var s=rd(KEY,{});s.miles=+s.miles||10000;s.cars=s.cars||{};return s;}
-  function userFor(plate){return store().cars[vrn(plate)]||{};}
+  /* Power, 0-60 and weight already on a garage car (Populate details) count as "you" here too, unless typed on this page. */
+  function garageCar(plate){var k=vrn(plate),s=rd("gt.garage",null);return (s&&s.cars||[]).filter(function(x){return vrn(x.plate)===k;})[0]||null;}
+  function userFor(plate){var u=store().cars[vrn(plate)]||{},g=garageCar(plate),o={},f;if(!g)return u;for(f in u)o[f]=u[f];["bhp","s060","kg"].forEach(function(k){if(!(o[k]>0)&&+g[k]>0)o[k]=+g[k];});return o;}
   function setUser(plate,field,val){var s=store(),k=vrn(plate);s.cars[k]=s.cars[k]||{};if(val>0)s.cars[k][field]=val;else delete s.cars[k][field];wr(KEY,s);}
   function setMiles(m){var s=store();s.miles=m>0?m:10000;wr(KEY,s);}
   function setZone(k,v){var s=store();if(k==="zoneDays")s.zoneDays=v>0?Math.min(31,Math.round(v)):0;else s.zone=v;wr(KEY,s);}

@@ -5,6 +5,8 @@
   // Parse a proxy ?tax=1 response. Only trust a status the page really stated.
   function parseTax(d){
     d=d||{};
+    // Official DVLA answer (Worker has the DVLA key): trust it directly.
+    if(d.dvla&&d.source==="DVLA"&&/^(Taxed|Untaxed|SORN)$/.test(String(d.tax||""))) return {ok:true, status:d.tax, due:/^\d{4}-\d\d-\d\d$/.test(d.dvla.taxDueDate||"")&&d.tax==="Taxed"?d.dvla.taxDueDate:""};
     var raw=String(d.raw||""), t=String(d.tax||"").trim();
     var trusted=!(/timed out|session/i.test(raw) || !/tax due|tax expired|untaxed|sorn/i.test(raw));
     if(!trusted) t="";

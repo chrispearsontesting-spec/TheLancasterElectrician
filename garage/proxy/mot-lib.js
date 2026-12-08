@@ -3,7 +3,8 @@
 // - Per-IP rate limit: uses the MOT_LIMITER rate-limit binding when deployed (see wrangler.toml),
 //   falls back to a best-effort in-memory counter (per Worker isolate, resets when it recycles).
 // - Caches the DVSA OAuth token in memory until shortly before it expires.
-import { vesHandle } from "./ves-lib.js";
+import { vesHandle, vesLookup } from "./ves-lib.js";
+import { specHandle } from "./spec-lib.js";
 
 const ALLOWED_ORIGINS = ["https://thelancasterelectrician.com", "https://www.thelancasterelectrician.com", "https://trac3.co.uk", "https://www.trac3.co.uk"];
 // Trac3 Cloudflare Pages project: production trac3.pages.dev and its branch previews (e.g. preview-chris-pass-2026-11-1.trac3.pages.dev).
@@ -1053,6 +1054,19 @@ async function fuelHandle(sp, headers, env, ctx) {
   }, 200, hdrs);
 }
 
+const MONTHS_LONG = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+function longDate(iso) { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso || ""); return m ? (+m[3]) + " " + MONTHS_LONG[+m[2] - 1] + " " + m[1] : ""; }
+// Same shape the GOV.UK page read gives, plus a clean "dvla" block the app prefers.
+export function vesTaxAnswer(plate, d) {
+  const ts = String(d.taxStatus || ""), sorn = /sorn|not taxed for on road/i.test(ts) || /sorn|not taxed for on road/i.test(String(d.vehicleStatus || ""));
+  const tax = sorn ? "SORN" : /untaxed/i.test(ts) ? "Untaxed" : /taxed/i.test(ts) ? "Taxed" : "Unknown";
+  const exp = d.motExpiryDate || d.motExpiry || "";
+  const mot = /valid/i.test(String(d.motStatus || "")) && !/not valid/i.test(String(d.motStatus || "")) && exp ? "Expires: " + longDate(exp) : (exp ? "Expired: " + longDate(exp) : "No MOT");
+  const due = d.taxDueDate ? longDate(d.taxDueDate) : "";
+  const raw = "Vehicle " + plate + (sorn ? " has a valid SORN" : tax === "Untaxed" ? " is Untaxed" : " is Taxed") + (due && !sorn ? ". Tax due: " + due : "") + (exp ? ". MOT " + mot : "");
+  return { plate, tax, mot, raw, source: "DVLA", dvla: { taxStatus: ts, taxDueDate: d.taxDueDate || "", motStatus: d.motStatus || "", motExpiryDate: exp, co2Emissions: d.co2Emissions == null ? null : d.co2Emissions, euroStatus: d.euroStatus || "" } };
+}
+
 export async function handle(req, env, ctx) {
   {
     const origin = req.headers.get("Origin") || "";
@@ -1081,6 +1095,9 @@ export async function handle(req, env, ctx) {
       }
       if (path === "/ves") {
         return vesHandle(u.searchParams, headers, env);
+      }
+      if (path === "/spec") {
+        return specHandle(u.searchParams, headers, env, req.headers.get("CF-Connecting-IP") || "unknown");
       }
     }
 
@@ -1119,6 +1136,9 @@ export async function handle(req, env, ctx) {
     const clean = plate.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
     if (!clean) return json({ error: "Add ?plate=AB12CDE" }, 400, headers);
     if (new URL(req.url).searchParams.get("tax") === "1") {
+      // Official DVLA answer first (when the key is set); the GOV.UK page read below is the fallback.
+      const dv = await vesLookup(clean, env);
+      if (dv.status === 200) return json(vesTaxAnswer(clean, dv.data), 200, headers);
       const text = await govukTaxText(clean);
       const st = (text.match(/Vehicle [A-Z0-9]+ (is Taxed|is Untaxed|has a valid SORN|has an expired SORN|is not taxed)/i) || [])[1] || "";
       const tax = /SORN/i.test(st) ? "SORN" : (/Untaxed|not taxed/i.test(st) ? "Untaxed" : (/Taxed/i.test(st) ? "Taxed" : "Unknown"));

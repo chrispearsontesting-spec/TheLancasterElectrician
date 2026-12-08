@@ -1,0 +1,151 @@
+/* Populate details button on the car sheet (home.html). Logic is in car-fill.js; the shared numbers come from the Worker /spec route.
+   Adds optional car fields: bhp, tq (lb-ft), s060, mph, kg, and car.specSrc {field: you|official|shared|db}, car.year, car.co2. Existing fields tank and mpg are reused.
+   Nothing here sends the number plate anywhere except the DVLA lookup the Worker already does; shared saves carry make, model, year, engine and the numbers only. */
+(function () {
+  "use strict";
+  var F = window.D3CarFill;
+  if (!F) return;
+  var IDS = { bhp: "fBhp", tq: "fTq", s060: "fS060", mph: "fMph", kg: "fKg", tank: "fTank", mpg: "fMpg" };
+  var SRC = { you: "You", official: "Official", shared: "Shared", db: "Database" };
+  var NOUN = { bhp: "Power", tq: "Torque", s060: "0\u201360", mph: "Top speed", kg: "Kerb weight", tank: "Tank", mpg: "Official mpg" };
+  var sess = null; // {info, variant, parts, db, co2}
+  var curCar = null; // the saved car being edited (null when adding)
+  function $(id) { return document.getElementById(id); }
+  function proxy() { return (window.MOT_PROXY || "").replace(/\/$/, ""); }
+  function plateKey() { return String(($("fPlate") || {}).value || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function msg(t) { var m = $("specMsg"); if (!m) return; m.textContent = t || ""; m.hidden = !t; }
+  function tagEl(f) {
+    var inp = $(IDS[f]); if (!inp) return null;
+    var id = "spSrc_" + f, el = $(id);
+    if (!el) { var lab = document.querySelector("label[for='" + IDS[f] + "']"); if (!lab) return null; el = document.createElement("small"); el.id = id; el.className = "spSrc"; lab.appendChild(el); }
+    return el;
+  }
+  function tag(f, src) { var el = tagEl(f); if (el) el.textContent = src ? "· " + (SRC[src] || "") : ""; }
+  function setVal(f, v, src) { var inp = $(IDS[f]); if (!inp) return; inp.value = v == null ? "" : String(v); inp.dataset.auto = src && src !== "you" ? "1" : ""; inp.dataset.src = src || ""; tag(f, src); }
+  function readVals() { var o = {}; Object.keys(IDS).forEach(function (f) { var inp = $(IDS[f]), n = inp ? parseFloat(inp.value) : 0; if (n > 0) o[f] = n; }); return o; }
+  function wire() {
+    Object.keys(IDS).forEach(function (f) {
+      var inp = $(IDS[f]);
+      if (!inp || inp.dataset.wired) return; inp.dataset.wired = "1";
+      inp.addEventListener("input", function () { inp.dataset.auto = ""; inp.dataset.src = inp.value ? "you" : ""; tag(f, inp.value ? "you" : ""); });
+    });
+  }
+  function fuelWord(v) { return v === "hybrid" ? "hybrid" : v === "electric" ? "electric" : v === "diesel" ? "diesel" : v === "petrol" ? "petrol" : String(v || ""); }
+
+  /* ---- sheet hooks (called from home-app.js) ---- */
+  function onOpen(c, mode) {
+    wire(); sess = null; curCar = mode === "add" ? null : c;
+    var src = (mode !== "add" && c && c.specSrc) || {};
+    ["bhp", "tq", "s060", "mph", "kg"].forEach(function (f) { setVal(f, mode === "add" ? "" : (c[f] || ""), c && c[f] ? (src[f] || "you") : ""); });
+    ["tank", "mpg"].forEach(function (f) { var inp = $(IDS[f]); if (inp) { inp.dataset.auto = src[f] && src[f] !== "you" && inp.value ? "1" : ""; inp.dataset.src = inp.value ? (src[f] || "you") : ""; tag(f, inp.value ? (src[f] || "you") : ""); } });
+    var pk = $("specPick"); if (pk) { pk.hidden = true; pk.innerHTML = ""; }
+    msg("");
+    var g = $("gSpecs"); if (g) g.open = mode !== "add" && ["bhp", "tq", "s060", "mph", "kg"].some(function (f) { return !!(c && c[f]); });
+  }
+  function onSave(c, looked) {
+    var vals = readVals(), src = {};
+    ["bhp", "tq", "s060", "mph", "kg"].forEach(function (f) { if (vals[f]) c[f] = String(vals[f]); else delete c[f]; });
+    Object.keys(IDS).forEach(function (f) { var inp = $(IDS[f]); if (vals[f]) src[f] = (inp && inp.dataset.src) || "you"; });
+    if (Object.keys(src).length) c.specSrc = src; else delete c.specSrc;
+    if (sess && sess.info) { if (sess.info.year) c.year = sess.info.year; if (sess.co2) c.co2 = sess.co2; if (sess.info.make && !c.make) c.make = sess.info.make; if (sess.info.model && !c.model) c.model = sess.info.model; if (sess.info.cc && !c.engine) c.engine = sess.info.cc; }
+    else if (looked && looked.year && !c.year) c.year = looked.year;
+    share(c, vals, src);
+  }
+  /* Only numbers a person typed or corrected go to the shared store (so blind copies of the database never outvote a fix). */
+  function share(c, vals, src) {
+    var p = proxy(), mk = c.make || (sess && sess.info && sess.info.make), md = c.model || (sess && sess.info && sess.info.model);
+    var yr = c.year || (sess && sess.info && sess.info.year), cc = c.engine || (sess && sess.info && sess.info.cc);
+    if (!p || !mk || !md || !yr) return;
+    var q = ["save=1", "make=" + encodeURIComponent(mk), "model=" + encodeURIComponent(md), "year=" + yr, "cc=" + (cc || 0), "fuel=" + encodeURIComponent((sess && sess.info && sess.info.fuel) || fuelWord(c.fuel || ($("fFuel") || {}).value))];
+    if (sess && sess.variant) q.push("variant=" + encodeURIComponent(sess.variant));
+    var n = 0; Object.keys(vals).forEach(function (f) { if (src[f] === "you") { q.push(f + "=" + vals[f]); n++; } });
+    if (!n) return;
+    try { fetch(p + "/spec?" + q.join("&"), { keepalive: true }).catch(function () {}); } catch (e) {}
+  }
+
+  /* ---- Populate details ---- */
+  function getJson(url) { return fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
+  function getInfo(plate) {
+    var c = curCar, cur = c && String(c.plate || "").toUpperCase().replace(/[^A-Z0-9]/g, "") === plate ? { make: c.make, model: c.model, year: +c.year || 0, cc: +c.engine || 0, fuel: c.fuel } : null;
+    if (cur && cur.make && cur.model && cur.year && cur.cc) return Promise.resolve(cur);
+    if (!window.fetchMotVehicle) return Promise.resolve(null);
+    return window.fetchMotVehicle(plate).then(function (i) {
+      if (!i || !i.ok || !i.make) return null;
+      return { make: i.make, model: i.model || "", year: i.year || 0, cc: i.engine || 0, fuel: i.fuel || "" };
+    });
+  }
+  function loadMpg() {
+    if (window.MpgLookup) return Promise.resolve();
+    return new Promise(function (ok) { var s = document.createElement("script"); s.src = "./mpg-lookup.js?v=1"; s.onload = ok; s.onerror = ok; document.head.appendChild(s); });
+  }
+  function flat(community) { var o = {}; Object.keys(community || {}).forEach(function (f) { if (community[f] && community[f].v) o[f] = community[f].v; }); return o; }
+  function apply(parts) {
+    var you = {}; Object.keys(IDS).forEach(function (f) { var inp = $(IDS[f]); var n = inp ? parseFloat(inp.value) : 0; if (n > 0 && inp.dataset.auto !== "1") you[f] = n; });
+    var m = F.merge({ you: you, official: parts.official, shared: parts.shared, db: parts.db });
+    var got = 0, blank = [];
+    Object.keys(IDS).forEach(function (f) {
+      var inp = $(IDS[f]);
+      if (m.src[f] === "you") { got++; return; }
+      if (m.values[f]) { setVal(f, m.values[f], m.src[f]); got++; }
+      else if (inp && inp.value) got++; // an earlier fill stays until something better turns up
+      else blank.push(NOUN[f]);
+    });
+    return { got: got, blank: blank };
+  }
+  function chips(options) {
+    var pk = $("specPick"); if (!pk) return;
+    if (!options || !options.length) { pk.hidden = true; pk.innerHTML = ""; return; }
+    pk.innerHTML = "<p class='fHint'>Which engine?</p>" + options.map(function (o, i) { return "<button type='button' class='specChip' data-i='" + i + "'>" + String(o.label).replace(/[<>&]/g, "") + "</button>"; }).join("");
+    pk.hidden = false;
+    Array.prototype.forEach.call(pk.querySelectorAll(".specChip"), function (b) {
+      b.addEventListener("click", function () {
+        var o = options[+b.getAttribute("data-i")], u = F.useOption(o);
+        sess.variant = u.variant; sess.parts.db = Object.assign({}, sess.db, u.fields); sess.parts.official = sess.parts.official.mpg ? { mpg: sess.parts.official.mpg } : {};
+        done(apply(sess.parts), true);
+      });
+    });
+  }
+  function done(r, picked, needEngine) {
+    var t = "Filled " + r.got + " of 7.";
+    if (needEngine) t += " Pick your engine below for the rest.";
+    else { if (r.blank.length) t += " Blank: " + r.blank.join(", ") + "."; t += " Check and edit."; }
+    msg(t);
+    if (picked) { var pk = $("specPick"); if (pk) { pk.hidden = true; pk.innerHTML = ""; } }
+  }
+  function run() {
+    var plate = plateKey(), btn = $("btnPopulate");
+    if (!plate) { msg("Enter the plate first."); return; }
+    if (!proxy()) { msg("Can't look that up right now."); return; }
+    if (btn) { btn.disabled = true; btn.textContent = "Working\u2026"; }
+    msg("");
+    getInfo(plate).then(function (info) {
+      if (!info) { msg("Couldn't find that plate. Check it and try again."); throw 0; }
+      var nm = $("fName"), fu = $("fFuel"), fw = fuelWord(String(info.fuel || "").toLowerCase().replace(/^.*(diesel|petrol|hybrid|electric).*$/, "$1"));
+      if (nm && !nm.value.trim()) nm.value = [info.make, info.model].filter(Boolean).join(" ");
+      if (fu && fu.querySelector('option[value="' + fw + '"]')) fu.value = fw;
+      var q = ["make=" + encodeURIComponent(info.make), "model=" + encodeURIComponent(info.model), "year=" + (info.year || 0), "cc=" + (info.cc || 0), "fuel=" + encodeURIComponent(info.fuel || ""), "plate=" + plate];
+      return Promise.all([getJson("./data/spec/" + F.slug(info.make) + ".json?v=1"), getJson(proxy() + "/spec?" + q.join("&"))]).then(function (a) {
+        var rows = (a[0] && a[0].rows) || [], w = a[1] || {}, dv = w.dvla || {};
+        var co2 = dv.co2 || 0, fuel = info.fuel || dv.fuel || "";
+        var ch = F.choose(F.candidates(rows, { make: info.make, model: info.model, year: info.year || dv.year, cc: info.cc || dv.cc, fuel: fuel, co2: co2 }), info.year);
+        var official = F.officialFrom(w.rdw, ch.fields, ch.exact);
+        if (!ch.exact && official.bhp && ch.options.length) { // official power tells us which engine row is yours
+          var near = ch.options.slice().sort(function (a, b) { return Math.abs(a.bhp - official.bhp) - Math.abs(b.bhp - official.bhp); })[0];
+          if (Math.abs(near.bhp - official.bhp) <= official.bhp * 0.08) { var u = F.useOption(near); ch = { fields: Object.assign({}, ch.fields, u.fields), variant: u.variant, options: [], exact: true, n: 1 }; }
+        }
+        return (!co2 ? Promise.resolve() : loadMpg()).then(function () {
+          if (co2) { var mm = F.mpgFromCo2(co2, fuel); if (mm) official.mpg = mm; } // this car's own CO2 beats a typical figure for the model
+          sess = { info: info, co2: co2, variant: ch.variant, db: ch.fields, parts: { official: official, shared: flat(w.community), db: ch.fields } };
+          var r = apply(sess.parts), g = $("gSpecs"); if (g) g.open = true;
+          var opts = official.bhp ? [] : ch.options;
+          done(r, false, opts.length > 0);
+          chips(opts);
+        });
+      });
+    }).catch(function () { if (!($("specMsg") || {}).textContent) msg("Couldn't fill that in. Try again."); })
+      .then(function () { if (btn) { btn.disabled = false; btn.textContent = "Populate details"; } });
+  }
+  var b = $("btnPopulate"); if (b) b.addEventListener("click", run);
+  wire();
+  window.D3CarFillUI = { onOpen: onOpen, onSave: onSave, run: run };
+})();

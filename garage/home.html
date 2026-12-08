@@ -115,6 +115,11 @@ input,select{width:100%;background:#161618;border:1px solid #2a2a2e;color:#f2f2f
 .plateEntry .camBtn{height:48px;width:48px;min-width:48px;margin:0;padding:0;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#1c1c1e;border:1px solid #2a2a2e;color:var(--accent);cursor:pointer}
 .plateEntry .searchBtn:focus-visible,.plateEntry .camBtn:focus-visible,.plateEntry .ukPlate input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (max-width:380px){.plateEntry .ukPlate input{font-size:16px !important;letter-spacing:0.08em !important;padding:0 6px !important}}
+.specBtn{appearance:none;width:100%;height:44px;margin:6px 0 2px;border:1px solid var(--accent);border-radius:12px;background:rgba(var(--accent-rgb),.12);color:var(--accent);font:inherit;font-weight:650;font-size:15px}
+.specBtn:disabled{opacity:.6}
+.specPick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.specPick[hidden]{display:none}.specPick .fHint{flex:1 0 100%;margin:0}
+.specChip{appearance:none;min-height:40px;padding:6px 12px;border:1px solid #2a2a2e;border-radius:12px;background:#1c1c1e;color:#f2f2f2;font:inherit;font-size:13px;text-align:left}
+.spSrc{margin-left:6px;font-size:11px;font-weight:500;color:#6b6f76}.spSrc:empty{display:none}
 .found{background:#1c1c1e;border:1px solid #2a2a2e;border-radius:12px;padding:12px;margin:10px 0;font-size:14px;line-height:1.5}
 .found b{color:#fff}
 .found .muted{color:#8b8b8b;font-size:13px}
@@ -487,12 +492,23 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 </form>
 <div id="foundDetails" class="found" style="display:none"></div>
 <p class="left" id="plateHint">Enter the plate and press Search, or use the camera.</p>
+<button type="button" class="specBtn" id="btnPopulate">Populate details</button>
+<p class="fHint" id="specMsg" hidden></p>
+<div class="specPick" id="specPick" hidden></div>
 <label for="fName">Car name</label><input id="fName" type="text" placeholder="e.g. Ford Focus" maxlength="60" autocomplete="off"/>
 <div class="fRow"><div><label for="fFuel">Fuel</label><select id="fFuel"><option value="diesel">Diesel</option><option value="petrol">Petrol</option><option value="hybrid">Hybrid</option><option value="electric">Electric</option></select></div>
 <div><label for="fMpg">UK MPG</label><input id="fMpg" type="number" step="0.1" placeholder="e.g. 45"/></div></div>
 <label for="fTank">Tank size in litres (optional)</label><input id="fTank" type="number" inputmode="numeric" min="10" max="200" placeholder="e.g. 50"/>
 <label for="fMiles">Miles you drive per year</label><input id="fMiles" type="number" placeholder="e.g. 8000"/>
 </section>
+<details class="fGroup" id="gSpecs"><summary class="fHead">Car details <span class="fSum">power, torque, weight</span></summary>
+<div class="fRow"><div><label for="fBhp">Power (bhp)</label><input id="fBhp" type="number" inputmode="numeric" min="20" max="2000" placeholder="e.g. 150"/></div>
+<div><label for="fTq">Torque (lb-ft)</label><input id="fTq" type="number" inputmode="numeric" min="20" max="1800" placeholder="e.g. 250"/></div></div>
+<div class="fRow"><div><label for="fS060">0–60 mph (s)</label><input id="fS060" type="number" inputmode="decimal" step="0.1" min="1.5" max="40" placeholder="e.g. 8.5"/></div>
+<div><label for="fMph">Top speed (mph)</label><input id="fMph" type="number" inputmode="numeric" min="40" max="260" placeholder="e.g. 130"/></div></div>
+<label for="fKg">Kerb weight (kg)</label><input id="fKg" type="number" inputmode="numeric" min="400" max="5000" placeholder="e.g. 1500"/>
+<p class="fHint">Figures from cardata.wiki (CC BY 4.0), RDW and DVLA open data. Check them against your V5C or manual.</p>
+</details>
 <section class="fGroup"><h4 class="fHead">Renewal dates</h4>
 <label for="fMot">MOT expires on</label><input id="fMot" type="date"/><p class="fHint">Filled in from your plate.</p>
 <label for="fTax">Tax runs out on</label><input id="fTax" type="date"/><p class="fHint" id="taxSorn" hidden>Declared off the road (SORN)</p>
@@ -559,8 +575,10 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="mot-config.js"></script>
 <script src="./garage-contact.js?v=1"></script>
 <script src="mot-client.js"></script>
-<script src="./tax-lookup.js?v=1"></script>
+<script src="./tax-lookup.js?v=2"></script>
 <script src="plate-fill.js?v=2"></script>
+<script src="./car-fill.js?v=1"></script>
+<script src="./car-fill-ui.js?v=1"></script>
 <script src="./reminders-core.js?v=6"></script>
 <script src="./diy-work.js?v=3"></script>
 <script src="./icons.js?v=36"></script>

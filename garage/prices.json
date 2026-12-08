@@ -1,8 +1,8 @@
 {
-  "date": "07 Dec 2026",
-  "petrol_ppl": 151.0,
-  "diesel_ppl": 185.0,
+  "date": "08 Dec 2026",
+  "petrol_ppl": 150.9,
+  "diesel_ppl": 184.5,
   "electric_pkwh": 26.32,
   "offpeak_pkwh": 14.0,
-  "source": "fuelcosts.co.uk daily UK average 07 Dec 2026; electric Ofgem cap and typical Economy 7 night"
+  "source": "fuelcosts.co.uk daily UK average 08 Dec 2026; electric Ofgem cap and typical Economy 7 night"
 }

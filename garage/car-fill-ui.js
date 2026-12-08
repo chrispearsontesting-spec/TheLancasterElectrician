@@ -124,10 +124,10 @@
       if (nm && !nm.value.trim()) nm.value = [info.make, info.model].filter(Boolean).join(" ");
       if (fu && fu.querySelector('option[value="' + fw + '"]')) fu.value = fw;
       var q = ["make=" + encodeURIComponent(info.make), "model=" + encodeURIComponent(info.model), "year=" + (info.year || 0), "cc=" + (info.cc || 0), "fuel=" + encodeURIComponent(info.fuel || ""), "plate=" + plate];
-      return Promise.all([getJson("./data/spec/" + F.slug(info.make) + ".json?v=1"), getJson(proxy() + "/spec?" + q.join("&"))]).then(function (a) {
+      return Promise.all([getJson("./data/spec/" + F.slug(info.make) + ".json?v=2"), getJson(proxy() + "/spec?" + q.join("&"))]).then(function (a) {
         var rows = (a[0] && a[0].rows) || [], w = a[1] || {}, dv = w.dvla || {};
         var co2 = dv.co2 || 0, fuel = info.fuel || dv.fuel || "";
-        var ch = F.choose(F.candidates(rows, { make: info.make, model: info.model, year: info.year || dv.year, cc: info.cc || dv.cc, fuel: fuel, co2: co2 }), info.year);
+        var ch = F.choose(F.candidates(rows, { make: info.make, model: info.model, year: info.year || dv.year, cc: info.cc || dv.cc, fuel: fuel, co2: co2 }), info.year, co2);
         var official = F.officialFrom(w.rdw, ch.fields, ch.exact);
         if (!ch.exact && official.bhp && ch.options.length) { // official power tells us which engine row is yours
           var near = ch.options.slice().sort(function (a, b) { return Math.abs(a.bhp - official.bhp) - Math.abs(b.bhp - official.bhp); })[0];

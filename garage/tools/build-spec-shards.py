@@ -33,9 +33,15 @@ def main(src, out):
             bhp = num(r["enginePowerBhp"], lambda x: int(round(x)))
             a100 = num(r["acceleration0100"])
             kg = num(r["weightKg"], int); tank = num(r["fuelTankLitres"], int)
+            co2 = num(r["co2Gkm"], int)
+            if not co2 and FUEL.get(r["engineFuelType"], "") in ("P", "D"):
+                # cardata.wiki lists CO2 for only ~11% of rows, but combined L/100km for ~87%. CO2 g/km = L/100km x g/L
+                # (petrol 23.2, diesel 26.5: the NEDC factors, Dir. 93/116/EC). Checked where both exist: median gap 1.4 g/km.
+                l100 = num(r["fuelEconomyCombinedL100"])
+                if 1.5 <= l100 <= 30: co2 = int(round(l100 * (26.5 if FUEL.get(r["engineFuelType"]) == "D" else 23.2)))
             row = [md, (r["variant"] or "").strip()[:40], y0, y1, FUEL.get(r["engineFuelType"], ""), num(r["engineDisplacement"], int), bhp,
                    num(r["engineTorqueNm"], lambda x: int(round(x))), round(a100 * 0.95, 1) if a100 else 0, num(r["topSpeedMph"], int),
-                   tank if 10 <= tank <= 200 else 0, kg if 400 <= kg <= 5000 else 0, round(num(r["fuelEconomyCombinedMpg"]), 1), num(r["co2Gkm"], int)]
+                   tank if 10 <= tank <= 200 else 0, kg if 400 <= kg <= 5000 else 0, round(num(r["fuelEconomyCombinedMpg"]), 1), co2]
             if not (row[6] or row[10] or row[11]): continue
             k = (mk, row[0], row[1], y0, y1, row[4], row[5])
             if k in seen: continue

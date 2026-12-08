@@ -983,8 +983,9 @@ function shouldRefreshOfficial(env, merged) {
 function averageGrade(stations, fuel) {
   const vals = [];
   for (const s of stations || []) {
-    const p = pickPrice(s.prices, fuel);
-    if (p != null && p > 50 && p < 400) vals.push(p);
+    const picked = pickPrice(s.prices, fuel);
+    const p = picked && typeof picked === "object" ? picked.price : picked; // pickPrice returns { price, grade }
+    if (typeof p === "number" && p > 50 && p < 400) vals.push(p);
   }
   if (!vals.length) return null;
   const sum = vals.reduce((a, b) => a + b, 0);

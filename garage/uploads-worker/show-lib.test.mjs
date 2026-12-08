@@ -81,6 +81,14 @@ await t("sanitizeCard: whitelist only, no HTML, plate hidden on request, unknown
   assert.equal(c.hero, 0); assert.deepEqual(c.videos, [{ id: "dQw4w9WgXcQ", title: "" }]); assert.equal(c.instagram, "me");
   assert.equal(sanitizeCard({ basics: { plate: "ab12 cde" } }, {}).basics.plate, "AB12CDE");
 });
+await t("sanitizeCard: tank and official mpg kept within bounds", async () => {
+  const c = sanitizeCard({ stats: { tank: "55", mpg: "47.9" } }, {});
+  assert.equal(c.stats.tank, 55); assert.equal(c.stats.mpg, 47.9);
+  const bad = sanitizeCard({ stats: { tank: "900", mpg: "0" } }, {});
+  assert.equal(bad.stats.tank, null); assert.equal(bad.stats.mpg, null);
+  const none = sanitizeCard({ stats: { tank: "", mpg: null } }, {});
+  assert.equal(none.stats.tank, null); assert.equal(none.stats.mpg, null);
+});
 await t("socials: Instagram/Facebook allowlist, titles, dedupe, no CDN hotlinks", async () => {
   assert.deepEqual(social("https://www.instagram.com/reel/C8abcDEF123/?igsh=x"), { kind: "ig", type: "reel", code: "C8abcDEF123" });
   assert.equal(social("https://www.facebook.com/plugins/post.php?href=x"), null);

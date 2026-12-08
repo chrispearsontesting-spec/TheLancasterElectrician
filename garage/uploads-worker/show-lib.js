@@ -110,7 +110,7 @@ export function sanitizeCard(c, files) {
     v: 1,
     title: cleanLine(c.title, 40),
     basics: { make: cleanLine(b.make, 30), model: cleanLine(b.model, 40), variant: cleanLine(b.variant, 40), year: num(b.year, 1885, 2100), colour: cleanLine(b.colour, 30) },
-    stats: { bhp: num(s.bhp, 1, 3000), torque: num(s.torque, 1, 3000), zero60: num(s.zero60, 1, 60, 2), top: num(s.top, 1, 400), weight: num(s.weight, 100, 10000),
+    stats: { bhp: num(s.bhp, 1, 3000), torque: num(s.torque, 1, 3000), zero60: num(s.zero60, 1, 60, 2), top: num(s.top, 1, 400), weight: num(s.weight, 100, 10000), tank: num(s.tank, 5, 400, 1), mpg: num(s.mpg, 1, 500, 1),
       best: { time: cleanLine(best.time, 20), label: cleanLine(best.label, 40), venue: cleanLine(best.venue, 60) } },
     mods: [], story: cleanText(c.story, 3000), gallery: [], hero: 0, videos: [], socials: [], playlist: null, instagram: instaHandle(c.instagram), clips: []
   };

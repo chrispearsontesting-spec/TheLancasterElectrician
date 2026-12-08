@@ -29,7 +29,9 @@
     {k:"torque",l:"Torque",u:"Nm",pct:function(v){return v/1000}},
     {k:"zero60",l:"0-60",u:"s",pct:function(v){return (12-v)/(12-2.5)}},
     {k:"top",l:"Top speed",u:"mph",pct:function(v){return v/220}},
-    {k:"weight",l:"Weight",u:"kg",pct:function(v){return (2500-v)/(2500-800)}}
+    {k:"weight",l:"Weight",u:"kg",pct:function(v){return (2500-v)/(2500-800)}},
+    {k:"tank",l:"Tank",u:"L",pct:function(v){return v/120}},
+    {k:"mpg",l:"Official mpg",u:"mpg",pct:function(v){return v/100}}
   ];
   function render(c){
     if(!c||typeof c!=="object") return empty("Couldn't load this showcase","Please try again in a minute.");

@@ -1,0 +1,38 @@
+/* Car profile card on the Add car / Edit car sheet (car-profile.js). Trac3 dark style, light-blue primary (var(--accent)). */
+.cp{margin:12px 0 4px;padding:14px 14px 12px;border-radius:16px;border:1px solid #23262b;
+  background:linear-gradient(180deg,rgba(var(--accent-rgb),.10),rgba(var(--accent-rgb),0) 120px),#0f1012}
+.cp[hidden]{display:none}
+.cpTop{display:flex;align-items:flex-start;gap:12px}
+.cpTitle{flex:1;min-width:0}
+.cpTitle h3{margin:0;font-size:19px;font-weight:650;letter-spacing:-.02em;color:#f2f2f2;line-height:1.2;overflow-wrap:anywhere}
+.cpTitle p{margin:3px 0 0;font-size:13px;color:#9a9ea6}
+.cpEdit{appearance:none;flex-shrink:0;min-width:64px;height:44px;margin:-4px -4px 0 0;padding:0 14px;border-radius:12px;border:1px solid rgba(var(--accent-rgb),.45);background:rgba(var(--accent-rgb),.10);color:var(--accent);font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.cpEdit[aria-expanded='true']{background:var(--accent);color:#0b0c0e}
+.cpPills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.cpPill{display:grid;grid-template-columns:auto 1fr;column-gap:8px;row-gap:1px;align-items:center;min-height:50px;padding:8px 12px;border-radius:12px;background:#17181b;border:1px solid #26292e;font-size:14px;color:#f2f2f2}
+.cpPill i{width:9px;height:9px;border-radius:50%;background:#6b6f76;grid-row:1}
+.cpPill b{font-weight:650;grid-row:1;grid-column:2}
+.cpPill small{grid-column:2;grid-row:2;font-size:12px;color:#9a9ea6}
+.cpPill.ok i{background:#34c759}.cpPill.warn i{background:#f5b638}.cpPill.bad i{background:#ff5d57}
+.cpPill.bad{border-color:rgba(255,93,87,.4)}.cpPill.warn{border-color:rgba(245,182,56,.35)}
+.cpGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:14px 0 0;border-radius:12px;overflow:hidden;background:#1c1e22;border:1px solid #1c1e22}
+.cpKv{background:#121315;padding:9px 12px;min-width:0}
+.cpKv b{display:flex;align-items:center;gap:7px;margin-top:2px;font-size:15px;font-weight:600;color:#f2f2f2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cpKv.empty b{color:#4a4d54}
+.cpL{display:block;font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:#8a8a8e}
+.cpDot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.35);flex-shrink:0}
+.cpH{margin:16px 0 8px;font-size:11px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:#cfd2d6}
+.cpStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cpStats3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
+.cpTile{padding:11px 12px 12px;border-radius:14px;background:#141518;border:1px solid #23262b;min-width:0}
+.cpV{display:block;margin-top:4px;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1.05;color:#f2f2f2;white-space:nowrap}
+.cpV small{margin-left:4px;font-size:12px;font-weight:650;letter-spacing:0;color:#8a8a8e}
+.cpStats3 .cpV{font-size:20px}
+.cpTile.empty .cpV{color:#4a4d54}
+.cpBar{display:block;height:5px;margin-top:10px;border-radius:999px;background:#25272c;overflow:hidden}
+.cpBar u{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.45),var(--accent));transition:width .5s ease}
+.cpNote{margin:12px 0 0;font-size:12px;color:#8a8a8e}
+/* Profile view: the plain boxes sit behind Edit. Everything is still in the page, so Save reads the same fields. */
+.panel.cpOn:not(.cpEditing) .cpFields,.panel.cpOn:not(.cpEditing) #gSpecs{display:none}
+.panel.cpOn #foundDetails{display:none!important}
+.panel.cpOn #plateHint{display:none}

@@ -328,6 +328,7 @@ function showFound(info){
   if(!info||!info.name){
     if(found){found.style.display="none";found.innerHTML="";}
     if(hint) hint.textContent="No details found for that plate.";
+    if(window.D3CarProfile) try{ D3CarProfile.onFound(null); }catch(e){}
     lastLooked=null;
     return;
   }
@@ -342,6 +343,7 @@ function showFound(info){
   if(found){found.innerHTML=bits.join("<br>");found.style.display="block";}
   if(hint) hint.textContent="";
   window.applyPlateFields(info,{fuel:"fFuel",mot:"fMot"});
+  if(window.D3CarProfile) try{ D3CarProfile.onFound(info); }catch(e){}
 }
 function doLookup(){
   var plate=document.getElementById("fPlate").value;
@@ -464,6 +466,7 @@ function openSheet(mode,opts){
   var hint=document.getElementById("plateHint");
   if(hint) hint.textContent="Enter the plate and press Search, or use the camera.";
   regCheck();
+  if(window.D3CarProfile) try{ D3CarProfile.onOpen(c,mode); }catch(e){}
   if((opts&&opts.focusReg)||!regKey()) setTimeout(function(){ var f=document.getElementById("fPlate"); try{ f.scrollIntoView({block:"center"}); f.focus(); }catch(e){} },80);
 }
 // The registration is required: Save stays off until 2 to 8 letters/numbers are in (private and personal plates are fine)

@@ -38,11 +38,6 @@
     el.className = "cf-status" + (kind ? " " + kind : "");
   }
 
-  function gaugeMarks() {
-    var h = "";
-    for (var i = 0; i <= 8; i++) h += "<span class='cf-tk" + (i % 4 === 0 ? " mj" : "") + "' style='bottom:calc(24px + (100% - 48px) * " + (i / 8) + ")'></span>";
-    return h;
-  }
   function gradeList() {
     var all = (window.D3Fuel && D3Fuel.TYPES) ? D3Fuel.TYPES : [
       {id:"e10",label:"Unleaded (E10)"},{id:"e5",label:"Super unleaded (E5)"},
@@ -116,8 +111,8 @@
   function brandOn() { return !!(window.D3FuelBrands && state.brands.length); }
   // "No stations with diesel within 5 miles." / "No Shell or BP stations within 5 miles."
   function noneText() {
-    if (!brandOn()) return "No stations with " + fuelLabel() + " within " + state.miles + " miles.";
-    return "No " + D3FuelBrands.label(state.brands).replace(/, ([^,]*)$/, " or $1") + " stations with " + fuelLabel() + " within " + state.miles + " miles.";
+    if (!brandOn()) return "No stations with " + fuelLabel() + " within " + (state.miles === 1 ? "1 mile." : state.miles + " miles.");
+    return "No " + D3FuelBrands.label(state.brands).replace(/, ([^,]*)$/, " or $1") + " stations with " + fuelLabel() + " within " + (state.miles === 1 ? "1 mile." : state.miles + " miles.");
   }
 
   function mapsUrl(s) {
@@ -183,6 +178,30 @@
       "#cheapFuel .cf-kicker{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a8a8e}" +
       "#cheapFuel .cf-price{margin:0;font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.1}" +
       "#cheapFuel .cf-meta{margin:8px 0 0;font-size:14px;color:#c7c7cc;line-height:1.45}" +
+      /* Distance slider 1-50 miles (replaces the 3/5/10/20 chips) */
+      "#cheapFuel .cf-rad{margin:16px 0 2px}" +
+      "#cheapFuel .cf-rad-t{margin:0 0 2px;font-size:19px;font-weight:650;letter-spacing:-.02em;color:#f2f2f2}" +
+      "#cheapFuel .cf-rad input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;padding:0;background:transparent;cursor:pointer;--p:8%}" +
+      "#cheapFuel .cf-rad input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;background:linear-gradient(90deg,var(--accent) 0 var(--p),#2a2a2e var(--p) 100%)}" +
+      "#cheapFuel .cf-rad input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--accent);border:3px solid #0b0c0e;box-shadow:0 0 0 1px var(--accent),0 2px 8px rgba(0,0,0,.5)}" +
+      "#cheapFuel .cf-rad input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:#2a2a2e}" +
+      "#cheapFuel .cf-rad input[type=range]::-moz-range-progress{height:6px;border-radius:999px;background:var(--accent)}" +
+      "#cheapFuel .cf-rad input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--accent);border:3px solid #0b0c0e;box-shadow:0 0 0 1px var(--accent)}" +
+      "#cheapFuel .cf-rad input[type=range]:focus-visible{outline:none}" +
+      "#cheapFuel .cf-rad input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 1px var(--accent),0 0 0 5px rgba(var(--accent-rgb),.35)}" +
+      "#cheapFuel .cf-rad-e{display:flex;justify-content:space-between;margin-top:-6px;font-size:12px;font-weight:600;color:#8a8a8e}" +
+      /* Best value: horizontal price bar, cheapest -> dearest, marker = best-value station */
+      "#cheapFuel .cf-pbar{position:relative;padding:34px 0 0;margin:2px 0 6px}" +
+      "#cheapFuel .cf-pbar[hidden]{display:none}" +
+      "#cheapFuel .cf-ptag{position:absolute;top:0;transform:translateX(-50%);font-size:15px;font-weight:750;color:var(--accent);white-space:nowrap}" +
+      "#cheapFuel .cf-ptrack{position:relative;height:8px;margin:0 10px;border-radius:999px;background:#2a2a2e}" +
+      "#cheapFuel .cf-pfill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:linear-gradient(90deg,rgba(var(--accent-rgb),.35),var(--accent))}" +
+      "#cheapFuel .cf-pmark{position:absolute;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:var(--accent);border:3px solid #0b0c0e;box-shadow:0 0 0 2px var(--accent)}" +
+      "#cheapFuel .cf-pends{display:flex;justify-content:space-between;margin-top:12px}" +
+      "#cheapFuel .cf-pends span{display:flex;flex-direction:column;gap:1px}" +
+      "#cheapFuel .cf-pends .r{text-align:right;align-items:flex-end}" +
+      "#cheapFuel .cf-pends small{font-size:11px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:#8a8a8e}" +
+      "#cheapFuel .cf-pends b{font-size:15px;font-weight:700;color:#f2f2f2}" +
       "#cheapFuel .cf-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}" +
       "#cheapFuel .cf-chip{appearance:none;border:1px solid #2a2a2e;background:#1c1c1e;color:#f2f2f2;border-radius:12px;padding:9px 10px;font:inherit;font-size:13px;font-weight:650;cursor:pointer;line-height:1.2}" +
       "#cheapFuel .cf-chip[aria-pressed='true']{background:rgba(var(--accent-rgb),.08);border-color:rgba(var(--accent-rgb),.45);color:var(--accent)}" +
@@ -276,11 +295,16 @@
     document.head.appendChild(css);
   }
 
+  function milesText(n) { return "Within " + n + (n === 1 ? " mile" : " miles"); }
   function setMiles(n) {
+    n = Math.max(1, Math.min(50, Math.round(Number(n) || 5)));
     state.miles = n;
-    root.querySelectorAll(".cf-chip[data-miles]").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(Number(b.getAttribute("data-miles")) === n));
-    });
+    var sl = $("cfRad");
+    if (!sl) return;
+    if (Number(sl.value) !== n) sl.value = String(n);
+    sl.style.setProperty("--p", ((n - 1) / 49 * 100) + "%");
+    sl.setAttribute("aria-valuetext", milesText(n));
+    $("cfRadT").textContent = milesText(n);
   }
 
   /* Brand filter: a small box under the radius chips. All | Shell | BP | Esso | Texaco | Jet | Supermarkets | Others, multi-select, remembered. */
@@ -508,7 +532,7 @@
       } catch (e) {}
     }
     var title = $("cfSheetTitle");
-    if (title) title.textContent = "Within " + miles + " miles";
+    if (title) title.textContent = milesText(miles);
   }
 
   function updateMapIfOpen() {
@@ -532,7 +556,7 @@
     if (!sheet || !last) return;
     sheet.hidden = false;
     sheet.dataset.ready = "0";
-    $("cfSheetTitle").textContent = "Within " + state.miles + " miles";
+    $("cfSheetTitle").textContent = "Within " + (state.miles === 1 ? "1 mile" : state.miles + " miles");
     document.documentElement.style.overflow = "hidden";
     document.body.style.overflow = "hidden";
     loadMapLibre().then(function () {
@@ -614,7 +638,7 @@
       others = stations.slice(1);
       renderResult();
       if (cheapest) {
-        say((brandOn() ? stations.length : (res.j.count || stations.length)) + (((brandOn() ? stations.length : (res.j.count || stations.length)) === 1) ? " station within " : " stations within ") + state.miles + " miles" +
+        say((brandOn() ? stations.length : (res.j.count || stations.length)) + (((brandOn() ? stations.length : (res.j.count || stations.length)) === 1) ? " station within " : " stations within ") + (state.miles === 1 ? "1 mile" : state.miles + " miles") +
           (label ? " of " + label : "") + ".");
       } else {
         say(noneText() + (brandOn() ? " Try a wider search or another brand." : " Try a wider search."));
@@ -666,65 +690,31 @@
   }
 
   // ---- Best value: is the cheaper station worth the drive? (maths in fuel-value.js) ----
-  // Gauge: E at the bottom, 1/2 in the middle, F at the top = 0..tank litres. Tank size is an optional field on the car (no plate API returns it); unknown = 50 L.
-  var litres = -1;
-  var lastTank = 0;
+  // Horizontal price bar: left end = cheapest nearby price, right end = dearest, marker = the best-value station.
+  // Litres used = the litres last chosen on the old gauge (gt.fuelLitres), else the car's tank size (unknown = 50 L).
   function carInfo() {
     var car = window.D3FuelValue ? D3FuelValue.curCar() : null;
-    return { mpg: car ? (+car.mpg || 0) : 0, tank: window.D3FuelValue ? D3FuelValue.tankSize(car) : 50, known: !!(car && D3FuelValue.tankOf(car)), asked: !!(car && car.tankAsked), has: !!car };
+    return { mpg: car ? (+car.mpg || 0) : 0, tank: window.D3FuelValue ? D3FuelValue.tankSize(car) : 50 };
   }
   function plainName(s) {
     var who = String(s.brand || "Station").trim() || "Station";
     var where = shortAddr(s);
     return where ? who + ", " + where : who;
   }
-  function setLitres(n, save) {
-    var ci = carInfo();
-    litres = D3FuelValue.clampLitres(n, ci.tank);
-    if (save) D3FuelValue.saveLitres(litres);
-    paintValue();
-  }
-  function fracFromEvent(ev) {
-    var r = $("cfGz").querySelector(".cf-gt").getBoundingClientRect();
-    var f = 1 - (ev.clientY - r.top) / Math.max(1, r.height);
-    f = Math.max(0, Math.min(1, f));
-    var ticks = [0, 0.25, 0.5, 0.75, 1];
-    for (var i = 0; i < ticks.length; i++) if (Math.abs(f - ticks[i]) < 0.025) return ticks[i];
-    return f;
-  }
-  function bindGauge() {
-    var gz = $("cfGz"), drag = false;
-    gz.addEventListener("pointerdown", function (ev) {
-      drag = true;
-      try { gz.setPointerCapture(ev.pointerId); } catch (e) {}
-      ev.preventDefault();
-      setLitres(fracFromEvent(ev) * carInfo().tank, false);
-    });
-    gz.addEventListener("pointermove", function (ev) { if (drag) setLitres(fracFromEvent(ev) * carInfo().tank, false); });
-    function end() { if (!drag) return; drag = false; D3FuelValue.saveLitres(litres); }
-    gz.addEventListener("pointerup", end);
-    gz.addEventListener("pointercancel", end);
-    gz.addEventListener("keydown", function (ev) {
-      var k = ev.key, ci = carInfo(), d = 0;
-      if (k === "ArrowUp" || k === "ArrowRight") d = 1; else if (k === "ArrowDown" || k === "ArrowLeft") d = -1;
-      else if (k === "PageUp") d = 5; else if (k === "PageDown") d = -5;
-      else if (k === "Home") { ev.preventDefault(); setLitres(0, true); return; }
-      else if (k === "End") { ev.preventDefault(); setLitres(ci.tank, true); return; }
-      if (!d) return;
-      ev.preventDefault();
-      setLitres(litres + d, true);
-    });
-    root.querySelectorAll(".cf-gl [data-frac]").forEach(function (b) {
-      b.addEventListener("click", function () { setLitres(Number(b.getAttribute("data-frac")) * carInfo().tank, true); });
-    });
-    $("cfTankSave").addEventListener("click", function () {
-      var wasFull = litres >= lastTank;
-      if (!D3FuelValue.saveTank($("cfTank").value)) { say("Tank size is 10 to 200 litres.", "bad"); return; }
-      say("");
-      litres = wasFull ? 9999 : litres;
-      setLitres(litres, true);
-    });
-    $("cfTankSkip").addEventListener("click", function () { D3FuelValue.skipTank(); paintValue(); });
+  function paintBar(r) {
+    var bar = $("cfPbar"), st = allStations().map(function (x) { return +x.price; }).filter(function (p) { return p > 0; });
+    if (!r || !st.length) { bar.hidden = true; return; }
+    bar.hidden = false;
+    var lo = Math.min.apply(null, st), hi = Math.max.apply(null, st), bp = +r.best.price;
+    var pos = hi > lo ? (bp - lo) / (hi - lo) * 100 : 0;
+    $("cfPmark").style.left = pos + "%";
+    $("cfPlo").textContent = fmtPrice(lo) + "p";
+    $("cfPhi").textContent = fmtPrice(hi) + "p";
+    var tag = $("cfPtag");
+    tag.textContent = fmtPrice(bp) + "p";
+    tag.hidden = Math.abs(bp - lo) < 0.05 || Math.abs(bp - hi) < 0.05;
+    tag.style.left = Math.max(8, Math.min(92, pos)) + "%";
+    bar.setAttribute("aria-label", "Best value " + fmtPrice(bp) + "p, nearby prices from " + fmtPrice(lo) + "p to " + fmtPrice(hi) + "p");
   }
   function paintValue() {
     var box = $("cfVal");
@@ -734,25 +724,14 @@
     box.hidden = !valueOpen;
     if (!valueOpen) return;
     var ci = carInfo();
-    if (litres < 0) litres = D3FuelValue.readLitres(ci.tank);
-    if (litres > ci.tank) litres = ci.tank;
-    lastTank = ci.tank;
-    $("cfTankQ").hidden = !(ci.has && !ci.known && !ci.asked);
-    var f = ci.tank ? litres / ci.tank : 0;
-    $("cfGf").style.height = (f * 100) + "%";
-    $("cfGk").style.bottom = (f * 100) + "%";
-    $("cfLitV").textContent = litres;
-    $("cfLitF").textContent = D3FuelValue.fracLabel(f) + (ci.known ? "" : " \u00b7 " + ci.tank + " L");
-    var gz = $("cfGz");
-    gz.setAttribute("aria-valuemax", String(ci.tank));
-    gz.setAttribute("aria-valuenow", String(litres));
-    gz.setAttribute("aria-valuetext", litres + " litres, " + D3FuelValue.fracLabel(f));
+    var litres = window.D3FuelValue ? D3FuelValue.readLitres(ci.tank) : ci.tank;
     var out = $("cfValOut");
-    var r = (cheapest && window.D3FuelValue && litres >= 1) ? D3FuelValue.best(allStations(), last, {
+    var r = (cheapest && window.D3FuelValue) ? D3FuelValue.best(allStations(), last, {
       litres: litres, mpg: ci.mpg, family: (window.D3Fuel && D3Fuel.typeOf && D3Fuel.typeOf(fuelParam()) || {}).family
     }) : null;
+    paintBar(r);
     if (!cheapest) { out.innerHTML = "<p class='cf-val-m'>Search first to compare stations.</p>"; return; }
-    if (!r) { out.innerHTML = "<p class='cf-val-m'>Slide up to fill.</p>"; return; }
+    if (!r) { out.innerHTML = ""; return; }
     var s = r.best;
     var head = r.worth
       ? "<p class='cf-val-h'>Save \u00a3" + r.net.toFixed(2) + "</p>"
@@ -814,29 +793,21 @@
       "<p class='cf-price' id='cfPrice'>—</p>" +
       "<p class='cf-meta' id='cfMeta'>Not searched yet.</p>" +
       fuelBox() +
-      "<div class='cf-chips' role='group' aria-label='Search radius'>" +
-        [3, 5, 10, 20].map(function (n) {
-          return "<button type='button' class='cf-chip' data-miles='" + n + "' aria-pressed='" + (n === state.miles) + "'>" + n + " miles</button>";
-        }).join("") +
+      "<div class='cf-rad'>" +
+        "<p class='cf-rad-t' id='cfRadT'>Within " + state.miles + (state.miles === 1 ? " mile" : " miles") + "</p>" +
+        "<input type='range' id='cfRad' min='1' max='50' step='1' value='" + state.miles + "' aria-label='Search distance in miles' aria-valuetext='Within " + state.miles + " miles'>" +
+        "<div class='cf-rad-e' aria-hidden='true'><span>1 mile</span><span>50 miles</span></div>" +
       "</div>" +
       brandBox() +
       "<a class='cf-go' id='cfGo' target='_blank' rel='noopener' aria-disabled='true'>Take me to the cheapest</a>" +
       "<button type='button' class='cf-valbtn' id='cfValBtn' aria-expanded='false' aria-controls='cfVal'>Best value</button>" +
       "<div class='cf-val' id='cfVal' hidden>" +
-        "<div class='cf-tankq' id='cfTankQ' hidden><span>Tank size (L)</span>" +
-          "<input id='cfTank' type='number' inputmode='numeric' min='10' max='200' placeholder='50' aria-label='Tank size in litres'>" +
-          "<button type='button' id='cfTankSave'>Save</button><button type='button' class='g' id='cfTankSkip'>Use 50 L</button></div>" +
-        "<div class='cf-gwrap'>" +
-          "<div class='cf-gauge'>" + gaugeMarks() +
-            "<div class='cf-gz' id='cfGz' role='slider' tabindex='0' aria-orientation='vertical' aria-label='Litres to buy' aria-valuemin='0'>" +
-              "<div class='cf-gt'><div class='cf-gf' id='cfGf'></div><div class='cf-gk' id='cfGk'><i></i><i></i><i></i></div></div>" +
-            "</div>" +
-            "<div class='cf-gl'>" + [["F",1,1],["\u00be",.75,0],["\u00bd",.5,1],["\u00bc",.25,0],["E",0,1]].map(function (m) {
-              return "<button type='button' class='" + (m[2] ? "mj" : "") + "' data-frac='" + m[1] + "' style='bottom:" + (m[1] * 100) + "%' aria-label='" + (m[0] === "E" ? "Empty" : m[0] === "F" ? "Full" : m[0]) + "'>" + m[0] + "</button>";
-            }).join("") + "</div>" +
-          "</div>" +
-          "<div class='cf-gout'><p class='cf-lit'><b id='cfLitV'>40</b> L<span id='cfLitF'>Full tank</span></p><div id='cfValOut'></div></div>" +
+        "<div class='cf-pbar' id='cfPbar' role='img' hidden>" +
+          "<div class='cf-ptag' id='cfPtag'></div>" +
+          "<div class='cf-ptrack'><div class='cf-pmark' id='cfPmark'></div></div>" +
+          "<div class='cf-pends'><span><small>Cheapest</small><b id='cfPlo'></b></span><span class='r'><small>Dearest</small><b id='cfPhi'></b></span></div>" +
         "</div>" +
+        "<div id='cfValOut'></div>" +
       "</div>" +
       "<button type='button' class='cf-mapbtn' id='cfMapBtn' disabled>View on map</button>" +
       "<div class='cf-find'><button type='button' id='cfLoc'>Use my location</button></div>" +
@@ -848,13 +819,15 @@
         "<div id='cfMap' role='application' aria-label='Map of nearby stations'></div>" +
       "</div>";
 
-    root.querySelectorAll(".cf-chip[data-miles]").forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        var n = Number(btn.getAttribute("data-miles"));
-        setMiles(n);
-        if (last) search(last.lat, last.lng, last.label);
-      });
+    // Distance slider (1-50 miles): the label follows the thumb; the search runs once the thumb is let go.
+    var rad = $("cfRad"), radT = null;
+    rad.addEventListener("input", function () { setMiles(rad.value); });
+    rad.addEventListener("change", function () {
+      setMiles(rad.value);
+      clearTimeout(radT);
+      radT = setTimeout(function () { if (last) search(last.lat, last.lng, last.label); }, 120);
     });
+    setMiles(state.miles);
     root.querySelectorAll("[data-brand]").forEach(function (b) {
       b.addEventListener("click", function () { pickBrand(b.getAttribute("data-brand")); });
     });
@@ -866,7 +839,6 @@
     $("cfGo").addEventListener("click", takeMe);
     $("cfMapBtn").addEventListener("click", viewMap);
     $("cfValBtn").addEventListener("click", toggleValue);
-    bindGauge();
     $("cfSheetClose").addEventListener("click", closeSheet);
     document.addEventListener("keydown", onKey);
     $("cfLoc").addEventListener("click", function () {

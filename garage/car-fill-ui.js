@@ -110,6 +110,7 @@
     if (needEngine) t += " Pick your engine below for the rest.";
     else { if (r.blank.length) t += " Blank: " + r.blank.join(", ") + "."; t += " Check and edit."; }
     msg(t);
+    if (window.D3CarProfile) D3CarProfile.refresh();
     if (picked) { var pk = $("specPick"); if (pk) { pk.hidden = true; pk.innerHTML = ""; } }
   }
   function run() {

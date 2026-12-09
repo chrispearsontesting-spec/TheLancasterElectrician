@@ -1,17 +1,18 @@
 /* Trac3 number plate: the style (gt.plateStyle), the header plate, and "Place on photo" per car (gt.platePlace).
-   gt.plateStyle  "glass" (default, key removed) | carbon | four | gel | classic | neon | brushed
+   gt.plateStyle  "rear" (default, key removed) | "front" | "classic". Older saved values (glass, four, gel, brushed, carbon, neon) map to the
+                  nearest of these three (see plate-pref.js), the key itself is unchanged.
    gt.platePlace  { <car id>: {x,y,s,r,tx,ty,iw,ih} }  x,y = centre as a fraction of the car photo; s = plate font-size as a fraction
                   of the photo width (so size follows the photo on any screen); r = turn in degrees; tx/ty = tilt up/down and left/right.
    A car with a placement shows its plate on the photo and none in the header. Reset removes the placement. */
 (function(){
   "use strict";
   var SKEY="gt.plateStyle", PKEY="gt.platePlace";
-  var STYLES=[["glass","Glass"],["carbon","Carbon"],["four","4D raised"],["gel","Gel dome"],["classic","Classic"],["neon","Neon"],["brushed","Brushed"]];
+  var STYLES=[["rear","UK rear"],["front","UK front"],["classic","Classic"]];
+  var OLD={rear:"rear",front:"front",classic:"classic",glass:"rear",four:"rear",gel:"front",brushed:"front",carbon:"classic",neon:"classic"};
   var OBJ_Y=.74; // the home photo is shown with object-position 50% 74%
   function ls(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
   function lsSet(k,v){ try{ if(v==null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} }
-  function style(){ var v=ls(SKEY); for(var i=0;i<STYLES.length;i++) if(STYLES[i][0]===v) return v; return "glass"; }
-  function nameOf(k){ for(var i=0;i<STYLES.length;i++) if(STYLES[i][0]===k) return STYLES[i][1]; return "Glass"; }
+  function style(){ if(window.T3PlateStyle) return T3PlateStyle.get(); var v=ls(SKEY); return Object.prototype.hasOwnProperty.call(OLD,v)?OLD[v]:"rear"; }
   function num(v,lo,hi,d){ v=+v; if(!isFinite(v)) return d; return Math.max(lo,Math.min(hi,v)); }
   function clean(p){ if(!p||typeof p!=="object") return null;
     var r=num(p.r,-1e4,1e4,0); r=((r+180)%360+360)%360-180;
@@ -22,7 +23,7 @@
   function setPlace(c,p){ var k=key(c); if(!k) return; var o=all(); if(p) o[k]=clean(p); else delete o[k];
     lsSet(PKEY,Object.keys(o).length?JSON.stringify(o):null); }
   function text(c){ var p=String(c&&c.plate||"").toUpperCase().replace(/[^A-Z0-9]/g,""); if(!p) return ""; return p.length>=7?p.slice(0,4)+" "+p.slice(4):p; }
-  function markup(t,cls,st){ return "<div class='t3-plate t3-plate--"+style()+" "+cls+"' data-ps='1'"+(st?" style='"+st+"'":"")+" aria-label='Number plate "+t+"'><span class='t3-plate__band'><i>UK</i></span><span class='t3-plate__reg'>"+t+"</span></div>"; }
+  function markup(t,cls,st){ return "<div class='t3-plate t3-plate--"+style()+" "+cls+"' data-ps='1'"+(st?" style='"+st+"'":"")+" aria-label='Number plate "+t+"'><span class='t3-plate__reg'>"+t+"</span></div>"; }
   function hfs(t){ var n=t.replace(/ /g,"").length; return n>7?"font-size:"+Math.max(16,Math.round(26*7.5/n*10)/10)+"px":""; }
 
   // photo geometry: the hero shows the photo as object-fit:cover; the editor shows it whole (contain)
@@ -55,7 +56,7 @@
   window.addEventListener("orientationchange",function(){ setTimeout(relayout,250); });
   if(document.fonts&&document.fonts.ready) document.fonts.ready.then(relayout).catch(function(){});
 
-  function restyle(){ var st=style(); [].forEach.call(document.querySelectorAll(".t3-plate[data-ps]"),function(el){ el.className=el.className.replace(/t3-plate--\w+/,"t3-plate--"+st); }); }
+  function restyle(){ if(window.T3PlateStyle) T3PlateStyle.apply(); var st=style(); [].forEach.call(document.querySelectorAll(".t3-plate[data-ps]"),function(el){ el.className=el.className.replace(/t3-plate--\w+/,"t3-plate--"+st); }); }
   function repaint(){ if(typeof window.paint==="function") window.paint(); }
 
   // The photo positioner (photo-pos.js) shows the header plate where it will sit
@@ -70,17 +71,14 @@
   var host=null;
   function sample(){ var c=curCar(); return text(c)||"AB12 CDE"; }
   function mount(el){ host=el; refresh(); el.addEventListener("click",function(e){
-      var b=e.target.closest("[data-ps-style]"); if(b){ lsSet(SKEY,b.getAttribute("data-ps-style")==="glass"?null:b.getAttribute("data-ps-style")); restyle(); refresh(); return; }
+      var b=e.target.closest("[data-ps-style]"); if(b){ lsSet(SKEY,b.getAttribute("data-ps-style")==="rear"?null:b.getAttribute("data-ps-style")); restyle(); refresh(); return; }
       if(e.target.closest("#psPlace")){ var s=document.getElementById("settings"); if(s) s.classList.remove("on"); openEditor(); return; }
       if(e.target.closest("#psReset")){ var c=curCar(); if(c){ setPlace(c,null); repaint(); refresh(); } } }); }
-  function inner(t,k){ return "<div class='t3-plate t3-plate--"+k+"'><span class='t3-plate__band'><i>UK</i></span><span class='t3-plate__reg'>"+t+"</span></div>"; }
+  function inner(t,k){ return "<div class='t3-plate t3-plate--"+k+"'><span class='t3-plate__reg'>"+t+"</span></div>"; }
   function refresh(){
     if(!host) return;
     var c=curCar(), cur=style(), t=sample(), placed=!!getPlace(c), can=!!(c&&c.photo&&text(c));
-    var bg=c&&c.photo?" style=\"background-image:url('"+String(c.photo).replace(/'/g,"%27")+"')\"":"";
-    host.innerHTML="<div class='apHead'><span class='apLab' id='psLab'>Plate style</span><span class='apName'>"+nameOf(cur)+"</span></div>"+
-      "<div class='psPrev'"+bg+">"+inner(t,cur)+"</div>"+
-      "<div class='psGrid' role='radiogroup' aria-labelledby='psLab'>"+STYLES.map(function(s){ return "<button type='button' role='radio' class='psSw' data-ps-style='"+s[0]+"' aria-checked='"+(s[0]===cur)+"'>"+inner(t,s[0])+"<span>"+s[1]+"</span></button>"; }).join("")+"</div>"+
+    host.innerHTML="<div class='psGrid' role='radiogroup' aria-label='Plate style'>"+STYLES.map(function(s){ return "<button type='button' role='radio' class='psSw' data-ps-style='"+s[0]+"' aria-checked='"+(s[0]===cur)+"'>"+inner(t,s[0])+"<span class='psLab'>"+s[1]+"</span></button>"; }).join("")+"</div>"+
       "<div class='psAct'><button type='button' class='psBtn' id='psPlace'"+(can?"":" disabled")+">"+(placed?"Edit on photo":"Place on photo")+"</button>"+(placed?"<button type='button' class='psBtn ghost' id='psReset'>Back to header</button>":"")+"</div>"+
       (can?"":"<p class='psNote'>"+(c&&text(c)?"Add a car photo first.":"Add the registration first.")+"</p>");
   }

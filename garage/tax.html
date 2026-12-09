@@ -46,10 +46,13 @@ h1{font-size:22px;margin:8px 0}
 #tax .link{background:none;color:var(--accent);text-decoration:underline;padding:6px;font-weight:600}
 #gov{display:block;color:var(--accent);font-weight:600;margin:12px 0}
 </style>
+<link rel="stylesheet" href="./plates.css?v=2"/>
+<style>html .plate{font-size:44px;margin:16px auto;display:flex;width:fit-content}</style>
+<script src="./plate-pref.js?v=1"></script>
 </head>
 <body>
 <h1>Tax &amp; MOT</h1>
-<div class="plate" id="plate">—</div>
+<div class="plate" id="plate"><span class="reg" id="plateTxt">—</span></div>
 <div class="box wait" id="tax"><b>Checking…</b></div>
 <div class="box wait" id="mot"><b>Checking…</b></div>
 <p class="note" id="note"></p>
@@ -60,7 +63,7 @@ h1{font-size:22px;margin:8px 0}
 function unk(el,what){ el.className="box unk"; el.innerHTML="<b>Couldn't check "+what+"</b><small>Try again later, or use the GOV.UK link below.</small>"; }
 function esc(x){ return String(x).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]}); }
 var plate=(new URLSearchParams(location.search).get("plate")||"").toUpperCase().replace(/[^A-Z0-9]/g,"");
-document.getElementById("plate").textContent=plate||"—";
+document.getElementById("plateTxt").textContent=plate||"—";
 var proxy=(window.MOT_PROXY||"").replace(/\/$/,"");
 function j(u){ return fetch(u).then(function(r){ if(!r.ok) throw 0; return r.json(); }).catch(function(){ return {}; }); }
 var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];

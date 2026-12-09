@@ -98,6 +98,7 @@
     '<div class="vsw" id="vsw" role="tablist" aria-label="Showcase view"><button type="button" role="tab" id="vMine">My car</button><button type="button" role="tab" id="vShow">Show view<span class="pb">Public</span></button></div>'+
     '<div class="privBan" id="privBan">'+(window.dipstickIconHtml?dipstickIconHtml("lock","ico"):"")+'<span>Private — only you see this on your phone.</span></div>'+
     '<div class="pubBan vhide" id="pubBan">👁 <span id="pubBanTxt">What people see if they scan your sticker in Show mode, or open your link.</span></div>'+
+    '<div id="mineTop"></div>'+
     '<div class="gal"><div class="tabs" role="tablist"><button type="button" id="gPh" class="on">Photos<span class="n" id="nPh"></span></button><button type="button" id="gVi">Videos<span class="n" id="nVi"></span></button></div>'+
     '<div class="gframe l" id="gframe"><div class="stageWrap" id="stageWrap"><div class="stage" id="stage" aria-live="polite"></div><img class="gBrand hide" src="./trac3-wordmark.svg" alt="Trac3" id="gBrand"/><div class="gPlate hide" id="gPlate" aria-hidden="true"><span class="uk">UK</span><span class="reg" id="gPlateReg"></span></div></div><div class="gmeta"><b id="gCap"></b><span id="gPos"></span></div><div class="gctl" id="gCtl"></div><div class="gsay" id="gSay" aria-live="polite"></div><div class="strip" id="strip"></div></div></div>'+
     '<div id="mineBox"></div><div id="showBox" class="vhide"></div>';
@@ -215,18 +216,38 @@
     var trips=rd("gt.driveLog",[]).filter(function(t){ return t&&owns(t.plate); }), tripCost=trips.reduce(function(s,t){return s+(+t.cost||0)},0), tripMiles=trips.reduce(function(s,t){return s+(+t.miles||0)},0);
     var mot=due(car.mot), tax=due(car.tax), M=MEDIA.mine;
     function tc(x){ x=String(x||""); return /^[A-Z0-9 \-]+$/.test(x)&&x.length>3?x.toLowerCase().replace(/\b[a-z]/g,function(m){return m.toUpperCase()}):x; }
-    var title=[b.year,tc(b.make),b.model].filter(Boolean).join(" ");
-    var chips=[car.plate&&String(car.plate).toUpperCase(),b.variant,b.colour||car.colour,car.engine,car.fuel,car.miles&&(Number(car.miles).toLocaleString("en-GB")+" miles a year")].filter(Boolean);
     function tile(k,v,s,cls,href,w){ return '<'+(href?'a href="'+href+'"':'div')+' class="tile'+(w?" w":"")+'"><div class="k">'+k+'</div><div class="v'+(cls?" "+cls:"")+'">'+v+'</div>'+(s?'<div class="s">'+s+'</div>':'')+'</'+(href?'a':'div')+'>'; }
+    function fuelWord(f){ f=String(f||"").toLowerCase(); if(/diesel/.test(f)) return "Diesel"; if(/electric|bev/.test(f)) return "Electric"; if(/hybrid|phev/.test(f)) return "Hybrid"; if(/petrol|gasoline/.test(f)) return "Petrol"; return f?f.charAt(0).toUpperCase()+f.slice(1):""; }
+    var COL={BLACK:"#16171a",WHITE:"#f1f1f1",SILVER:"#c4c7cc",GREY:"#7d8187",GRAY:"#7d8187",BLUE:"#2f6fd6",RED:"#d33a3a",GREEN:"#2f9b58",YELLOW:"#f0d23c",ORANGE:"#f08a2c",BROWN:"#7a5230",BEIGE:"#d8c7a3",PURPLE:"#7b4bc0",PINK:"#ea7aa8",GOLD:"#c9a227",BRONZE:"#a8703a",TURQUOISE:"#2cc0c0",MAROON:"#7b1f2b",CREAM:"#efe4c8"};
+    var ST=d.stats||{}, F=window.D3ShowSpecs;
+    function fig(k,carKey){ var v=ST[k]; if((v==null||v==="")&&F){ var f=(F.FIGS||[]).filter(function(x){return x.k===k})[0]; if(f&&car[f.car]!=null&&car[f.car]!=="") v=F.toShow(f,car[f.car]); } var n=parseFloat(String(v==null?"":v).replace(/,/g,"")); return n>0?n:0; }
+    var title=tc(String(d.title||"")) || U.niceName(car) || [tc(b.make),b.model].filter(Boolean).join(" ") || "Your car";
+    var make=tc(b.make||car.make||""), model=b.model||car.model||"", yr=b.year||car.year||"", colour=tc(b.colour||car.colour||""), cc=parseFloat(car.engine)||0, fuel=fuelWord(car.fuel);
+    var lit=cc>=100?(Math.round(cc/100)/10).toFixed(1)+"L":"";
+    var sub=[yr,colour,[lit,fuel].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
+    function fmtD(dt){ var t=new Date(dt+"T12:00:00"); return isNaN(t)?"":t.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}); }
+    function pill(kind,ok,bad,dt,href){
+      var dd=dt?due(dt):null, tone=!dd?"dim":dd.days<0?"bad":dd.days<=30?"warn":"ok", main=!dd?kind:dd.days<0?kind+" expired":(kind==="Tax"?"Taxed":"MOT valid"), subT=!dd?"not set":dd.days<0?fmtD(dt):"until "+fmtD(dt);
+      return '<a class="cpPill '+tone+'" href="'+href+'"><i aria-hidden="true"></i><b>'+esc(main)+'</b><small>'+esc(subT)+'</small></a>'; }
+    function kv(l,v,extra){ return '<div class="cpKv'+(v?"":" empty")+'"><span class="cpL">'+l+'</span><b>'+(v?(extra||"")+esc(v):"—")+'</b></div>'; }
+    function sc(v,lo,hi){ return Math.max(0,Math.min(1,(v-lo)/(hi-lo))); }
+    function tl(l,v,u,bar){ var has=v>0, shown=has?(v>=100||v%1===0?String(Math.round(v*10)/10).replace(/\.0$/,""):v.toFixed(1)):"—";
+      if(has&&v>=1000) shown=Math.round(v).toLocaleString("en-GB");
+      return '<div class="cpTile'+(has?"":" empty")+'"><span class="cpL">'+l+'</span><b class="cpV">'+shown+(has&&u?'<small>'+u+'</small>':'')+'</b>'+(bar==null?"":'<i class="cpBar" aria-hidden="true"><u style="width:'+Math.round((has?bar:0)*100)+'%"></u></i>')+'</div>'; }
+    var bhp=fig("bhp"), tq=fig("torque"), z=fig("zero60"), top=fig("top"), kg=fig("weight"), tk=fig("tank"), mp=fig("mpg"), any=!!(bhp||tq||z||top||kg||tk||mp);
+    var dot=colour?'<i class="cpDot" style="background:'+(COL[String(b.colour||car.colour||"").toUpperCase()]||"#555")+'"></i>':"";
+    $("mineTop").innerHTML='<section class="cp" aria-label="Car profile"><div class="cpTop"><div class="cpTitle"><h3>'+esc(title)+'</h3>'+(sub?'<p>'+esc(sub)+'</p>':'')+'</div></div>'+
+      '<div class="cpPills">'+pill("Tax",0,0,car.tax,"tax.html?plate="+encodeURIComponent(PL))+pill("MOT",0,0,car.mot,"mot.html")+'</div>'+
+      '<div class="cpGrid">'+kv("Make",make)+kv("Model",model)+kv("Colour",colour,dot)+kv("Year",String(yr||""))+kv("Fuel",fuel)+kv("Engine",cc?Math.round(cc).toLocaleString("en-GB")+" cc":"")+(car.co2?kv("CO₂",car.co2+" g/km"):"")+'</div>'+
+      '<h4 class="cpH">Performance</h4><div class="cpStats">'+tl("Power",bhp,"bhp",sc(bhp,40,450))+tl("Torque",tq,"Nm",sc(tq,70,700))+tl("0–60 mph",z,"s",z?1-sc(z,3.5,14):0)+tl("Top speed",top,"mph",sc(top,80,190))+'</div>'+
+      '<div class="cpStats cpStats3">'+tl("Weight",kg,"kg")+tl("Tank",tk,"L")+tl("MPG",mp,"")+'</div>'+
+      '<p class="cpNote">'+(any?"Figures come from your car and Show view.":"Open Show view to add your figures.")+'</p></section>';
     $("mineBox").innerHTML='<div class="tiles">'+
-      tile(esc(U.niceName(car)),esc(title||"Your car"),'<div class="spec">'+chips.map(function(c){return "<span>"+esc(c)+"</span>"}).join("")+'</div>',"","",1)+
       tile("Money spent",gbp(work+tripCost),"Work receipts "+gbp(work)+" · Journeys "+gbp(tripCost),"","calendar.html",1)+
       tile("Work done",String(workCount),diy.length+" logged by you · "+jobs.length+" from your mechanic","","calendar.html")+
       tile("Journeys",String(trips.length),tripMiles?tripMiles.toFixed(0)+" miles recorded":"None recorded yet","","drive.html")+
       tile("Photos",String(M.photo.length),"Across showcase, work and uploads")+
       tile("Videos",String(M.video.length),"Clips, runs and links")+
-      tile("MOT",mot?mot.txt:"Not set",mot?mot.sub:"Add it on the home screen",mot?mot.cls:"","mot.html")+
-      tile("Tax",tax?tax.txt:"Not set",tax?tax.sub:"Add it on the home screen",tax?tax.cls:"","tax.html?plate="+encodeURIComponent(PL))+
       '</div><button class="btn wide" type="button" id="toShowView">See my public Show view</button>';
     $("toShowView").onclick=function(){ setView("show"); window.scrollTo({top:0,behavior:"smooth"}); };
   }
@@ -254,7 +275,7 @@
     var sh=v==="show"; $("vsw").classList.toggle("show",sh); $("vMine").classList.toggle("on",!sh); $("vShow").classList.toggle("on",sh);
     $("vMine").setAttribute("aria-selected",!sh); $("vShow").setAttribute("aria-selected",sh);
     $("privBan").classList.toggle("vhide",sh); $("pubBan").classList.toggle("vhide",!sh);
-    $("mineBox").classList.toggle("vhide",sh); $("showBox").classList.toggle("vhide",!sh); $("editWrap").classList.toggle("vhide",!sh);
+    $("mineBox").classList.toggle("vhide",sh); $("mineTop").classList.toggle("vhide",sh); $("showBox").classList.toggle("vhide",!sh); $("editWrap").classList.toggle("vhide",!sh);
     h1.textContent=sh?"Show view":"My car"; lead.textContent=sh?"Your public show card — only what you share. Money, receipts and journeys stay off it.":"A private summary of "+U.niceName(car)+". Tick a photo or video to share it in Show view.";
     if(sh) paintShow(); else paintMine();
     paintGallery();

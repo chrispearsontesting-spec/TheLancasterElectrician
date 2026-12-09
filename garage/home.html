@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <script src="./accent.js?v=3"></script>
+<script src="./plate-pref.js?v=1"></script>
 <script>try{var _l=localStorage.getItem("gt.logoPos");document.documentElement.setAttribute("data-logo",_l==="centre"||_l==="right"?_l:"left")}catch(e){}</script>
 <script src="./app-lock.js?v=6"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
@@ -29,7 +30,7 @@
 <link rel="icon" href="./icon.svg?v=7" type="image/svg+xml"/>
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=7"/>
 <script src="./sw-reg.js?v=1" defer></script>
-<link rel="stylesheet" href="./plates.css?v=1"/>
+<link rel="stylesheet" href="./plates.css?v=2"/>
 <link rel="stylesheet" href="./car-profile.css?v=2"/>
 <style>
 *{box-sizing:border-box}
@@ -107,16 +108,17 @@ label{display:block;color:#8b8b8b;font-size:12px;margin:8px 0 4px}
 input,select{width:100%;background:#161618;border:1px solid #2a2a2e;color:#f2f2f2;border-radius:12px;padding:10px;font-size:16px}
 .plateEntry{display:flex;align-items:stretch;gap:8px;margin:8px 0 12px;width:100%}
 .plateEntry .plateField{display:flex;align-items:stretch;flex:1;min-width:0;height:48px}
-.plateEntry .ukPlate{display:flex;align-items:stretch;border:2px solid #222;border-radius:8px;overflow:hidden;background:#f4d000;flex:1;height:48px;min-width:0;box-shadow:0 1px 4px rgba(0,0,0,.3)}
-.plateEntry .plateField .ukPlate{border-radius:8px 0 0 8px;border-right:0;box-shadow:none}
-.plateEntry .ukStrip{background:#003399;color:#fc0;width:38px;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:900;letter-spacing:0.5px;flex-shrink:0}
-.plateEntry .ukPlate input{flex:1;min-width:0;border:0 !important;background:transparent !important;color:#111 !important;font-family:Arial,Helvetica,sans-serif !important;font-weight:900 !important;font-size:18px !important;letter-spacing:0.1em !important;text-transform:uppercase;padding:0 8px !important;text-align:center;outline:none;width:auto !important;border-radius:0 !important;height:100% !important}
-.plateEntry .ukPlate input::placeholder{color:#666 !important;letter-spacing:0.08em;font-weight:700;opacity:0.7}
+.plateEntry .ukPlate{display:flex;align-items:stretch;position:relative;border-radius:6px;overflow:hidden;background-color:var(--pl-bg);flex:1;height:48px;min-width:0;box-shadow:0 0 0 1px rgba(0,0,0,.45);font-size:48px}
+.plateEntry .plateField .ukPlate{border-radius:6px 0 0 6px;box-shadow:none}
+.plateEntry .ukPlate::before{content:"";position:absolute;inset:0;background:var(--pl-tex);opacity:var(--pl-texo);pointer-events:none}
+.plateEntry .ukPlate::after{content:"";position:absolute;inset:2px;border:1px solid var(--pl-edge);border-radius:3px;pointer-events:none;opacity:.9}
+.plateEntry .ukPlate input{position:relative;z-index:1;flex:1;min-width:0;border:0 !important;background:transparent !important;color:var(--pl-fg) !important;caret-color:var(--pl-fg);font-family:var(--pl-font) !important;font-weight:700 !important;font-size:42px !important;line-height:1 !important;letter-spacing:0.099em !important;text-transform:uppercase;padding:0 8px !important;text-align:center;outline:none;width:auto !important;border-radius:0 !important;height:100% !important;min-height:0 !important}
+.plateEntry .ukPlate input::placeholder{color:var(--pl-fg) !important;letter-spacing:0.099em;font-weight:700;opacity:0.28}
 .plateEntry .searchBtn{height:48px;width:48px;min-width:48px;margin:0;padding:0;border-radius:0 8px 8px 0;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#2a2d33;border:2px solid #222;border-left:1px solid #1c1d20;color:var(--accent);cursor:pointer;box-shadow:none}
 .plateEntry .searchBtn .ico,.plateEntry .camBtn .ico{width:22px;height:22px;color:var(--accent)}
 .plateEntry .camBtn{height:48px;width:48px;min-width:48px;margin:0;padding:0;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:#1c1c1e;border:1px solid #2a2a2e;color:var(--accent);cursor:pointer}
-.plateEntry .searchBtn:focus-visible,.plateEntry .camBtn:focus-visible,.plateEntry .ukPlate input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-@media (max-width:380px){.plateEntry .ukPlate input{font-size:16px !important;letter-spacing:0.08em !important;padding:0 6px !important}}
+.plateEntry .searchBtn:focus-visible,.plateEntry .camBtn:focus-visible,.plateEntry .ukPlate input:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
+@media (max-width:380px){.plateEntry .ukPlate input{font-size:34px !important;padding:0 6px !important}}
 .specBtn{appearance:none;width:100%;height:44px;margin:6px 0 2px;border:1px solid var(--accent);border-radius:12px;background:rgba(var(--accent-rgb),.12);color:var(--accent);font:inherit;font-weight:650;font-size:15px}
 .specBtn:disabled{opacity:.6}
 .specPick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.specPick[hidden]{display:none}.specPick .fHint{flex:1 0 100%;margin:0}
@@ -339,25 +341,22 @@ html[data-logo="left"] .hero .hplate,html:not([data-logo]) .hero .hplate{right:c
 html[data-logo="right"] .hero .hplate{left:calc(16px + env(safe-area-inset-left,0px))}
 html[data-logo="centre"] .hero .hplate{left:50%;transform:translateX(-50%);top:calc(var(--nh) + 10px)}
 html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regchip{display:none !important}
-.hero .hplate.t3-plate--glass{background:rgba(11,12,14,.6)}
 .hero .pplate{transform-origin:50% 50%}
-/* on the photo the plate covers the real one, so Glass and Neon are close to solid there */
-.hero .pplate.t3-plate--glass,#plcPlate.t3-plate--glass{background:rgba(11,12,14,.9)}
-.hero .pplate.t3-plate--neon,#plcPlate.t3-plate--neon{background:rgba(7,9,12,.92)}
 /* Cog: bottom right, opposite the fuel icon (back in the top corner while there are no cars) */
 .heroWrap #gear{position:absolute;z-index:3;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(var(--bh) + 10px);width:40px;height:40px;border-radius:50%;background:rgba(11,12,14,.45);border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:var(--accent);display:flex;align-items:center;justify-content:center;padding:0}
 .heroWrap #gear .ico,.heroWrap #gear svg{width:22px;height:22px;color:var(--accent)}
 .fuelFab{left:calc(14px + env(safe-area-inset-left,0px)) !important}
-.psSet{margin:16px 2px 8px}
-.psPrev{height:70px;border-radius:16px;margin-top:8px;background:#17181a center 40%/cover;border:1px solid #2a2a2e;display:grid;place-items:center;position:relative;overflow:hidden}
-.psPrev::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(0,0,0,.3),transparent)}
-.psPrev .t3-plate{position:relative;font-size:36px}
-.psGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
-.psSw{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;height:70px;border-radius:14px;background:#17181a;border:1px solid #2a2a2e;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.psSw .t3-plate{font-size:24px;pointer-events:none}
-.psSw span{font-size:11px;color:#9aa3ad;font-weight:600;white-space:nowrap}
+.npGroup{margin:16px 0 4px;padding:12px 12px 14px;border-radius:16px;background:#0f1012;border:1px solid #23262b}
+.npGroup h3{margin:0 2px 8px;font-size:16px;font-weight:650;color:#f2f2f2}
+.npGroup .fxRow{margin:0 0 10px}
+.npGroup .fxSeg button{min-height:36px;padding:8px 16px}
+.psSet{margin:0}
+.psGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:2px}
+.psSw{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;height:80px;min-width:0;border-radius:14px;background:#17181a;border:1px solid #2a2a2e;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.psSw .t3-plate{font-size:20px;pointer-events:none}
+.psSw .psLab{font-size:11.5px;color:#9aa3ad;font-weight:600;white-space:nowrap}
 .psSw[aria-checked="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset;background:rgba(var(--accent-rgb),.08)}
-.psSw[aria-checked="true"] span{color:var(--accent)}
+.psSw[aria-checked="true"] .psLab{color:var(--accent)}
 .psSw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .psAct{display:flex;gap:8px;margin-top:10px}
 .psBtn{flex:1;min-height:44px;border-radius:999px;border:1px solid rgba(var(--accent-rgb),.5);background:rgba(var(--accent-rgb),.14);color:var(--accent);font:600 14px/1 inherit;font-family:inherit;cursor:pointer}
@@ -440,7 +439,7 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 <div class="topRow"><button type="button" id="gear" aria-label="Settings" title="Settings" data-ico="settings"></button></div>
 <section id="emptyCar"><h2>Add your car</h2><p>Enter your plate. Trac3 fills in the details, MOT and tax dates.</p>
 <form id="emptyForm" action="#">
-<div class="plateEntry"><div class="ukPlate"><span class="ukStrip">UK</span><input id="emptyPlate" type="text" inputmode="text" enterkeyhint="search" placeholder="AB12 CDE" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Number plate"/></div></div>
+<div class="plateEntry"><div class="ukPlate"><input id="emptyPlate" type="text" inputmode="text" enterkeyhint="search" placeholder="AB12 CDE" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Number plate"/></div></div>
 <label class="locOpt" for="locAsk"><input type="checkbox" id="locAsk" checked/><span class="bx" aria-hidden="true"></span><span class="li" data-g="loc" aria-hidden="true"></span><span><b>Location</b><small>For nearby fuel and recording journeys. Stays on your phone.</small></span></label>
 <button class="btn wide" type="submit" id="emptyGo" data-ico="search">Add car</button>
 </form>
@@ -483,11 +482,12 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 <a class="btn wide" href="reminders.html?v=16" data-ico="cal">Reminders</a>
 <a class="btn wide" href="privacy.html" data-ico="doc">Privacy</a>
 <div class="fxRow"><span class="fxLab" id="fxLab">Car swipe effect</span><div class="fxSeg" id="fxSeg" role="radiogroup" aria-labelledby="fxLab"><button type="button" role="radio" data-fx="slide" aria-checked="true">Slide</button><button type="button" role="radio" data-fx="turn" aria-checked="false">Page turn</button></div></div>
-<div class="fxRow stack"><span class="fxLab" id="hpLab">Show number plate on home</span><div class="fxSeg" id="hpSeg" role="radiogroup" aria-labelledby="hpLab"><button type="button" role="radio" data-hp="on" aria-checked="false">On</button><button type="button" role="radio" data-hp="off" aria-checked="true">Off</button></div></div>
 <div class="fxRow stack"><span class="fxLab" id="lpLab">Logo position</span><div class="fxSeg" id="lpSeg" role="radiogroup" aria-labelledby="lpLab"><button type="button" role="radio" data-lp="left" aria-checked="true">Left</button><button type="button" role="radio" data-lp="centre" aria-checked="false">Centre</button><button type="button" role="radio" data-lp="right" aria-checked="false">Right</button></div></div>
 <div class="fxRow stack"><span class="fxLab" id="lkLab">Lock</span><div class="fxSeg" id="lkSeg" role="radiogroup" aria-labelledby="lkLab"><button type="button" role="radio" data-lk="wallet" aria-checked="true">Wallet only</button><button type="button" role="radio" data-lk="app" aria-checked="false">Whole app</button></div></div>
 <p class="left" id="lkHint" style="margin:0 2px 8px">When a PIN is set, only Wallet asks for it. Choose Whole app to lock Trac3 whenever you open it.</p>
-<div class="psSet" id="psSet"></div>
+<section class="npGroup" aria-labelledby="npH"><h3 id="npH">Number plate</h3>
+<div class="fxRow"><span class="fxLab" id="hpLab">Show on home</span><div class="fxSeg" id="hpSeg" role="radiogroup" aria-labelledby="hpLab"><button type="button" role="radio" data-hp="on" aria-checked="false">On</button><button type="button" role="radio" data-hp="off" aria-checked="true">Off</button></div></div>
+<div class="psSet" id="psSet"></div></section>
 <div class="accSet" id="accSet"></div>
 <button class="btn" type="button" id="setClose">Back</button>
 </div></div>
@@ -500,7 +500,6 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <form id="plateForm" class="plateEntry" action="#">
 <div class="plateField">
 <div class="ukPlate">
-<span class="ukStrip">UK</span>
 <input id="fPlate" required aria-required="true" type="text" inputmode="text" enterkeyhint="search" placeholder="AB12 CDE" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Number plate"/>
 </div>
 <button class="searchBtn" type="submit" id="btnLookup" aria-label="Search for car" title="Search" data-ico="search"></button>
@@ -620,7 +619,7 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./home-tabs.js?v=6"></script>
 <script src="./home-swipe.js?v=1"></script>
 <script src="./accent-picker.js?v=2"></script>
-<script src="./plate-style.js?v=1"></script>
+<script src="./plate-style.js?v=2"></script>
 <script src="./home-prefs.js?v=4"></script>
 <script src="./reminders-web.js?v=2"></script>
 <script>

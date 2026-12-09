@@ -136,8 +136,14 @@ function remindHash(){
   setTimeout(function(){remindGo(L.type,ci>=0?ci:null)},300);
 }
 window.addEventListener("hashchange",remindHash);
+document.addEventListener("d3openedit",function(e){
+  openSheet("edit");
+  var id=e&&e.detail&&e.detail.focus;
+  if(id) setTimeout(function(){ var el=document.getElementById(id); if(el){ try{ el.scrollIntoView({block:"center"}); el.focus(); }catch(x){} } },200);
+});
 function btns(list){
   return "<div class='acts'>"+list.map(function(b){
+    if(b.vedOpen) return "<button class='btn' type='button' data-iconed='1' data-ved-open='1'>"+b.lab+"</button>";
     if(b.taxRenew) return "<button class='btn' type='button' data-iconed='1' data-tax-renew='1'>"+b.lab+"</button>";
     if(b.job) return "<button class='btn' type='button' data-iconed='1' data-job='"+b.job+"'>"+b.lab+"</button>";
     if(b.copyPlate) return "<a class='btn' href='"+b.href+"' data-iconed='1' data-copy-plate='"+(b.href||"")+"' target='_blank' rel='noopener'>"+b.lab+"</a>";
@@ -151,17 +157,6 @@ function mark(iso){
   if(d<0) return "<span class='mark bad'>"+IC("close")+"</span>";
   if(d<=31) return "<span class='mark soon'>"+IC("excl")+"</span>";
   return "<span class='mark ok'>"+IC("done")+"</span>";
-}
-/* Yearly road tax cost for the Tax row (ved.js, GOV.UK rates). "about" when the date or CO2 is a guess. */
-function taxCost(c){
-  try{
-    if(!window.vedAnnual||!window.D3Watch) return "";
-    var v=vedAnnual(D3Watch.info(c));
-    if(v&&v.ok&&v.amount>0) return (v.exact?"":"about ")+"£"+v.amount+" a year";
-    if(v&&v.ok&&v.free) return "free to tax";
-    if(v&&!v.ok&&/CO/.test(v.label||"")) return "add CO\u2082 in Edit for the cost";
-  }catch(e){}
-  return "";
 }
 function row(title,iso,extra,buttons){
   var key = title.toLowerCase().replace(/\s+/g,"");
@@ -243,7 +238,7 @@ function paint(){
   var bd=beltDue(c), tl=tyreLeft(c);
   document.getElementById("dues").innerHTML=
     row("MOT",c.mot,"",[{lab:"View history",href:motUrl},{lab:"Book MOT",job:"mot"}])+
-    row("Tax",c.tax,taxCost(c),[{lab:"Renew",taxRenew:1},{lab:"Check tax",href:"tax.html?plate="+encodeURIComponent(String(c.plate||"").replace(/\s/g,""))}])+
+    row("Tax",c.tax,"",[{lab:"Renew",taxRenew:1},{lab:"Check tax",vedOpen:1}])+
     row("Insurance",c.ins,c.insName?String(c.insName).replace(/[<>&"']/g,""):"",[{lab:"Policy",href:"insurance.html?v=21"},{lab:"Renew",href:"insurance.html?v=21#renew"}])+
     row("Full service",c.oil,"",[{lab:"Book service",job:"service"}])+
     row("Timing belt",bd,bd?("fitted "+nice(c.beltDate)+", every "+(c.beltYears||5)+" yrs"):"",[{lab:"Book change",job:"belt"}])+
@@ -441,6 +436,8 @@ function openSheet(mode,opts){
   document.getElementById("fName").value=mode==="add"?"":(c.nick||c.name||"");
   document.getElementById("fMot").value=c.mot||"";
   document.getElementById("fTax").value=c.tax||"";
+  document.getElementById("fListPrice").value=c.listPrice||"";
+  document.getElementById("fVedExempt").checked=c.vedExempt===true;
   document.getElementById("fIns").value=c.ins||"";
   document.getElementById("fOil").value=c.oil||"";
   document.getElementById("fBeltDate").value=c.beltDate||"";
@@ -629,6 +626,8 @@ on("btnSave",function(){
   c.plate=plateKey; // stored upper case with no spaces; shown with the standard spacing
   c.mot=document.getElementById("fMot").value;
   c.tax=document.getElementById("fTax").value;
+  var _lp=parseInt(document.getElementById("fListPrice").value,10); if(_lp>0) c.listPrice=_lp; else delete c.listPrice;
+  if(document.getElementById("fVedExempt").checked) c.vedExempt=true; else delete c.vedExempt;
   c.ins=document.getElementById("fIns").value;
   c.oil=document.getElementById("fOil").value;
   c.beltDate=document.getElementById("fBeltDate").value;

@@ -212,6 +212,10 @@ body.noCars .hero,body.noCars .bar,body.noCars #car,body.noCars #remBanner{displ
 .remHead{display:flex;justify-content:space-between;align-items:center}.remHead label.tg{margin:0}
 .tg{position:relative;width:46px;height:28px;display:inline-block}.tg input{opacity:0;width:0;height:0}.tg span{position:absolute;inset:0;background:#3a3a3f;border-radius:999px;transition:.2s}.tg span:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.35);transition:.2s}.tg input:checked+span{background:var(--accent-fill,#0061B0)}.tg input:checked+span:before{transform:translateX(18px);background:#fff}
 
+#vedSheet .panel{max-width:440px}#vedSheet h2{margin:2px 0 10px}
+#vedSheet .vedBig{font-size:26px;font-weight:700;line-height:1.2;margin:0 0 4px}#vedSheet .vedBand{color:var(--accent);font-size:15px;font-weight:600;margin:0 0 10px}
+#vedSheet .vedWhy{color:#a8a8a8;font-size:14px;line-height:1.45;margin:0 0 12px}#vedSheet .vedSrc{color:#6b6f76;font-size:11.5px;margin:12px 2px 0;text-align:center}
+#vedSheet .btn{margin-top:8px}.fCheck{display:flex !important;align-items:center;gap:10px;margin-top:12px;color:#cfd2d6;font-size:14px}.fCheck input{width:20px;height:20px;margin:0;flex:0 0 20px;accent-color:var(--accent)}
 #taxSheet .panel{max-width:440px}
 #taxSheet h2{margin:2px 0 8px}
 #taxSheet .taxLead{color:#a8a8a8;font-size:14px;line-height:1.45;margin:0 0 14px}
@@ -531,6 +535,8 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <section class="fGroup"><h4 class="fHead">Renewal dates</h4>
 <label for="fMot">MOT expires on</label><input id="fMot" type="date"/><p class="fHint">Filled in from your plate.</p>
 <label for="fTax">Tax runs out on</label><input id="fTax" type="date"/><p class="fHint" id="taxSorn" hidden>Declared off the road (SORN)</p>
+<label for="fListPrice">List price when new (£)</label><input id="fListPrice" type="number" inputmode="numeric" min="0" max="9999999" placeholder="Only if over £40,000"/><p class="fHint">Cars from 2017 over £40,000 new (electric £50,000) pay £440 extra a year in years 2 to 6.</p>
+<label class="fCheck" for="fVedExempt"><input type="checkbox" id="fVedExempt"/><span>Exempt from road tax (for example disabled)</span></label>
 <label for="fIns">Insurance renews on</label><input id="fIns" type="date"/>
 <label for="fInsName">Insurer</label><input id="fInsName" type="text" placeholder="Start typing, e.g. Aviva" maxlength="60" autocomplete="off"/>
 <label for="fInsWeb">Insurer website</label><input id="fInsWeb" placeholder="e.g. admiral.com"/>
@@ -559,6 +565,19 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <button class="btn" type="button" id="btnClose">Back</button>
 </div></div>
 <div class="sheet" id="contact"><div class="panel"><h2 id="cTitle">Book</h2><p id="cBody"></p><div id="cLinks"></div><button class="btn" type="button" id="btnCClose">Back</button></div></div>
+<div class="sheet" id="vedSheet" data-state="closed" role="dialog" aria-modal="true" aria-labelledby="vedTitle">
+<div class="panel">
+<h2 id="vedTitle">Road tax</h2>
+<p class="vedBig" id="vedBig"></p>
+<p class="vedBand" id="vedBand"></p>
+<p class="vedWhy" id="vedWhy"></p>
+<p class="vedWhy" id="vedExtra" hidden></p>
+<button class="btn wide" type="button" id="vedEdit" hidden>Add it in Edit</button>
+<a class="btn wide" id="vedGov" href="https://www.gov.uk/vehicle-tax-rate-tables" target="_blank" rel="noopener" hidden>See the GOV.UK rates</a>
+<a class="btn wide" id="vedCheck" href="tax.html">Check tax status</a>
+<button class="btn" type="button" id="vedClose" data-close="1">Close</button>
+<p class="vedSrc">Yearly cost, 12-month payment. Rates from GOV.UK, April 2026.</p>
+</div></div>
 <div class="sheet" id="taxSheet" data-state="closed" role="dialog" aria-modal="true" aria-labelledby="taxTitle">
 <div class="panel">
 <h2 id="taxTitle">Renew tax</h2>
@@ -595,9 +614,10 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./garage-contact.js?v=1"></script>
 <script src="mot-client.js"></script>
 <script src="./tax-lookup.js?v=2"></script>
-<script src="./gov-rates.js?v=5"></script>
-<script src="./ved.js?v=5"></script>
-<script src="./car-watch.js?v=3"></script>
+<script src="./gov-rates.js?v=6"></script>
+<script src="./ved.js?v=6"></script>
+<script src="./car-watch.js?v=4"></script>
+<script src="./ved-sheet.js?v=1"></script>
 <script src="plate-fill.js?v=2"></script>
 <script src="./car-fill.js?v=5"></script>
 <script src="./car-fill-ui.js?v=4"></script>
@@ -608,7 +628,7 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./photo-pos.js?v=2"></script>
 <script src="./backup-remind.js?v=2"></script>
 <script src="./swipe-cars.js?v=1"></script>
-<script src="./home-app.js?v=123"></script>
+<script src="./home-app.js?v=124"></script>
 <script src="./wallet-store.js?v=2"></script>
 <script src="./wallet-lock.js?v=3"></script>
 <script src="./tax-renew.js?v=2"></script>

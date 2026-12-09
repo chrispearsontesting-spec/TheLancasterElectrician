@@ -208,7 +208,7 @@
     return {plate:vrn(c.plate),name:info.name||c.name||"Car",short:model.split(" ")[0],year:year,age:age,miles:out.miles||0,
       fuelKey:fuelKey,mpg:c.mpg||null,unit:c.unit||"mpg",out:out,mot:mot,normScore:ns,norm:norm,areas:faultAreas(info.make,info.model),
       status:status,recalls:recalls,highs:highs,logs:logs,openLogs:open,beyond:beyond,conf:conf,notes:notes,
-      ved:ved&&ved.ok?ved.amount:null,vedSrc:ved&&ved.ok?(co2Src&&co2Src!=="DVLA"&&year<2017?"est":"rule"):"",co2:co2,co2Src:co2Src,ins:user.ins||null,price:user.price||null,ncap:nc&&!nc.none?nc:null,spec:spec,perf:perf,
+      ved:ved&&ved.ok?ved.amount:null,vedSrc:ved&&ved.ok?((co2Src&&co2Src!=="DVLA"&&year<2017)||(ved.kind!=="exact"&&ved.kind!=="free")?"est":"rule"):"",co2:co2,co2Src:co2Src,ins:user.ins||null,price:user.price||null,ncap:nc&&!nc.none?nc:null,spec:spec,perf:perf,
       rel:rel,trend:trend,scan:scan,clk:clk,perYear:perYear,typMiles:rel&&rel.typMiles,surv:surv,rw:rw,sg:sg,us:us,cz:cz,flags:flags,motConf:motConf,
       official:c.official||null,mpgSrc:c.official?"Official":c.mpg?"You typed":"",testsN:tests.length};
   }

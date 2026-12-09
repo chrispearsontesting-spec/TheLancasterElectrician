@@ -46,7 +46,8 @@
     else if(!(c&&c.co2)) { h+=tick("miss","VAT fuel scale charge","Add CO₂ for the yearly charge (cars only)."); asks.push("co2"); }
     else h+=tick("ok","VAT fuel scale charge", gbp(R.scaleCharge(c.co2,12))+" a year at "+c.co2+" g/km, if you reclaim all fuel VAT.");
     var wi=window.D3Watch&&c?D3Watch.info(c):c, ved=window.vedAnnual?vedAnnual(wi||{}):null;
-    if(ved&&ved.ok) h+=tick("ok","Road tax", ved.label+(ved.note? ". "+ved.note.split(".")[0]+".":""));
+    if(ved&&ved.ok) h+=tick(ved.kind==="exact"||ved.kind==="free"?"ok":"miss","Road tax", ved.headline+(ved.why? ". "+ved.why.split(". ")[0].replace(/\.$/,"")+".":""));
+    else if(ved&&ved.check) h+=tick("miss","Road tax","Check on GOV.UK. "+ved.why);
     else if(!R.yearOf(c)) h+=tick("miss","Road tax","Add the plate or first registration date.");
     else if(/CO₂|CO2/.test(ved&&ved.label||"")){ h+=tick("miss","Road tax","Add CO₂ for exact tax (2001–March 2017 band)."); asks.push("co2"); }
     else if(/Engine/.test(ved&&ved.label||"")){ h+=tick("miss","Road tax","Add engine size for exact tax (pre-2001 band)."); asks.push("cc"); }

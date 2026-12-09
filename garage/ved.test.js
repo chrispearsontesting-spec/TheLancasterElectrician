@@ -70,6 +70,97 @@ assert.equal(V({ fuel: "petrol", firstUsedDate: "2018-05-01", co2: 300 }, NOW).a
 // DVLA device: reg month from watch info() carries firstUsedApprox
 global.localStorage = { getItem: () => null }; const W = require("./car-watch.js"); const I = W.info({ ves: { reg: "2004-05", co2: 331, fuel: "PETROL", cc: 4163 } });
 assert.equal(I.firstUsedApprox, true); assert.equal(V(I, NOW).amount, 445);
+// ================= every regime and its edge dates (GOV.UK 2026/27) =================
+const ok = (c, amt, kind, msg, now) => { const r = V(c, now || NOW); assert.equal(r.amount, amt, msg + " amount " + JSON.stringify(r)); if (kind) assert.equal(r.kind, kind, msg + " kind " + r.kind); return r; };
+// --- exempt ---
+ok({ fuel: "petrol", firstUsedDate: "2012-01-01", co2: 150, exempt: true }, 0, "free", "disabled exemption marked by the owner");
+ok({ fuel: "petrol", firstUsedDate: "2012-01-01", co2: 150, taxStatus: "Exempt" }, 0, "free", "DVLA says exempt");
+// --- historic: built before 1 January (tax year start - 40). 2026/27 = before 1 Jan 1986; rolls on each 1 April ---
+ok({ fuel: "petrol", year: 1985, engine: 1600 }, 0, "free", "built 1985 is free in 2026/27");
+r = V({ fuel: "petrol", year: 1985, engine: 1600 }, NOW); assert.equal(r.exact, true); assert.match(r.why, /1 January 1986/);
+ok({ fuel: "petrol", year: 1986, engine: 1600 }, 375, "exact", "built 1986 is not yet free");
+ok({ fuel: "petrol", year: 1986, firstUsedDate: "1986-01-07", engine: 1600 }, 0, "free", "registered before 8 Jan 1986 and build date unknown"); assert.equal(V({ fuel: "petrol", year: 1986, firstUsedDate: "1986-01-07", engine: 1600 }, NOW).exact, false);
+ok({ fuel: "petrol", year: 1986, firstUsedDate: "1986-01-08", engine: 1600 }, 375, "exact", "registered 8 Jan 1986 is not exempt");
+ok({ fuel: "petrol", year: 1986, engine: 1600 }, 375, "exact", "1986 on 31 Mar 2027 (still 2026/27)", "2027-03-31");
+ok({ fuel: "petrol", year: 1986, engine: 1600 }, 0, "free", "1986 on 1 Apr 2027 (rolls to 1987)", "2027-04-01");
+ok({ fuel: "petrol", year: 1985, engine: 1600 }, 0, "free", "1985 stays free in the next year", "2027-04-01");
+ok({ fuel: "electric", year: 1980 }, 0, "free", "historic electric");
+ok({ fuel: "petrol", year: 1970, typeApproval: "L3e", engine: 500 }, 0, "free", "historic motorcycle");
+// --- cars before 1 March 2001: engine size ---
+ok({ fuel: "petrol", firstUsedDate: "1995-05-05", engine: 1549 }, 230, "exact", "1549cc"); ok({ fuel: "diesel", firstUsedDate: "1995-05-05", engine: 1550 }, 375, "exact", "1550cc");
+assert.equal(V({ fuel: "electric", firstUsedDate: "1999-01-01" }, NOW).kind, "check", "old electric car is not guessed");
+// --- 2001 to 2017: bands A to M, K rule, 2006 edge, hybrids the same as petrol ---
+ok({ fuel: "HYBRID ELECTRIC", firstUsedDate: "2012-03-01", co2: 99 }, 20, "exact", "hybrid band A");
+ok({ fuel: "DIESEL", firstUsedDate: "2012-03-01", co2: 256, rde: "1" }, 790, "exact", "diesel band M (RDE only matters for the first payment)");
+r = V({ fuel: "PETROL", firstUsedDate: "2004-05-14", co2: 331 }, NOW); assert.equal(r.band, "Band K"); assert.equal(r.headline, "£445 a year");
+assert.equal(V({ fuel: "PETROL", firstUsedDate: "2012-03-01", co2: 180 }, NOW).band, "Band I");
+// only a year: edge years say "about"
+r = V({ fuel: "petrol", year: 2012, co2: 130 }, NOW); assert.equal(r.kind, "exact"); assert.equal(r.amount, 170);
+assert.equal(V({ fuel: "petrol", year: 2017, co2: 130 }, NOW).exact, false, "2017 on its own could be before or after April");
+assert.equal(V({ fuel: "petrol", year: 2001, co2: 130, engine: 1998 }, NOW).exact, false, "2001 on its own could be before or after March");
+assert.match(V({ fuel: "petrol", year: 2004, co2: 331 }, NOW).headline, /£445/);
+// --- from 1 April 2017: first-year vs standard, RDE2, extra rate for years 2 to 6 ---
+r = V({ fuel: "petrol", firstUsedDate: "2026-06-01", co2: 140 }, NOW); assert.match(r.extra, /First-year rate applies now/); assert.match(r.why, /£560/); assert.equal(r.amount, 200);
+r = V({ fuel: "diesel", firstUsedDate: "2026-06-01", co2: 140, rde: "2" }, NOW); assert.match(r.why, /£560/);
+r = V({ fuel: "diesel", firstUsedDate: "2026-06-01", co2: 140, rde: "1" }, NOW); assert.match(r.why, /£1,410/);
+r = V({ fuel: "diesel", firstUsedDate: "2026-06-01", co2: 140 }, NOW); assert.match(r.why, /more if the diesel is not RDE2/);
+r = V({ fuel: "petrol", firstUsedDate: "2026-06-01", co2: 260 }, NOW); assert.match(r.why, /£5,690/);
+r = V({ fuel: "electric", firstUsedDate: "2026-06-01", co2: 0, listPrice: 30000 }, NOW); assert.match(r.why, /£10/); assert.equal(r.amount, 200);
+r = V({ fuel: "petrol", firstUsedDate: "2024-01-15", co2: 150, listPrice: 30000 }, NOW); assert.equal(r.amount, 200); assert.equal(r.kind, "exact"); assert.equal(r.extra, "");
+ok({ fuel: "petrol", firstUsedDate: "2024-01-15", listPrice: 40000 }, 200, "exact", "exactly £40,000 is not over");
+ok({ fuel: "petrol", firstUsedDate: "2024-01-15", listPrice: 40001 }, 640, "exact", "over £40,000");
+r = V({ fuel: "petrol", firstUsedDate: "2024-01-15" }, NOW); assert.equal(r.kind, "either"); assert.equal(r.amount, 200); assert.equal(r.alt, 640); assert.equal(r.askPrice, true); assert.match(r.headline, /£200 a year, or £640 if it cost over £40,000 new/);
+// the extra rate ends after year 6
+ok({ fuel: "petrol", firstUsedDate: "2020-12-01" }, 200, "exact", "just over 6 years: no extra");
+assert.equal(V({ fuel: "petrol", firstUsedDate: "2020-12-20" }, NOW).kind, "either", "just under 6 years: extra may apply");
+ok({ fuel: "petrol", firstUsedDate: "2019-01-01", listPrice: 90000 }, 200, "exact", "old expensive car no longer pays extra");
+// electric: £50,000 limit, only for cars registered from 1 April 2025
+ok({ fuel: "electric", firstUsedDate: "2025-04-01", listPrice: 50000 }, 200, "exact", "EV at £50,000 is not over");
+ok({ fuel: "electric", firstUsedDate: "2025-04-01", listPrice: 50001 }, 640, "exact", "EV over £50,000 registered 1 Apr 2025");
+ok({ fuel: "electric", firstUsedDate: "2025-03-31", listPrice: 90000 }, 200, "exact", "EV registered before 1 Apr 2025: no extra");
+r = V({ fuel: "electric", firstUsedDate: "2025-04-01" }, NOW); assert.equal(r.alt, 640); assert.match(r.headline, /£50,000/);
+r = V({ fuel: "FUEL CELLS", firstUsedDate: "2024-01-01", listPrice: 90000 }, NOW); assert.equal(r.amount, 200, "hydrogen counts as zero emission, registered before Apr 2025");
+ok({ fuel: "HYBRID ELECTRIC", firstUsedDate: "2024-01-15", listPrice: 45000 }, 640, "exact", "hybrids use the £40,000 limit");
+// --- light goods vehicles (N1) ---
+ok({ fuel: "diesel", typeApproval: "N1", firstUsedDate: "2012-01-01" }, 360, "exact", "van");
+ok({ fuel: "diesel", typeApproval: "N1", firstUsedDate: "2021-01-01", co2: 250 }, 360, "exact", "van ignores CO2");
+ok({ fuel: "electric", typeApproval: "N1", firstUsedDate: "2021-01-01" }, 360, "exact", "electric van");
+ok({ fuel: "diesel", typeApproval: "N1", firstUsedDate: "2003-03-01", euro: "EURO 4" }, 140, "exact", "Euro 4 van from 1 Mar 2003");
+ok({ fuel: "diesel", typeApproval: "N1", firstUsedDate: "2003-02-28", euro: "EURO 4" }, 360, "exact", "Euro 4 van just before the window");
+ok({ fuel: "diesel", typeApproval: "N1", firstUsedDate: "2006-12-31", euro: "EURO 4" }, 140, "exact", "Euro 4 van 31 Dec 2006");
+ok({ fuel: "diesel", typeApproval: "N1", firstUsedDate: "2007-01-01", euro: "EURO 4" }, 360, "exact", "Euro 4 van from 2007");
+ok({ fuel: "diesel", typeApproval: "N1", firstUsedDate: "2009-01-01", euro: "EURO 5" }, 140, "exact", "Euro 5 van from 1 Jan 2009");
+ok({ fuel: "diesel", typeApproval: "N1", firstUsedDate: "2010-12-31", euro: "EURO 5" }, 140, "exact", "Euro 5 van 31 Dec 2010");
+ok({ fuel: "diesel", typeApproval: "N1", firstUsedDate: "2011-01-01", euro: "EURO 5" }, 360, "exact", "Euro 5 van from 2011");
+ok({ fuel: "diesel", typeApproval: "N1", firstUsedDate: "2005-06-01", euro: "EURO 3" }, 360, "exact", "Euro 3 van in the window pays the full rate");
+r = V({ fuel: "diesel", typeApproval: "N1", firstUsedDate: "2005-06-01" }, NOW); assert.equal(r.kind, "either"); assert.equal(r.alt, 140);
+ok({ fuel: "diesel", typeApproval: "N1", firstUsedDate: "1999-01-01", engine: 2500 }, 375, "exact", "van before March 2001: engine size");
+ok({ fuel: "diesel", typeApproval: "M1", firstUsedDate: "2012-01-01", co2: 195, model: "L200" }, 410, "exact", "DVLA says M1, so it is a car even if the name looks like a pickup");
+r = V({ fuel: "diesel", body: "van", firstUsedDate: "2012-01-01" }, NOW); assert.equal(r.amount, 360); assert.equal(r.exact, false, "a van known only by its name is 'about'");
+// --- motorcycles by engine size ---
+[[125, 27], [150, 27], [151, 59], [400, 59], [401, 90], [600, 90], [601, 125], [1200, 125]].forEach(function (b) { ok({ fuel: "petrol", typeApproval: "L3e", engine: b[0], firstUsedDate: "2015-01-01" }, b[1], "exact", b[0] + "cc motorcycle"); });
+ok({ fuel: "electric", typeApproval: "L3e", firstUsedDate: "2021-01-01" }, 27, "exact", "electric motorcycle");
+ok({ fuel: "petrol", wheelplan: "2 WHEEL", engine: 650, firstUsedDate: "2015-01-01" }, 125, "exact", "motorcycle by wheel plan");
+assert.equal(V({ fuel: "petrol", typeApproval: "L3e", firstUsedDate: "2015-01-01" }, NOW).ok, false, "no engine size, no guess");
+assert.equal(V({ fuel: "petrol", typeApproval: "L5e", engine: 200, firstUsedDate: "2015-01-01" }, NOW).kind, "check", "tricycles go to GOV.UK");
+assert.equal(V({ fuel: "petrol", wheelplan: "3 WHEEL", engine: 1000, firstUsedDate: "2015-01-01" }, NOW).kind, "check");
+// --- heavy, motorhomes, steam: never guessed ---
+["N2", "N3", "M2", "M3"].forEach(function (t) { assert.equal(V({ fuel: "diesel", typeApproval: t, firstUsedDate: "2015-01-01" }, NOW).kind, "check", t); });
+assert.equal(V({ fuel: "diesel", revenueWeight: 7500, firstUsedDate: "2015-01-01" }, NOW).kind, "check", "over 3,500kg");
+assert.equal(V({ fuel: "diesel", model: "Swift Motorhome", firstUsedDate: "2015-01-01", co2: 200 }, NOW).kind, "check", "motorhome");
+assert.equal(V({ fuel: "STEAM", firstUsedDate: "2015-01-01" }, NOW).kind, "check", "steam");
+r = V({ fuel: "diesel", revenueWeight: 7500 }, NOW); assert.equal(r.headline, "Check on GOV.UK"); assert.equal(r.ok, false);
+// --- headlines and what the owner is asked for ---
+assert.equal(V({ fuel: "petrol", firstUsedDate: "2012-01-01" }, NOW).headline, "Add CO₂ in Edit");
+assert.equal(V({ fuel: "petrol", firstUsedDate: "1999-01-01" }, NOW).headline, "Add engine size in Edit");
+assert.equal(V({}, NOW).ok, false);
+assert.equal(V({ fuel: "petrol", firstUsedDate: "2004-05-14", co2: 331 }, NOW).kind, "exact");
+// the DVLA path: month only, plus type fields from /ves
+const I2 = W.info({ ves: { reg: "2012-04", co2: 150, fuel: "DIESEL", cc: 1998, ta: "N1", wp: "2 AXLE RIGID BODY", rw: 2800, rde: "", euro: "EURO 5", st: "Taxed" }, listPrice: 42000, vedExempt: false });
+assert.equal(I2.typeApproval, "N1"); assert.equal(I2.revenueWeight, 2800); assert.equal(V(I2, NOW).amount, 360);
+assert.equal(W.info({ ves: { reg: "2023-04", co2: 120, fuel: "PETROL" }, listPrice: 45000 }).listPrice, 45000);
+const NZ = W.normalise({ typeApproval: "N1", wheelplan: "2 AXLE RIGID BODY", revenueWeight: 2800, realDrivingEmissions: "2", taxStatus: "Taxed", monthOfFirstRegistration: "2012-04" });
+assert.deepEqual([NZ.ta, NZ.wp, NZ.rw, NZ.rde, NZ.st], ["N1", "2 AXLE RIGID BODY", 2800, "2", "Taxed"]);
 // clean air check
 const C = R.caz;
 assert.equal(C({ fuel: "DIESEL", euro: "EURO 6" }).ok, true);

@@ -21,7 +21,8 @@
     return {tax:tax, taxDue:tax==="Taxed"?iso10(d.taxDueDate):"", mot:mot, motExp:mexp,
       fuel:String(d.fuelType||""), euro:String(d.euroStatus||""), co2:d.co2Emissions==null||d.co2Emissions===""?null:+d.co2Emissions,
       cc:d.engineCapacity?+d.engineCapacity:null, reg:reg?reg[1]+"-"+reg[2]:"", year:d.yearOfManufacture?+d.yearOfManufacture:null,
-      exported:d.markedForExport===true, v5c:iso10(d.dateOfLastV5CIssued)};
+      exported:d.markedForExport===true, v5c:iso10(d.dateOfLastV5CIssued),
+      ta:String(d.typeApproval||""), wp:String(d.wheelplan||d.wheelPlan||""), rw:d.revenueWeight?+d.revenueWeight:null, rde:String(d.realDrivingEmissions||""), st:ts};
   }
   /* Compare the last snapshot with a new one. Returns [{id,kind,title,body}] (title and body are plain, short). */
   function changes(prev,now,label){
@@ -51,7 +52,9 @@
     if(!fd&&v.reg){ fd=v.reg+"-01"; approx=true; } /* DVLA only gives the month of first registration */
     return {plate:c.plate, make:c.make, model:c.model, name:c.name, nick:c.nick, body:c.body,
       fuel:v.fuel||c.fuel||"", euro:v.euro||c.euro||"", co2:v.co2!=null?v.co2:(c.co2!=null?c.co2:null),
-      engine:v.cc||c.engine||null, firstUsedDate:fd, firstUsedApprox:approx, year:c.year||v.year||null};
+      engine:v.cc||c.engine||null, firstUsedDate:fd, firstUsedApprox:approx, year:c.year||v.year||null,
+      typeApproval:v.ta||c.typeApproval||"", wheelplan:v.wp||"", revenueWeight:v.rw||null, rde:v.rde||"", taxStatus:v.st||"",
+      listPrice:c.listPrice||null, exempt:c.vedExempt===true};
   }
   function fetchVes(plate){
     var proxy=String(root.MOT_PROXY||"").replace(/\/$/,""); plate=vrn(plate);
@@ -96,7 +99,7 @@
       var d=r.data, label=String(c.nick||c.name||"").trim()||"Your car", prev=c.watch&&c.watch.snap;
       var found=changes(prev,d,label);
       if(!r.partial){
-        c.ves={fuel:d.fuel,euro:d.euro,co2:d.co2,cc:d.cc,reg:d.reg,year:d.year,exported:d.exported,at:now};
+        c.ves={fuel:d.fuel,euro:d.euro,co2:d.co2,cc:d.cc,reg:d.reg,year:d.year,exported:d.exported,ta:d.ta,wp:d.wp,rw:d.rw,rde:d.rde,st:d.st,at:now};
         if(d.motExp&&d.mot!=="Expired") c.mot=d.motExp; else if(d.motExp&&!c.mot) c.mot=d.motExp;
       }
       if(d.tax==="Taxed"&&d.taxDue) c.tax=d.taxDue;

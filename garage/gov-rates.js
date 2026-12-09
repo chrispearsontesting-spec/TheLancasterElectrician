@@ -14,6 +14,13 @@
       srcBands:"https://www.gov.uk/vehicle-tax-rate-tables/rates-for-cars-registered-on-or-after-1-march-2001",
       srcPre2001:"https://www.gov.uk/vehicle-tax-rate-tables/rates-for-cars-and-light-goods-vehicles-registered-before-1-march-2001",
       bandsFrom:"2001-03-01",kBefore:"2006-03-23",kMaxCo2:225,
+      srcOther:"https://www.gov.uk/vehicle-tax-rate-tables/other-vehicle-tax-rates",srcPost2017:"https://www.gov.uk/vehicle-tax-rate-tables",
+      srcHistoric:"https://www.gov.uk/historic-vehicles/vehicles-exempt-from-vehicle-tax",
+      /* band letter, upper CO2 (g/km), 12-month rate. K covers 201-225 and, for cars registered before 23 Mar 2006, anything over 225. */
+      co2Bands:[["A",100,20],["B",110,20],["C",120,35],["D",130,170],["E",140,200],["F",150,225],["G",165,275],["H",175,325],["I",185,360],["J",200,410],["K",225,445],["L",255,760],["M",99999,790]],
+      /* First tax payment on cars registered from 1 Apr 2017 (covers 12 months): [upper CO2, rate]. Petrol, alternative fuel, zero emission and diesel that meets RDE2 / all other diesel. */
+      firstYear:[[0,10,10],[50,115,135],[75,135,280],[90,280,365],[100,365,405],[110,405,455],[130,455,560],[150,560,1410],[170,1410,2270],[190,2270,3420],[225,3420,4850],[255,4850,5690],[99999,5690,5690]],
+      moto:[[150,27],[400,59],[600,90],[99999,125]],motoZero:27,hgv:177,historicYears:40,
       std2017:200,expensive2017:440,evFirst:10,evExpensiveFrom:"2025-04-01",expensiveLimit:40000,evExpensiveLimit:50000,
       co2_2001:[[110,20],[120,35],[130,170],[140,200],[150,225],[165,275],[175,325],[185,360],[200,410],[225,445],[255,760],[99999,790]],
       pre2001:{small:230,large:375,cc:1549},van:360,vanEuro:140}

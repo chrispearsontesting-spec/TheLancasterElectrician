@@ -8,7 +8,7 @@
   var IDS = { bhp: "fBhp", tq: "fTq", s060: "fS060", mph: "fMph", kg: "fKg", tank: "fTank", mpg: "fMpg" };
   var SRC = { you: "You", official: "Official", shared: "Shared", db: "Database" };
   var NOUN = { bhp: "Power", tq: "Torque", s060: "0\u201360", mph: "Top speed", kg: "Kerb weight", tank: "Tank", mpg: "Official mpg" };
-  var sess = null; // {info, variant, parts, db, co2}
+  var sess = null; // {info, variant, parts, db, co2, fix:{from,to}|null, firstUsed, firstApprox}
   var curCar = null; // the saved car being edited (null when adding)
   function $(id) { return document.getElementById(id); }
   function proxy() { return (window.MOT_PROXY || "").replace(/\/$/, ""); }
@@ -30,6 +30,30 @@
       inp.addEventListener("input", function () { inp.dataset.auto = ""; inp.dataset.src = inp.value ? "you" : ""; tag(f, inp.value ? "you" : ""); });
     });
   }
+  function sameName(a, b) { return String(a || "").toUpperCase().replace(/[\s-]+/g, " ").trim() === String(b || "").toUpperCase().replace(/[\s-]+/g, " ").trim(); }
+  function pretty(make, model) { return [make, model].filter(Boolean).join(" "); }
+  /* The name box: change it only when it is empty or still the plain DVLA name. Never a name the owner typed. */
+  function setNameIfPlain(info, from, to) {
+    var nm = $("fName"); if (!nm) return false;
+    var v = nm.value.trim();
+    if (v && !sameName(v, pretty(info.make, from)) && !sameName(v, pretty(info.make, to))) return false;
+    nm.value = pretty(info.make, to); return true;
+  }
+  function modelPick(idn, info) {
+    var el = $("modelPick");
+    if (!el) { var pk = $("specPick"); if (!pk || !pk.parentNode) return; el = document.createElement("div"); el.id = "modelPick"; el.className = "specPick"; pk.parentNode.insertBefore(el, pk); }
+    if (!idn || idn.confident) { el.hidden = true; el.innerHTML = ""; return; }
+    el.innerHTML = "<p class='fHint'>Is it a " + idn.options.map(function (o) { return String(o).replace(/[<>&]/g, ""); }).join(" or ") + "?</p>" + idn.options.map(function (o, i) { return "<button type='button' class='specChip' data-i='" + i + "'>" + String(pretty(info.make, o)).replace(/[<>&]/g, "") + "</button>"; }).join("");
+    el.hidden = false;
+    Array.prototype.forEach.call(el.querySelectorAll(".specChip"), function (b) {
+      b.addEventListener("click", function () {
+        var to = idn.options[+b.getAttribute("data-i")];
+        sess.fix = { from: idn.from, to: to }; var named = setNameIfPlain(info, idn.from, to);
+        el.hidden = true; el.innerHTML = ""; msg("Model set to " + to + (named ? "." : ". Your name stays as you typed it."));
+        if (window.D3CarProfile) D3CarProfile.refresh();
+      });
+    });
+  }
   function fuelWord(v) { return v === "hybrid" ? "hybrid" : v === "electric" ? "electric" : v === "diesel" ? "diesel" : v === "petrol" ? "petrol" : String(v || ""); }
 
   /* ---- sheet hooks (called from home-app.js) ---- */
@@ -49,6 +73,11 @@
     if (Object.keys(src).length) c.specSrc = src; else delete c.specSrc;
     if (sess && sess.info) { if (sess.info.year) c.year = sess.info.year; if (sess.co2) c.co2 = sess.co2; if (sess.info.make && !c.make) c.make = sess.info.make; if (sess.info.model && !c.model) c.model = sess.info.model; if (sess.info.cc && !c.engine) c.engine = sess.info.cc; }
     else if (looked && looked.year && !c.year) c.year = looked.year;
+    /* Real model name (DVLA says A4, it is an S4). Only replaces a model that came from DVLA, never something typed. */
+    var fix = sess && sess.fix;
+    if (fix && (!c.model || sameName(c.model, fix.from) || sameName(c.model, fix.to))) { c.modelFix = { from: fix.from, to: fix.to }; c.model = fix.to; }
+    else if (!(sess && sess.info) && c.modelFix && c.model && sameName(c.model, c.modelFix.from)) c.model = c.modelFix.to;
+    if (sess && sess.firstUsed && !c.firstUsedDate) { c.firstUsedDate = sess.firstUsed; if (sess.firstApprox) c.firstUsedApprox = true; }
     share(c, vals, src);
   }
   /* Only numbers a person typed or corrected go to the shared store (so blind copies of the database never outvote a fix). */
@@ -66,12 +95,12 @@
   /* ---- Populate details ---- */
   function getJson(url) { return fetch(url).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); }
   function getInfo(plate) {
-    var c = curCar, cur = c && String(c.plate || "").toUpperCase().replace(/[^A-Z0-9]/g, "") === plate ? { make: c.make, model: c.model, year: +c.year || 0, cc: +c.engine || 0, fuel: c.fuel } : null;
+    var c = curCar, cur = c && String(c.plate || "").toUpperCase().replace(/[^A-Z0-9]/g, "") === plate ? { make: c.make, model: c.model, year: +c.year || 0, cc: +c.engine || 0, fuel: c.fuel, firstUsed: c.firstUsedDate || "" } : null;
     if (cur && cur.make && cur.model && cur.year && cur.cc) return Promise.resolve(cur);
     if (!window.fetchMotVehicle) return Promise.resolve(null);
     return window.fetchMotVehicle(plate).then(function (i) {
       if (!i || !i.ok || !i.make) return null;
-      return { make: i.make, model: i.model || "", year: i.year || 0, cc: i.engine || 0, fuel: i.fuel || "" };
+      return { make: i.make, model: i.model || "", year: i.year || 0, cc: i.engine || 0, fuel: i.fuel || "", firstUsed: String((i.raw && (i.raw.firstUsedDate || i.raw.registrationDate)) || "").slice(0, 10) };
     });
   }
   function loadMpg() {
@@ -125,10 +154,14 @@
       if (nm && !nm.value.trim()) nm.value = [info.make, info.model].filter(Boolean).join(" ");
       if (fu && fu.querySelector('option[value="' + fw + '"]')) fu.value = fw;
       var q = ["make=" + encodeURIComponent(info.make), "model=" + encodeURIComponent(info.model), "year=" + (info.year || 0), "cc=" + (info.cc || 0), "fuel=" + encodeURIComponent(info.fuel || ""), "plate=" + plate];
-      return Promise.all([getJson("./data/spec/" + F.slug(info.make) + ".json?v=2"), getJson(proxy() + "/spec?" + q.join("&"))]).then(function (a) {
-        var rows = (a[0] && a[0].rows) || [], w = a[1] || {}, dv = w.dvla || {};
-        var co2 = dv.co2 || 0, fuel = info.fuel || dv.fuel || "";
+      return Promise.all([getJson("./data/spec/" + F.slug(info.make) + ".json?v=2"), getJson(proxy() + "/spec?" + q.join("&")), getJson(proxy() + "/ves?plate=" + plate)]).then(function (a) {
+        var rows = (a[0] && a[0].rows) || [], w = a[1] || {}, dv = w.dvla || {}, ves = a[2] || {};
+        var co2 = dv.co2 || ves.co2Emissions || 0, fuel = info.fuel || dv.fuel || ves.fuelType || "";
+        /* First registration: the full date from the MOT record, else the month DVLA gives (day unknown). */
+        var fReg = info.firstUsed || "", fApprox = false, mm = /^(\d{4})-(\d\d)/.exec(String(ves.monthOfFirstRegistration || ""));
+        if (!fReg && mm) { fReg = mm[1] + "-" + mm[2] + "-01"; fApprox = true; }
         var ch = F.choose(F.candidates(rows, { make: info.make, model: info.model, year: info.year || dv.year, cc: info.cc || dv.cc, fuel: fuel, co2: co2 }), info.year, co2);
+        var idn = F.identify({ make: info.make, model: info.model, year: info.year || dv.year, cc: info.cc || dv.cc, fuel: fuel, co2: co2, bhp: w.rdw && w.rdw.bhp }, ch);
         var official = F.officialFrom(w.rdw, ch.fields, ch.exact);
         if (!ch.exact && official.bhp && ch.options.length) { // official power tells us which engine row is yours
           var near = ch.options.slice().sort(function (a, b) { return Math.abs(a.bhp - official.bhp) - Math.abs(b.bhp - official.bhp); })[0];
@@ -136,11 +169,16 @@
         }
         return (!co2 ? Promise.resolve() : loadMpg()).then(function () {
           if (co2) { var mm = F.mpgFromCo2(co2, fuel); if (mm) official.mpg = mm; } // this car's own CO2 beats a typical figure for the model
-          sess = { info: info, co2: co2, variant: ch.variant, db: ch.fields, parts: { official: official, shared: flat(w.community), db: ch.fields } };
+          sess = { info: info, co2: co2, firstUsed: fReg, firstApprox: fApprox, fix: null, variant: ch.variant, db: ch.fields, parts: { official: official, shared: flat(w.community), db: ch.fields } };
           var r = apply(sess.parts), g = $("gSpecs"); if (g) g.open = true;
           var opts = official.bhp ? [] : ch.options;
           done(r, false, opts.length > 0);
           chips(opts);
+          if (idn && idn.confident) {
+            sess.fix = { from: idn.from, to: idn.model };
+            var named = setNameIfPlain(info, idn.from, idn.model); modelPick(null, info);
+            msg(($("specMsg") || {}).textContent + " Model: " + idn.model + (named ? "" : " (your name stays as you typed it)") + ".");
+          } else modelPick(idn, info);
         });
       });
     }).catch(function () { if (!($("specMsg") || {}).textContent) msg("Couldn't fill that in. Try again."); })

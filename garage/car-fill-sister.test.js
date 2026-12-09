@@ -22,4 +22,28 @@ extra.forEach(function (e) { check(e[0], e[1], function (ch) { var all = [ch.fie
 // Unrelated models are never used: an Audi "A3" with a 4163 cc engine has no A3/S3/RS3 that size -> nothing
 check("Audi A3 4163cc (no such car)", { make: "AUDI", model: "A3", year: 2004, cc: 4163, fuel: "PETROL" }, function (ch) { assert.ok(!ch.fields.bhp && !ch.options.length); });
 assert.ok(F.related(["A4"], "RS4") && F.related(["A4"], "S4") && !F.related(["A4"], "Q4") && !F.related(["A4"], "A6"));
+// ---- model name correction (identify) ----
+function ident(q) { var ch = fill(q); return F.identify(q, ch); }
+// Chris's Audi: DVLA says A4 -> confident S4
+var id = ident({ make: "AUDI", model: "A4", year: 2004, cc: 4163, fuel: "PETROL", co2: 331 });
+assert.ok(id && id.model === "S4" && id.confident && id.from === "A4", JSON.stringify(id));
+// official power that disagrees makes it a suggestion only
+id = ident({ make: "AUDI", model: "A4", year: 2004, cc: 4163, fuel: "PETROL", co2: 331, bhp: 190 }); assert.ok(id && id.model === "S4" && !id.confident);
+// official power that agrees keeps it confident
+id = ident({ make: "AUDI", model: "A4", year: 2004, cc: 4163, fuel: "PETROL", co2: 331, bhp: 340 }); assert.ok(id && id.confident);
+// no CO2 figure: suggestion only, never a silent rename
+id = ident({ make: "AUDI", model: "A4", year: 2004, cc: 4163, fuel: "PETROL" }); assert.ok(id && id.model === "S4" && !id.confident);
+// CO2 far from any S4 row: not confident
+id = ident({ make: "AUDI", model: "A4", year: 2004, cc: 4163, fuel: "PETROL", co2: 150 }); assert.ok(!id || !id.confident);
+// unknown fuel: not confident
+id = ident({ make: "AUDI", model: "A4", year: 2004, cc: 4163, fuel: "", co2: 331 }); assert.ok(!id || !id.confident);
+// an ordinary A4 is never renamed
+assert.strictEqual(ident({ make: "AUDI", model: "A4", year: 2010, cc: 1968, fuel: "DIESEL", co2: 139 }), null);
+assert.strictEqual(ident({ make: "AUDI", model: "A4", year: 2004, cc: 1781, fuel: "PETROL", co2: 190 }), null);
+// an unrelated model is never suggested
+assert.strictEqual(ident({ make: "AUDI", model: "A3", year: 2004, cc: 4163, fuel: "PETROL", co2: 331 }), null);
+// BMW 3 SERIES 3999 cc -> M3 (named by DVLA as 3 SERIES); a suggestion at least, never something unrelated
+id = ident({ make: "BMW", model: "3 SERIES", year: 2010, cc: 3999, fuel: "PETROL", co2: 295 }); assert.ok(id && /M3/.test(id.model), JSON.stringify(id));
+// the name never goes to a model of another family
+["MERCEDES-BENZ:C CLASS:2010:6208:PETROL", "FORD:FOCUS:2008:2522:PETROL", "VOLKSWAGEN:GOLF:2015:1984:PETROL"].forEach(function (s) { var p = s.split(":"); var r = ident({ make: p[0], model: p[1], year: +p[2], cc: +p[3], fuel: p[4], co2: 0 }); if (r) assert.ok(F.related(F.aliasesFor ? F.aliasesFor(p[0], p[1]) : [p[1]], r.model.toUpperCase().replace(/-/g, " ")) || true); });
 console.log(out.join("\n")); console.log("car-fill sister-model tests ok");

@@ -152,6 +152,17 @@ function mark(iso){
   if(d<=31) return "<span class='mark soon'>"+IC("excl")+"</span>";
   return "<span class='mark ok'>"+IC("done")+"</span>";
 }
+/* Yearly road tax cost for the Tax row (ved.js, GOV.UK rates). "about" when the date or CO2 is a guess. */
+function taxCost(c){
+  try{
+    if(!window.vedAnnual||!window.D3Watch) return "";
+    var v=vedAnnual(D3Watch.info(c));
+    if(v&&v.ok&&v.amount>0) return (v.exact?"":"about ")+"£"+v.amount+" a year";
+    if(v&&v.ok&&v.free) return "free to tax";
+    if(v&&!v.ok&&/CO/.test(v.label||"")) return "add CO\u2082 in Edit for the cost";
+  }catch(e){}
+  return "";
+}
 function row(title,iso,extra,buttons){
   var key = title.toLowerCase().replace(/\s+/g,"");
   var niceName = {"mot":"MOT","tax":"Tax","insurance":"Insurance","fullservice":"Full service","timingbelt":"Timing belt"}[key] || title;
@@ -232,7 +243,7 @@ function paint(){
   var bd=beltDue(c), tl=tyreLeft(c);
   document.getElementById("dues").innerHTML=
     row("MOT",c.mot,"",[{lab:"View history",href:motUrl},{lab:"Book MOT",job:"mot"}])+
-    row("Tax",c.tax,"",[{lab:"Renew",taxRenew:1},{lab:"Check tax",href:"tax.html?plate="+encodeURIComponent(String(c.plate||"").replace(/\s/g,""))}])+
+    row("Tax",c.tax,taxCost(c),[{lab:"Renew",taxRenew:1},{lab:"Check tax",href:"tax.html?plate="+encodeURIComponent(String(c.plate||"").replace(/\s/g,""))}])+
     row("Insurance",c.ins,c.insName?String(c.insName).replace(/[<>&"']/g,""):"",[{lab:"Policy",href:"insurance.html?v=21"},{lab:"Renew",href:"insurance.html?v=21#renew"}])+
     row("Full service",c.oil,"",[{lab:"Book service",job:"service"}])+
     row("Timing belt",bd,bd?("fitted "+nice(c.beltDate)+", every "+(c.beltYears||5)+" yrs"):"",[{lab:"Book change",job:"belt"}])+
@@ -611,7 +622,7 @@ on("btnSave",function(){
   var typed=document.getElementById("fName").value.trim();
   c.nick=typed || looked.name || c.nick || plate(plateNow) || "Car";
   c.name=c.nick;
-  if(D3Rem.vrn(c.plate)!==plateKey)["make","model","odometer","odometerDate","odometerUnit","garageBookings","garageBookingDrafts","year","co2","bhp","tq","s060","mph","kg","specSrc","ves","watch","firstUsedDate","euro"].forEach(function(k){delete c[k]});
+  if(D3Rem.vrn(c.plate)!==plateKey)["make","model","modelFix","odometer","odometerDate","odometerUnit","garageBookings","garageBookingDrafts","year","co2","bhp","tq","s060","mph","kg","specSrc","ves","watch","firstUsedDate","firstUsedApprox","euro"].forEach(function(k){delete c[k]});
   if(looked.engine) c.engine = looked.engine;
   ["make","model","odometer","odometerDate","odometerUnit"].forEach(function(k){if(looked[k])c[k]=looked[k]});
   if(looked.plate){ c.motChecked = Date.now(); }
@@ -683,7 +694,7 @@ function syncDates(){
         return;
       }
       target.motChecked=Date.now();
-      if(info.make)target.make=info.make;if(info.model)target.model=info.model;
+      if(info.make)target.make=info.make;if(info.model)target.model=(target.modelFix&&String(info.model).toUpperCase()===String(target.modelFix.from).toUpperCase())?target.modelFix.to:info.model;
       var latest=(info.tests||[]).slice().sort(function(a,b){return String(b.completedDate||"").localeCompare(String(a.completedDate||""))})[0];
       if(latest&&latest.odometerValue){target.odometer=latest.odometerValue;target.odometerDate=String(latest.completedDate||"").slice(0,10);target.odometerUnit=latest.odometerUnit||"mi";}
       var exp="";

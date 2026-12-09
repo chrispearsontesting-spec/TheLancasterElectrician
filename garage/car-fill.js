@@ -91,7 +91,7 @@
     return near;
   }
   function choose(cands, year, co2) {
-    if (!cands.length) return { fields: {}, variant: "", options: [], exact: false, n: 0 };
+    if (!cands.length) return { fields: {}, variant: "", options: [], exact: false, n: 0, rows: [] };
     var top = cands[0], near = cands.filter(function (r) { return r[5] === top[5] && r[4] === top[4]; });
     year = +year || 0;
     if (year) { var inYear = near.filter(function (r) { return r[2] <= year && year <= (r[3] || r[2] + 7); }); if (inYear.length) near = inYear; }
@@ -114,7 +114,32 @@
       near.forEach(function (r) { var k = r[6]; if (k && !seen[k] && options.length < 6) { seen[k] = 1; options.push({ label: hpLabel(r[1] || (r[5] + " cc")), bhp: r[6], row: r }); } });
       options.sort(function (a, b) { return a.bhp - b.bhp; });
     }
-    return { fields: fields, variant: one && near.length === 1 ? top[1] : "", options: options, exact: one, n: near.length };
+    return { fields: fields, variant: one && near.length === 1 ? top[1] : "", options: options, exact: one, n: near.length, rows: near };
+  }
+  /* What is this car really called? DVLA names a performance version by its base model (S4 is "A4", M3 is "3 SERIES").
+     ch = choose(...) result (ch.rows are the spec rows that fit this car). q = {make, model, year, cc, fuel, co2, bhp(optional, official)}.
+     Returns null when the DVLA name already fits (or nothing related fits), else
+       { from: "A4", model: "S4", confident: bool, options: ["S4"] }
+     confident only when ONE related model fits, the year is inside its years, the engine is within 25 cc, the fuel is known and matches,
+     the car's own CO2 (needed) is within 30 g/km of a row, and official power (if known) is within 12%. Otherwise it is only a suggestion. */
+  function identify(q, ch) {
+    var rows = (ch && ch.rows) || [];
+    if (!rows.length || !q || !q.model) return null;
+    var al = aliases(q.make, q.model), names = {}, order = [];
+    rows.forEach(function (r) { var k = tidy(r[0]); if (k && !names[k]) { names[k] = r[0]; order.push(k); } });
+    if (order.some(function (k) { return al.indexOf(k) >= 0; })) return null; /* the DVLA name is one of the answers: keep it */
+    order = order.filter(function (k) { return related(al, k); });
+    if (!order.length) return null;
+    var year = +q.year || 0, cc = +q.cc || 0, co2 = +q.co2 || 0, bhp = +q.bhp || 0, fu = fuelCode(q.fuel);
+    var inRows = order.length === 1 ? rows.filter(function (r) { return tidy(r[0]) === order[0]; }) : [];
+    var sure = order.length === 1 && inRows.length > 0 && year > 0 && cc > 0 && fu !== "O" && co2 > 0 &&
+      inRows.every(function (r) {
+        var y1 = r[3] || r[2] + 7;
+        return r[2] && year >= r[2] && year <= y1 && r[5] && Math.abs(r[5] - cc) <= 25 && (!r[4] || r[4] === fu || (fu === "H" && r[4] === "P"));
+      }) &&
+      (!inRows.some(function (r) { return r[13] > 0; }) || inRows.some(function (r) { return r[13] > 0 && Math.abs(r[13] - co2) <= 30; })) &&
+      (!bhp || inRows.every(function (r) { return !r[6] || Math.abs(r[6] - bhp) <= bhp * 0.12; }));
+    return { from: String(q.model), model: names[order[0]], confident: !!sure, options: order.slice(0, 4).map(function (k) { return names[k]; }) };
   }
   /* A chosen option: take every number from that row. */
   function useOption(opt) { return { fields: fromRow(opt.row), variant: opt.row[1] || "", options: [], exact: true, n: 1 }; }
@@ -137,6 +162,6 @@
   }
   function mpgFromCo2(co2, fuel) { var L = root.MpgLookup; if (!L || !L.officialFromCo2) return 0; var r = L.officialFromCo2(co2, L.fuelFamily ? L.fuelFamily(fuel) : fuel, "NEDC"); return r ? r.official : 0; }
 
-  var api = { related: related, FIELDS: FIELDS, LABEL: LABEL, normMake: normMake, slug: slug, fuelCode: fuelCode, candidates: candidates, choose: choose, narrowByCo2: narrowByCo2, useOption: useOption, fromRow: fromRow, merge: merge, officialFrom: officialFrom, mpgFromCo2: mpgFromCo2 };
+  var api = { related: related, FIELDS: FIELDS, LABEL: LABEL, normMake: normMake, slug: slug, fuelCode: fuelCode, candidates: candidates, choose: choose, identify: identify, narrowByCo2: narrowByCo2, useOption: useOption, fromRow: fromRow, merge: merge, officialFrom: officialFrom, mpgFromCo2: mpgFromCo2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.D3CarFill = api;
 })(typeof window !== "undefined" ? window : globalThis);

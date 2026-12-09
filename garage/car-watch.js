@@ -47,10 +47,11 @@
   /* The car as the tax / clean air helpers want it: DVLA facts first, then what's typed in. */
   function info(c){
     c=c||{}; var v=c.ves||{};
-    var fd=String(c.firstUsedDate||c.regDate||c.firstUsed||"").slice(0,10)||(v.reg?v.reg+"-01":"");
+    var fd=String(c.firstUsedDate||c.regDate||c.firstUsed||"").slice(0,10), approx=false;
+    if(!fd&&v.reg){ fd=v.reg+"-01"; approx=true; } /* DVLA only gives the month of first registration */
     return {plate:c.plate, make:c.make, model:c.model, name:c.name, nick:c.nick, body:c.body,
       fuel:v.fuel||c.fuel||"", euro:v.euro||c.euro||"", co2:v.co2!=null?v.co2:(c.co2!=null?c.co2:null),
-      engine:v.cc||c.engine||null, firstUsedDate:fd, year:c.year||v.year||null};
+      engine:v.cc||c.engine||null, firstUsedDate:fd, firstUsedApprox:approx, year:c.year||v.year||null};
   }
   function fetchVes(plate){
     var proxy=String(root.MOT_PROXY||"").replace(/\/$/,""); plate=vrn(plate);

@@ -113,7 +113,7 @@ window.vedAnnual=function(car,now){
       if(kb&&unsure){ exact=false; why="Over "+kMax+" g/km: band K ("+gbp(kb[2])+") if first registered before 23 March 2006, otherwise band "+letter+" ("+gbp(amt)+"). Check the date on your V5C."; }
       else if(kb&&pre06){ amt=kb[2]; letter="K"; why="Band K: "+co2+" g/km, but first registered before 23 March 2006, so the lower band K rate applies."; }
     }
-    if(!why) why=(zero?"Electric cars pay band A from April 2025.":"Band "+letter+" for "+co2+" g/km, cars registered March 2001 to March 2017. Hybrids and other fuels pay the same.");
+    if(!why) why=(zero?"Electric cars pay band A from April 2025.":"Band "+letter+" for "+co2+" g/km (cars registered March 2001 to March 2017)."+(/hybrid|phev|gas|lpg|bi-fuel|ethanol|bio/.test(fuel)?" Hybrid and alternative-fuel cars pay the same as petrol.":""));
     return out({amount:amt,band:"Band "+letter,why:why,exact:exact});
   }
   /* 1 April 2017 on: standard rate from the second payment */
@@ -133,7 +133,8 @@ window.vedAnnual=function(car,now){
       firstTxt="First 12 months by CO₂: "+gbp(fy)+(diesel&&!car.rde?" (more if the diesel is not RDE2)":"")+". "; }
     else firstTxt="The first 12 months are taxed by CO₂. ";
   }
-  var common=(zero?"Electric cars pay the standard rate from April 2025. ":"Hybrids and other fuels pay the same as petrol. ");
+  var alt=/hybrid|phev|gas|lpg|bi-fuel|ethanol|bio/.test(fuel);
+  var common=(zero?"Electric cars pay the standard rate from April 2025. ":(alt?"Hybrid and alternative-fuel cars pay the same as petrol. ":""));
   var res;
   if(!win||(lp>0&&lp<=lim)) res=out({amount:std,band:"Standard rate",why:firstTxt+common+"Standard rate from year 2.",exact:!edge&&!firstMaybe&&zeroOk!==null});
   else if(lp>lim) res=out({amount:std+ext,band:"Standard + extra",why:firstTxt+"List price over "+gbp(lim)+": extra "+gbp(ext)+" a year for years 2 to 6.",exact:sure});

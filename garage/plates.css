@@ -9,6 +9,7 @@
   --pl-bg:#F7C600; --pl-fg:#111111; --pl-edge:#111111;
   --pl-tex:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .55 0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
   --pl-texo:.16;
+  --pl-shift:-.03em;
   --pl-font:"T3 Plate","Barlow Condensed","Arial Narrow",Arial,sans-serif;
 }
 html[data-plate="front"],.t3-plate--front{--pl-bg:#F4F4F1;--pl-fg:#111111;--pl-edge:#111111;--pl-tex:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .5 0'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");--pl-texo:.12}
@@ -20,7 +21,7 @@ html[data-plate="classic"],.t3-plate--classic{--pl-bg:#0C0C0D;--pl-fg:#E4E6E9;--
   padding:0 .2em;border-radius:.05em;background-color:var(--pl-bg);color:var(--pl-fg);font-family:var(--pl-font);font-weight:700;line-height:1;
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;white-space:nowrap;font-variant-ligatures:none;box-shadow:0 0 0 1px rgba(0,0,0,.45)}
 .t3-plate--classic{box-shadow:0 0 0 1px rgba(255,255,255,.16)}
-.t3-plate__reg{position:relative;z-index:1;font-size:1.0167em;letter-spacing:.099em;margin-right:-.099em;text-transform:uppercase}
+.t3-plate__reg{position:relative;z-index:1;font-size:1.0167em;letter-spacing:.099em;margin-right:-.099em;text-transform:uppercase;transform:translateY(var(--pl-shift,0))}
 /* matt reflective grain, then the thin border just inside the edge */
 .t3-plate::before{content:"";position:absolute;inset:0;background:var(--pl-tex);opacity:var(--pl-texo);pointer-events:none;border-radius:inherit}
 .t3-plate::after{content:"";position:absolute;inset:.035em;border:max(1px,.0135em) solid var(--pl-edge);border-radius:.03em;pointer-events:none;opacity:.9}
@@ -31,6 +32,6 @@ html .plate,html .gPlate{font-size:26px;height:1em;min-width:4.685em;display:inl
   padding:0 .2em;border:0;border-radius:.05em;background-color:var(--pl-bg);color:var(--pl-fg);font-family:var(--pl-font);font-weight:700;line-height:1;vertical-align:middle;
   box-shadow:0 0 0 1px rgba(0,0,0,.45);white-space:nowrap}
 html .plate .uk,html .gPlate .uk,.ukStrip{display:none !important}
-html .plate .reg,html .gPlate .reg{position:relative;z-index:1;background:none;color:inherit;padding:0;font-size:1.0167em;letter-spacing:.099em;margin-right:-.099em;font-family:inherit;font-weight:700;display:inline-block;text-transform:uppercase}
+html .plate .reg,html .gPlate .reg{transform:translateY(var(--pl-shift,0));position:relative;z-index:1;background:none;color:inherit;padding:0;font-size:1.0167em;letter-spacing:.099em;margin-right:-.099em;font-family:inherit;font-weight:700;display:inline-block;text-transform:uppercase}
 html .plate::before,html .gPlate::before{content:"";position:absolute;inset:0;background:var(--pl-tex);opacity:var(--pl-texo);pointer-events:none;border-radius:inherit}
 html .plate::after,html .gPlate::after{content:"";position:absolute;inset:.035em;border:max(1px,.0135em) solid var(--pl-edge);border-radius:.03em;pointer-events:none;opacity:.9}

@@ -178,7 +178,7 @@
       "#cheapFuel .cf-kicker{margin:0 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#8a8a8e}" +
       "#cheapFuel .cf-price{margin:0;font-size:32px;font-weight:700;letter-spacing:-.03em;line-height:1.1}" +
       "#cheapFuel .cf-meta{margin:8px 0 0;font-size:14px;color:#c7c7cc;line-height:1.45}" +
-      /* Distance slider 1-50 miles (replaces the 3/5/10/20 chips) */
+      /* Distance slider 1-30 miles (replaces the 3/5/10/20 chips) */
       "#cheapFuel .cf-rad{margin:16px 0 2px}" +
       "#cheapFuel .cf-rad-t{margin:0 0 2px;font-size:19px;font-weight:650;letter-spacing:-.02em;color:#f2f2f2}" +
       "#cheapFuel .cf-rad input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;padding:0;background:transparent;cursor:pointer;--p:8%}" +
@@ -301,7 +301,7 @@
 
   function milesText(n) { return "Within " + n + (n === 1 ? " mile" : " miles"); }
   function setMiles(n) {
-    n = Math.max(1, Math.min(50, Math.round(Number(n) || 5)));
+    n = Math.max(1, Math.min(30, Math.round(Number(n) || 5)));
     state.miles = n;
     var sl = $("cfRad");
     if (!sl) return;
@@ -839,8 +839,8 @@
       fuelBox() +
       "<div class='cf-rad'>" +
         "<p class='cf-rad-t' id='cfRadT'>Within " + state.miles + (state.miles === 1 ? " mile" : " miles") + "</p>" +
-        "<input type='range' id='cfRad' min='1' max='50' step='1' value='" + state.miles + "' aria-label='Search distance in miles' aria-valuetext='Within " + state.miles + " miles'>" +
-        "<div class='cf-rad-e' aria-hidden='true'><span>1 mile</span><span>50 miles</span></div>" +
+        "<input type='range' id='cfRad' min='1' max='30' step='1' value='" + state.miles + "' aria-label='Search distance in miles' aria-valuetext='Within " + state.miles + " miles'>" +
+        "<div class='cf-rad-e' aria-hidden='true'><span>1 mile</span><span>30 miles</span></div>" +
       "</div>" +
       brandBox() +
       "<a class='cf-go' id='cfGo' target='_blank' rel='noopener' aria-disabled='true'>Take me to the cheapest</a>" +
@@ -865,7 +865,7 @@
         "<div id='cfMap' role='application' aria-label='Map of nearby stations'></div>" +
       "</div>";
 
-    // Distance slider (1-50 miles): the label follows the thumb; the search runs once the thumb is let go.
+    // Distance slider (1-30 miles): the label follows the thumb; the search runs once the thumb is let go.
     var rad = $("cfRad"), radT = null;
     rad.addEventListener("input", function () { setMiles(rad.value); });
     rad.addEventListener("change", function () {

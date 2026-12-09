@@ -58,9 +58,11 @@ try {
   step("Save writes the same gt.garage fields");
   await p.click("#btnEdit"); await p.waitForTimeout(1500);
   assert.ok(await p.isVisible("#carProfile") && !(await p.isVisible("#fName")) && (await p.innerText("#carProfile")).includes("170"), "saved car opens on the card");
+  assert.ok(await p.isVisible("#btnDelete"), "Delete car is shown when editing a saved car");
   await p.click("#btnClose");
   await p.click("#btnAdd"); await p.waitForTimeout(500);
   assert.ok(!(await p.isVisible("#carProfile")) && await p.isVisible("#fName"), "a new Add car starts as the plain form");
+  assert.ok(!(await p.isVisible("#btnDelete")), "Delete car is not shown in Add mode");
   await p.fill("#fPlate", "ZZ99ZZZ"); await p.click("#btnLookup"); await p.waitForTimeout(1500);
   assert.ok(!(await p.isVisible("#carProfile")) && await p.isVisible("#fName"), "unknown plate: no card, boxes stay");
   step("saved car opens on the card; unknown plate falls back to the plain form");

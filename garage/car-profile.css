@@ -36,3 +36,6 @@
 .panel.cpOn:not(.cpEditing) .cpFields,.panel.cpOn:not(.cpEditing) #gSpecs{display:none}
 .panel.cpOn #foundDetails{display:none!important}
 .panel.cpOn #plateHint{display:none}
+
+/* Add mode never offers Delete car (ui.css .btn.wide display !important was overriding the inline hide) */
+#sheet[data-mode="add"] #btnDelete{display:none !important}

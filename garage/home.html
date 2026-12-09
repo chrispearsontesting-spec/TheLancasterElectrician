@@ -79,6 +79,7 @@ html.duesOpen,html.duesOpen body{overflow:hidden}
 .sheet{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);padding:calc(18px + env(safe-area-inset-top,0px)) 14px calc(18px + env(safe-area-inset-bottom,0px));overflow:auto;z-index:20;-webkit-overflow-scrolling:touch}
 .sheet.on{display:block}
 .panel{background:#141416;border-radius:18px;padding:16px 14px 18px;max-width:440px;margin:0 auto;overflow:visible}#sheet .panel>h2{margin:2px 0 14px;padding-top:2px}
+#sheet{padding:0;background:#141416}#sheet .panel{max-width:none;border-radius:0;min-height:100%;padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(24px + env(safe-area-inset-bottom,0px))}
 .fGroup{background:#0f1012;border:1px solid #1f2125;border-radius:14px;padding:4px 12px 12px;margin:12px 0}
 .fHead{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:#cfd2d6;font-weight:600;margin:10px 0 2px;list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px}
 summary.fHead::-webkit-details-marker{display:none}
@@ -463,7 +464,6 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 <div class="card hide" id="dues"></div>
 </div>
 <div id="watchAlerts"></div>
-<section id="carFacts" class="cfCard" hidden aria-label="Road tax and clean air zones"></section>
 <nav class="appGrid" id="appGrid" aria-label="Trac3 apps">
 <a class="app" href="drive.html?v=6" data-g="rec"><span class="ring"></span><span class="al">Record journey</span></a>
 <a class="app" href="dashcam.html?v=3" data-g="dashcam"><span class="ring"></span><span class="al">Dashcam</span></a>
@@ -600,7 +600,7 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./ved.js?v=4"></script>
 <script src="./car-watch.js?v=2"></script>
 <script src="plate-fill.js?v=2"></script>
-<script src="./car-fill.js?v=3"></script>
+<script src="./car-fill.js?v=4"></script>
 <script src="./car-fill-ui.js?v=3"></script>
 <script src="./car-profile.js?v=1"></script>
 <script src="./reminders-core.js?v=6"></script>
@@ -610,7 +610,6 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./backup-remind.js?v=2"></script>
 <script src="./swipe-cars.js?v=1"></script>
 <script src="./home-app.js?v=122"></script>
-<script src="./car-facts.js?v=1"></script>
 <script src="./wallet-store.js?v=2"></script>
 <script src="./wallet-lock.js?v=3"></script>
 <script src="./tax-renew.js?v=2"></script>

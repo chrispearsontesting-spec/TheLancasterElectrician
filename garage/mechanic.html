@@ -393,7 +393,7 @@ function niceErr(e){ var m=String((e&&e.message)||""), st=e&&e.status;
   $("editShow").href="showcase-edit.html?car="+idx;
   async function pickMode(m){
     reload(); if((m==="show")===showMode()) return;
-    if(m==="show"&&!(car.showId&&car.showPublished)){ ctlSay(""); $("regStatus").textContent="Publish your showcase first, then switch to Show mode."; $("regStatus").className="status bad"; $("showCard").scrollIntoView({behavior:"smooth",block:"center"}); return; }
+    if(m==="show"&&!(car.showId&&car.showPublished)){ location.href="showcase-edit.html?car="+idx; return; }
     $("modeMech").disabled=$("modeShow").disabled=true;
     try{ await U.setMode(idx,m); reload(); $("regStatus").textContent=m==="show"?"Show mode on. The same QR now opens your showcase.":"Mechanic mode on. Your mechanic can send work again."; $("regStatus").className="status good"; }
     catch(e){ $("regStatus").textContent="Couldn't switch: "+niceErr(e); $("regStatus").className="status bad"; }

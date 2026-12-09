@@ -461,9 +461,13 @@ body>h1{font-size:18px !important;margin:12px 2px 2px !important}
     var bad2=d.socials.filter(function(v){return v.url&&!P.social(v.url)}).length;
     if(bad2){ say("pubStatus","Fix or remove the social link"+(bad2>1?"s":"")+" that aren't a single Instagram or Facebook post.","bad"); $("socials").scrollIntoView({block:"center"}); return; }
     $("pub2").disabled=true;
+    var c1=U.garage().cars[idx]||{}, wasLive=!!(c1.showId&&c1.showPublished);
     try{
       var r=await S.publish(idx,function(t){ say("pubStatus",t); $("saveStatus").textContent=t; });
-      say("pubStatus","Published. Photo space used: "+(r.photoBytes/1048576).toFixed(1)+" of 15 MB.","good"); $("saveStatus").textContent="Published.";
+      var qrMsg="";
+      // First publish: the car's QR shows this card straight away. Mechanic mode (QR page) turns uploads back on.
+      if(!wasLive){ var c2=U.garage().cars[idx]||{}; if(c2.upId&&c2.upMode!=="show"){ try{ await U.setMode(idx,"show"); qrMsg=" Your QR now opens this card. Turn on Mechanic mode when your car goes in for work."; }catch(_){} } }
+      say("pubStatus","Published. Photo space used: "+(r.photoBytes/1048576).toFixed(1)+" of 15 MB."+qrMsg,"good"); $("saveStatus").textContent="Published.";
     }catch(e){ say("pubStatus","Couldn't publish: "+e.message,"bad"); $("saveStatus").textContent="Not published: "+e.message; }
     $("pub2").disabled=false; paintPub();
   }

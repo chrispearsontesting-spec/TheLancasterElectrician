@@ -29,6 +29,19 @@
     if (mk === "MERCEDES-BENZ" && (t = /^(CLA|CLS|GLA|GLB|GLC|GLE|GLS|SLK|SLC|SL)\s?\d*/.exec(m))) out.push(t[1] === "SLK" ? "SLK" : t[1] + (/^(CLA|CLS|SLK|SLC|SL)$/.test(t[1]) ? "" : " CLASS"), t[1]);
     return out.filter(function (x, i) { return x && out.indexOf(x) === i; });
   }
+  function digitsOf(m) { var t = /(\d+)/.exec(String(m).replace(/ SERIES$/, " SERIES")); return t ? t[1] : ""; }
+  function related(al, rm) {
+    var base = al[0], first = base.split(" ")[0], d = digitsOf(base.replace(/\b(19|20)\d\d\b/g, ""));
+    if (!rm || rm === base) return false;
+    var rmD = digitsOf(rm), rmLetters = rm.replace(/[^A-Z]/g, "");
+    // same model number: A4 -> S4 / RS4 / RS 4, 3 SERIES -> M3, 911 -> 911 TURBO
+    if (d && rmD === d && rmLetters.length <= 4 && /^(S|RS|M|R|SQ|RSQ|AMG|GT|GTI|ST|TURBO|N|JCW|TYPE R|VXR|SRT|SVR)?\s?\d/.test(rm.replace(/ SERIES$/, ""))) return true;
+    if (d && rmD === d && rm.indexOf(base) === 0) return true;
+    // same first word: GOLF -> GOLF GTI / GOLF R, FOCUS -> FOCUS ST / RS, C CLASS -> C 63 AMG
+    if (first.length >= 3 && rm.split(" ")[0] === first) return true;
+    if (/^[A-Z] CLASS$/.test(base) && new RegExp("^" + first + " ?\\d{2,3}\\b").test(rm)) return true;
+    return false;
+  }
   /* Rows that could be this car, best fit first. q = {make, model, year, cc, fuel, co2}. */
   function candidates(rows, q) {
     var al = aliases(q.make, q.model), fu = fuelCode(q.fuel), year = +q.year || 0, cc = +q.cc || 0, co2 = +q.co2 || 0;
@@ -44,9 +57,16 @@
     for (i = 0; i < al.length && !out.length; i++) { var a = al[i]; out = rows.filter(function (r) { return tidy(r[0]) === a && fits(r); }); tier = i; }
     if (!out.length) { var k = al[1] || al[0]; out = rows.filter(function (r) { return tidy(r[0]).indexOf(k + " ") === 0 && fits(r); }); tier = 3; }
     if (!out.length) { var tok = al[0].replace(/ /g, ""); if (tok.length >= 3) { out = rows.filter(function (r) { return (tidy(r[0]) + tidy(r[1])).replace(/ /g, "").indexOf(tok) >= 0 && fits(r); }); tier = 4; } }
+    /* DVLA often names a performance version by its base model (an Audi S4 4.2 V8 is "A4", an M3 is "3 SERIES", a Golf R is "GOLF").
+       Nothing fits on model + engine size, so try the same make's sister models (same number or same first word: S4/RS4, M3,
+       GOLF GTI, FOCUS ST, C 63 AMG...) that fit the engine size, year and fuel. Unrelated models are never used. */
+    if (cc && !out.some(function (r) { return r[5] > 0 && r[6] > 0; })) { /* nothing with a known engine size: rows with no cc can't tell a 2.0 from a 4.0 */
+      var sis = rows.filter(function (r) { return r[5] > 0 && r[6] > 0 && related(al, tidy(r[0])) && fits(r); });
+      if (sis.length) { out = sis; tier = 6; }
+    }
     return out.map(function (r) {
       var y0 = r[2], y1 = r[3] || (y0 + 7), mid = (y0 + y1) / 2;
-      var d = (cc && r[5] ? Math.abs(r[5] - cc) : 30) + (co2 && r[13] ? Math.abs(r[13] - co2) * 1.5 : 0) + (year ? Math.abs(year - mid) * 0.3 : 0) + tier;
+      var d = (cc && r[5] ? Math.abs(r[5] - cc) : 30) + (co2 && r[13] ? Math.abs(r[13] - co2) * 1.5 : 0) + (year && y0 ? Math.abs(year - mid) * 0.3 : (year ? 3 : 0)) + tier;
       return { row: r, d: d };
     }).sort(function (a, b) { return a.d - b.d; }).map(function (x) { return x.row; });
   }
@@ -86,7 +106,7 @@
       if (!vals.length) return;
       var lo = Math.min.apply(0, vals), hi = Math.max.apply(0, vals);
       var tol = f === "tank" ? 0.1 : f === "kg" ? 0.04 : 0.06;
-      if (hi - lo <= lo * tol || (one && near.length === 1)) fields[f] = f === "tq" ? Math.round(median(vals) * NM_TO_LBFT) : Math.round(median(vals) * 10) / 10;
+      if (hi - lo <= lo * tol || (one && near.length === 1) || (one && bhps.length && (f === "s060" || f === "kg" || f === "mph" || f === "tank") && hi - lo <= lo * 0.2)) fields[f] = f === "tq" ? Math.round(median(vals) * NM_TO_LBFT) : f === "kg" ? Math.round(median(vals)) : Math.round(median(vals) * 10) / 10;
     });
     var options = [];
     if (!one) {
@@ -117,6 +137,6 @@
   }
   function mpgFromCo2(co2, fuel) { var L = root.MpgLookup; if (!L || !L.officialFromCo2) return 0; var r = L.officialFromCo2(co2, L.fuelFamily ? L.fuelFamily(fuel) : fuel, "NEDC"); return r ? r.official : 0; }
 
-  var api = { FIELDS: FIELDS, LABEL: LABEL, normMake: normMake, slug: slug, fuelCode: fuelCode, candidates: candidates, choose: choose, narrowByCo2: narrowByCo2, useOption: useOption, fromRow: fromRow, merge: merge, officialFrom: officialFrom, mpgFromCo2: mpgFromCo2 };
+  var api = { related: related, FIELDS: FIELDS, LABEL: LABEL, normMake: normMake, slug: slug, fuelCode: fuelCode, candidates: candidates, choose: choose, narrowByCo2: narrowByCo2, useOption: useOption, fromRow: fromRow, merge: merge, officialFrom: officialFrom, mpgFromCo2: mpgFromCo2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.D3CarFill = api;
 })(typeof window !== "undefined" ? window : globalThis);

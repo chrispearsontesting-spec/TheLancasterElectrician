@@ -1,3 +1,25 @@
+/* DVLA vehicle record via the garage server's /ves route (free). One request per plate per minute, shared by the
+   Add car lookup and Populate details. */
+(function () {
+  var memo = {};
+  window.d3Ves = function (plate) {
+    var raw = String(plate || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), p = String(window.MOT_PROXY || "").replace(/\/$/, "");
+    if (!raw || !p) return Promise.resolve(null);
+    var m = memo[raw];
+    if (m && Date.now() - m.t < 60000) return m.p;
+    var pr = fetch(p + "/ves?plate=" + encodeURIComponent(raw)).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
+    memo[raw] = { t: Date.now(), p: pr };
+    return pr;
+  };
+  function title(s) { s = String(s || "").trim(); return s.length <= 3 ? s.toUpperCase() : s.toLowerCase().replace(/(^|[\s-])([a-z])/g, function (a, b, c) { return b + c.toUpperCase(); }); }
+  function fuelOf(f) { f = String(f || "").toLowerCase(); return /diesel/.test(f) ? "diesel" : /electric|bev/.test(f) ? "electric" : /hybrid|phev/.test(f) ? "hybrid" : /petrol|gasoline/.test(f) ? "petrol" : ""; }
+  /* DVLA reply -> the same shape as the MOT lookup (no model: DVLA doesn't give it). */
+  window.d3VesInfo = function (v, raw) {
+    if (!v || !v.make) return null;
+    var mk = title(v.make), mot = String(v.motExpiryDate || "").slice(0, 10);
+    return { name: mk, make: mk, model: "", fuel: fuelOf(v.fuelType), year: +v.yearOfManufacture || null, mot: mot, plate: raw, engine: +v.engineCapacity || null, src: "dvla", odometer: "", odometerDate: "", odometerUnit: "mi" };
+  };
+})();
 window.fillFromPlate = function (plate, done) {
   var raw = String(plate || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!raw || !window.fetchMotVehicle) {
@@ -6,7 +28,11 @@ window.fillFromPlate = function (plate, done) {
   }
   window.fetchMotVehicle(raw).then(function (info) {
     if (!info || !info.ok || !info.name) {
-      if (done) done(null);
+      // Backup: the DVLA record (make, year, engine, fuel) when there's no MOT history yet or that lookup fails.
+      window.d3Ves(raw).then(function (v) {
+        var d = window.d3VesInfo(v, raw);
+        if (done) done(d);
+      });
       return;
     }
     var exp = "";

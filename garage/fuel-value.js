@@ -54,7 +54,19 @@
      Unknown = 50 L. Asked once (tankAsked). Litres chosen on the gauge are remembered in gt.fuelLitres. ---- */
   var DEFAULT_TANK = 50;
   function tankOf(car){ var n = +(car && (car.tank || car.tankL || car.tankLitres || car.fuelTank)); return n >= 10 && n <= 200 ? Math.round(n) : 0; }
-  function tankSize(car){ return tankOf(car) || DEFAULT_TANK; }
+  /* No tank figure saved: a rough size from the engine (cc) and type, so the saving is close enough until it's set. */
+  function tankGuess(car){
+    if (!car) return 0;
+    var cc = +(car.engine || car.cc || 0), f = String(car.fuel || "").toLowerCase(), t = String(car.vtype || car.type || car.bodyType || "").toLowerCase();
+    if (/electric/.test(f)) return 0;
+    if (/van|n1|pick/.test(t)) return 75;
+    if (!(cc > 0)) return 0;
+    return cc < 1100 ? 40 : cc < 1500 ? 45 : cc < 1900 ? 52 : cc < 2600 ? 60 : cc < 3600 ? 68 : 80;
+  }
+  function tankSize(car){ return tankOf(car) || tankGuess(car) || DEFAULT_TANK; }
+  /* Fill slider: litres = fraction of the tank x tank size; saving (pounds) = litres x (comparison p/L - station p/L) / 100. */
+  function fillLitres(frac, tank){ frac = Math.max(0, Math.min(1, +frac || 0)); return Math.round(frac * (+tank || 0)); }
+  function fillSaving(litres, refPpl, stationPpl){ return Math.round((+litres || 0) * ((+refPpl || 0) - (+stationPpl || 0))) / 100; }
   function clampLitres(l, tank){ l = Math.round(+l); if (!(l >= 0)) l = 0; return Math.min(l, tank); }
   function garageStore(){ try { var g = JSON.parse(localStorage.getItem("gt.garage") || "null"); return g && g.cars ? g : null; } catch (e) { return null; } }
   function curCar(){ var g = garageStore(); return g ? (g.cars[g.i] || g.cars[0] || null) : null; }
@@ -72,6 +84,6 @@
     for (var i = 0; i < t.length; i++) if (Math.abs(f - t[i][0]) < 0.02) return t[i][1];
     return Math.round(f * 100) + "% of tank";
   }
-  var api = { DEFAULT_TANK: DEFAULT_TANK, tankOf: tankOf, tankSize: tankSize, clampLitres: clampLitres, curCar: curCar, saveTank: saveTank, skipTank: skipTank, readLitres: readLitres, saveLitres: saveLitres, fracLabel: fracLabel, best: best, haversine: haversine, roadMiles: roadMiles, minutes: minutes, defaultMpg: defaultMpg, ROAD: ROAD, DEFAULT_LITRES: DEFAULT_LITRES };
+  var api = { DEFAULT_TANK: DEFAULT_TANK, tankOf: tankOf, tankSize: tankSize, tankGuess: tankGuess, fillLitres: fillLitres, fillSaving: fillSaving, clampLitres: clampLitres, curCar: curCar, saveTank: saveTank, skipTank: skipTank, readLitres: readLitres, saveLitres: saveLitres, fracLabel: fracLabel, best: best, haversine: haversine, roadMiles: roadMiles, minutes: minutes, defaultMpg: defaultMpg, ROAD: ROAD, DEFAULT_LITRES: DEFAULT_LITRES };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.D3FuelValue = api;
 })(typeof window !== "undefined" ? window : this);

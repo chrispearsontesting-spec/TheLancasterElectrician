@@ -350,6 +350,9 @@ function showFound(info){
   if(hint) hint.textContent="";
   window.applyPlateFields(info,{fuel:"fFuel",mot:"fMot"});
   if(window.D3CarProfile) try{ D3CarProfile.onFound(info); }catch(e){}
+  if(info.src==="dvla"&&hint) hint.textContent="Found on the DVLA record. Add the model to Car name.";
+  // Fill in the car's details straight away (no button). Anything you typed stays.
+  if(window.D3CarFillUI) setTimeout(function(){ try{ D3CarFillUI.run({auto:true}); }catch(e){} },0);
 }
 function doLookup(){
   var plate=document.getElementById("fPlate").value;

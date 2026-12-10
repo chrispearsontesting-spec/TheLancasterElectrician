@@ -693,15 +693,15 @@
     });
   }
 
-  // ---- Best value: fuel-gauge slider (E left -> F right) = how full your tank is now. ----
-  // Litres to buy = (1 - level) x tank size. Saving = (UK average p/L - station p/L) x litres / 100.
+  // ---- Best value: fill slider (0 left -> Full right) = how much of the tank you are filling. ----
+  // Litres = fill x tank size. Saving = (UK average p/L - station p/L) x litres / 100 (nearby average if the UK one is missing).
   // UK average: D3Fuel.fetchAvg() = the garage server's /fuel-avg (UK Fuel Finder daily average), cached on the phone for a day.
-  var gaugeLevel = 0;      // 0 = E (empty: buy a full tank) .. 1 = F (full: buy nothing)
+  var gaugeLevel = 1;      // fill fraction: 0 = nothing .. 1 = a full tank
   var ukAvg = null;        // {price, label, date}
   var ukAvgAsked = false, ukAvgFailed = false;
   function carInfo() {
     var car = window.D3FuelValue ? D3FuelValue.curCar() : null;
-    return { tank: window.D3FuelValue ? D3FuelValue.tankSize(car) : 50, known: !!(car && D3FuelValue.tankOf(car)) };
+    return { tank: window.D3FuelValue ? D3FuelValue.tankSize(car) : 50, known: !!(car && D3FuelValue.tankOf(car)), est: !!(car && window.D3FuelValue && !D3FuelValue.tankOf(car) && D3FuelValue.tankGuess && D3FuelValue.tankGuess(car)) };
   }
   function plainName(s) {
     var who = String(s.brand || "Station").trim() || "Station";
@@ -709,11 +709,11 @@
     return where ? who + ", " + where : who;
   }
   function levelLabel(f) {
-    var t = [[0, "E"], [0.25, "\u00bc"], [0.5, "\u00bd"], [0.75, "\u00be"], [1, "F"]];
+    var t = [[0, "0"], [0.25, "\u00bc"], [0.5, "\u00bd"], [0.75, "\u00be"], [1, "Full"]];
     for (var i = 0; i < t.length; i++) if (Math.abs(f - t[i][0]) < 0.005) return t[i][1];
     return Math.round(f * 100) + "%";
   }
-  function litresToBuy() { return Math.round((1 - gaugeLevel) * carInfo().tank); }
+  function litresToBuy() { return window.D3FuelValue && D3FuelValue.fillLitres ? D3FuelValue.fillLitres(gaugeLevel, carInfo().tank) : Math.round(gaugeLevel * carInfo().tank); }
   function loadUkAvg() {
     if (ukAvgAsked || !(window.D3Fuel && D3Fuel.fetchAvg)) return;
     ukAvgAsked = true;
@@ -730,9 +730,15 @@
   }
   // UK average for the fuel type currently selected on the page.
   function ukAvgNow() {
-    if (!ukAvg || !(window.D3Fuel && D3Fuel.priceFrom)) return null;
+    if (!ukAvg || !(window.D3Fuel && D3Fuel.priceFrom)) return nearAvg();
     var g = fuelParam(), price = D3Fuel.priceFrom(ukAvg, g), t = D3Fuel.typeOf ? D3Fuel.typeOf(g) : null;
-    return price > 0 ? { price: price, label: t ? t.label : "" } : null;
+    return price > 0 ? { price: price, label: t ? t.label : "" } : nearAvg();
+  }
+  // Backup comparison: the average of the stations found nearby (same fuel).
+  function nearAvg() {
+    var ps = allStations().map(function (x) { return +x.price; }).filter(function (n) { return n > 0; });
+    if (ps.length < 2) return null;
+    return { price: ps.reduce(function (a, b) { return a + b; }, 0) / ps.length, label: "", near: true };
   }
   function money(n) { return "\u00a3" + Math.abs(n).toFixed(2); }
   function paintGauge() {
@@ -741,9 +747,9 @@
     sl.value = String(Math.round(pct));
     sl.style.setProperty("--p", pct + "%");
     var litres = litresToBuy();
-    sl.setAttribute("aria-valuetext", "Tank " + levelLabel(gaugeLevel) + ", buying " + litres + " litres");
+    sl.setAttribute("aria-valuetext", "Filling " + levelLabel(gaugeLevel) + ", " + litres + " litres");
     $("cfBuyL").textContent = litres + " L";
-    $("cfBuyT").textContent = "to buy \u00b7 tank " + ci.tank + " L" + (ci.known ? "" : " (default)");
+    $("cfBuyT").textContent = "to fill \u00b7 " + ci.tank + " L tank" + (ci.known ? "" : ci.est ? " (estimate, set it in Edit car)" : " (set it in Edit car)");
     root.querySelectorAll(".cf-gm [data-lvl]").forEach(function (b) {
       b.setAttribute("aria-pressed", String(Math.abs(Number(b.getAttribute("data-lvl")) - gaugeLevel) < 0.005));
     });
@@ -761,18 +767,20 @@
     if (!cheapest) { out.innerHTML = "<p class='cf-val-m'>Search first to compare stations.</p>"; return; }
     var head;
     var avg = ukAvgNow();
-    if (litres < 1) head = "<p class='cf-val-h no'>Tank is full · nothing to buy</p>";
+    var vsTxt = avg && avg.near ? "average nearby" : "UK average";
+    if (litres < 1) head = "<p class='cf-val-h no'>Move the slider to how much you're filling</p>";
     else if (!avg) head = ukAvgFailed ? "<p class='cf-val-m'>UK average price isn't available right now.</p>" : "<p class='cf-val-m'>Getting the UK average\u2026</p>";
     else {
-      var save = (avg.price - +s.price) * litres / 100;
+      var diff = avg.price - +s.price, save = window.D3FuelValue && D3FuelValue.fillSaving ? D3FuelValue.fillSaving(litres, avg.price, +s.price) : diff * litres / 100;
+      var per = Math.abs(diff).toFixed(1) + "p a litre";
       head = save >= 0.005
-        ? "<p class='cf-val-h'>Save " + money(save) + "</p><p class='cf-val-vs'>vs UK average on " + litres + " L</p>"
+        ? "<p class='cf-val-h'>Save " + money(save) + "</p><p class='cf-val-vs'>" + per + " cheaper than the " + vsTxt + " \u00b7 on " + litres + " L</p>"
         : save <= -0.005
-          ? "<p class='cf-val-h more'>" + money(save) + " more</p><p class='cf-val-vs'>than UK average on " + litres + " L</p>"
-          : "<p class='cf-val-h no'>Same as UK average</p>";
+          ? "<p class='cf-val-h more'>" + money(save) + " more</p><p class='cf-val-vs'>" + per + " dearer than the " + vsTxt + " \u00b7 on " + litres + " L</p>"
+          : "<p class='cf-val-h no'>Same as the " + vsTxt + "</p>";
     }
     var line = "<p class='cf-val-s'>" + esc(plainName(s)) + " \u00b7 " + fmtPrice(s.price) + "p</p>";
-    var avgLine = avg ? "<p class='cf-val-f'>UK average " + esc(avg.label.toLowerCase()) + " " + fmtPrice(avg.price) + "p</p>" : "";
+    var avgLine = avg ? "<p class='cf-val-f'>" + (avg.near ? "Average nearby " : "UK average " + esc(avg.label.toLowerCase()) + " ") + fmtPrice(avg.price) + "p</p>" : "";
     out.innerHTML = head + line +
       "<a class='cf-go' id='cfValGo' href='" + esc(mapsUrl(s)) + "' target='_blank' rel='noopener'>Take me there</a>" + avgLine;
   }
@@ -847,10 +855,10 @@
       "<button type='button' class='cf-valbtn' id='cfValBtn' aria-expanded='false' aria-controls='cfVal'>Best value</button>" +
       "<div class='cf-val' id='cfVal' hidden>" +
         "<div class='cf-fg'>" +
-          "<p class='cf-buy'><b id='cfBuyL'>50 L</b> <span id='cfBuyT'>to buy</span></p>" +
-          "<input type='range' id='cfGauge' min='0' max='100' step='1' value='0' aria-label='Fuel gauge: how full your tank is now'>" +
-          "<div class='cf-gm'>" + [["E",0],["¼",.25],["½",.5],["¾",.75],["F",1]].map(function (m) {
-            return "<button type='button' data-lvl='" + m[1] + "' style='left:" + (m[1] * 100) + "%' aria-label='" + (m[0] === "E" ? "Empty" : m[0] === "F" ? "Full" : m[0] + " tank") + "'>" + m[0] + "</button>";
+          "<p class='cf-buy'><b id='cfBuyL'>50 L</b> <span id='cfBuyT'>to fill</span></p>" +
+          "<input type='range' id='cfGauge' min='0' max='100' step='1' value='100' aria-label='How much of the tank you are filling'>" +
+          "<div class='cf-gm'>" + [["0",0],["¼",.25],["½",.5],["¾",.75],["Full",1]].map(function (m) {
+            return "<button type='button' data-lvl='" + m[1] + "' style='left:" + (m[1] * 100) + "%' aria-label='" + (m[0] === "0" ? "Nothing" : m[0] === "Full" ? "Full tank" : m[0] + " tank") + "'>" + m[0] + "</button>";
           }).join("") + "</div>" +
         "</div>" +
         "<div id='cfValOut'></div>" +

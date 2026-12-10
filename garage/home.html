@@ -121,6 +121,7 @@ input,select{width:100%;background:#161618;border:1px solid #2a2a2e;color:#f2f2f
 @media (max-width:380px){.plateEntry .ukPlate input{font-size:34px !important;padding:0 6px !important}}
 .specBtn{appearance:none;width:100%;height:44px;margin:6px 0 2px;border:1px solid var(--accent);border-radius:12px;background:rgba(var(--accent-rgb),.12);color:var(--accent);font:inherit;font-weight:650;font-size:15px}
 .specBtn:disabled{opacity:.6}
+.specBtn.specLink{width:auto;height:auto;margin:2px 0 6px;padding:6px 2px;border:0;background:none;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .specPick{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.specPick[hidden]{display:none}.specPick .fHint{flex:1 0 100%;margin:0}
 .specChip{appearance:none;min-height:40px;padding:6px 12px;border:1px solid #2a2a2e;border-radius:12px;background:#1c1c1e;color:#f2f2f2;font:inherit;font-size:13px;text-align:left}
 .spSrc{margin-left:6px;font-size:11px;font-weight:500;color:#6b6f76}.spSrc:empty{display:none}
@@ -513,7 +514,7 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <div id="foundDetails" class="found" style="display:none"></div>
 <section class="cp" id="carProfile" hidden aria-label="Car profile"></section>
 <p class="left" id="plateHint">Enter the plate and press Search, or use the camera.</p>
-<button type="button" class="specBtn" id="btnPopulate">Populate details</button>
+<button type="button" class="specBtn specLink" id="btnPopulate">Refresh details</button>
 <p class="fHint" id="specMsg" hidden></p>
 <div class="specPick" id="specPick" hidden></div>
 <div class="cpFields" id="cpFields">
@@ -618,9 +619,9 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./ved.js?v=6"></script>
 <script src="./car-watch.js?v=4"></script>
 <script src="./ved-sheet.js?v=1"></script>
-<script src="plate-fill.js?v=2"></script>
+<script src="plate-fill.js?v=3"></script>
 <script src="./car-fill.js?v=5"></script>
-<script src="./car-fill-ui.js?v=4"></script>
+<script src="./car-fill-ui.js?v=5"></script>
 <script src="./car-profile.js?v=1"></script>
 <script src="./reminders-core.js?v=6"></script>
 <script src="./diy-work.js?v=3"></script>
@@ -628,7 +629,7 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./photo-pos.js?v=2"></script>
 <script src="./backup-remind.js?v=2"></script>
 <script src="./swipe-cars.js?v=1"></script>
-<script src="./home-app.js?v=124"></script>
+<script src="./home-app.js?v=125"></script>
 <script src="./wallet-store.js?v=2"></script>
 <script src="./wallet-lock.js?v=3"></script>
 <script src="./tax-renew.js?v=2"></script>

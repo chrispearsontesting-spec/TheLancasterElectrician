@@ -1,21 +1,21 @@
-// Driv3 QR sticker (James May v14 frame). The frame art is a blank PNG (no QR, no ID);
+// Trac3 QR sticker (James May v14 frame, Trac3 wordmark). The frame art is a blank PNG (no QR, no ID);
 // the car's real link and a short ID are drawn on top here, at the spec positions (360-unit artboard).
 (function(){
   var SPEC={S:360, black:{qx:73.6667,qy:65.6667,idy:297}, white:{qx:74.6667,qy:66.6667,idy:298}, q:212.6667, idSize:7.5, idTrack:0.12, idColor:"#5a5c62"};
   var imgs={}, fontP=null;
   function frame(theme){
-    if(!imgs[theme]) imgs[theme]=new Promise(function(ok,bad){ var i=new Image(); i.onload=function(){ok(i)}; i.onerror=function(){bad(new Error("Sticker art didn't load"))}; i.src="./sticker/frame-"+theme+".png?v=14"; });
+    if(!imgs[theme]) imgs[theme]=new Promise(function(ok,bad){ var i=new Image(); i.onload=function(){ok(i)}; i.onerror=function(){bad(new Error("Sticker art didn't load"))}; i.src="./sticker/frame-"+theme+".png?v=15"; });
     return imgs[theme];
   }
   function font(){
     if(!fontP) fontP=(window.FontFace?new FontFace("Driv3 ID Mono","url(./sticker/geist-mono-id.woff?v=14)",{weight:"500"}).load().then(function(f){document.fonts.add(f)}).catch(function(){}):Promise.resolve());
     return fontP;
   }
-  // Short, non-secret label: the plate if there is one, otherwise "DRV-" + 4 characters (never the whole link id).
+  // Short, non-secret label: the plate if there is one, otherwise "TRC-" + 4 characters (never the whole link id).
   function label(plate,upId){
     var p=String(plate||"").toUpperCase().replace(/[^A-Z0-9 ]/g,"").trim();
     if(p) return p;
-    return "DRV-"+String(upId||"").replace(/[^A-Za-z0-9]/g,"").slice(0,4).toUpperCase();
+    return "TRC-"+String(upId||"").replace(/[^A-Za-z0-9]/g,"").slice(0,4).toUpperCase();
   }
   // opts: {url, id, theme:"black"|"white", size:px}
   function draw(canvas,opts){

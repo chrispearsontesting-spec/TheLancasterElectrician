@@ -97,11 +97,20 @@
   function getInfo(plate) {
     var c = curCar, cur = c && String(c.plate || "").toUpperCase().replace(/[^A-Z0-9]/g, "") === plate ? { make: c.make, model: c.model, year: +c.year || 0, cc: +c.engine || 0, fuel: c.fuel, firstUsed: c.firstUsedDate || "" } : null;
     if (cur && cur.make && cur.model && cur.year && cur.cc) return Promise.resolve(cur);
-    if (!window.fetchMotVehicle) return Promise.resolve(null);
+    var dvla = function () { // backup source: the DVLA record (no model name)
+      if (!window.d3Ves) return null;
+      return window.d3Ves(plate).then(function (v) {
+        if (!v || !v.make) return null;
+        var typed = String(($("fName") || {}).value || "").trim(), mk = window.d3VesInfo(v, plate).make, md = "";
+        if (typed && typed.toUpperCase().indexOf(mk.toUpperCase() + " ") === 0) md = typed.slice(mk.length + 1).trim();
+        return { make: mk, model: md, year: +v.yearOfManufacture || 0, cc: +v.engineCapacity || 0, fuel: v.fuelType || "", firstUsed: "", src: "dvla" };
+      });
+    };
+    if (!window.fetchMotVehicle) return Promise.resolve(dvla());
     return window.fetchMotVehicle(plate).then(function (i) {
-      if (!i || !i.ok || !i.make) return null;
+      if (!i || !i.ok || !i.make) return dvla();
       return { make: i.make, model: i.model || "", year: i.year || 0, cc: i.engine || 0, fuel: i.fuel || "", firstUsed: String((i.raw && (i.raw.firstUsedDate || i.raw.registrationDate)) || "").slice(0, 10) };
-    });
+    }, dvla);
   }
   function loadMpg() {
     if (window.MpgLookup) return Promise.resolve();
@@ -142,14 +151,19 @@
     if (window.D3CarProfile) D3CarProfile.refresh();
     if (picked) { var pk = $("specPick"); if (pk) { pk.hidden = true; pk.innerHTML = ""; } }
   }
-  function run() {
+  /* Runs by itself after the plate lookup on Add car (auto), or from the small "Refresh details" link. */
+  var running = null;
+  function run(opts) {
+    var auto = !!(opts && opts.auto);
     var plate = plateKey(), btn = $("btnPopulate");
-    if (!plate) { msg("Enter the plate first."); return; }
-    if (!proxy()) { msg("Can't look that up right now."); return; }
-    if (btn) { btn.disabled = true; btn.textContent = "Working\u2026"; }
+    if (!plate) { if (!auto) msg("Enter the plate first."); return; }
+    if (!proxy()) { if (!auto) msg("Can't look that up right now."); return; }
+    if (running === plate) return;
+    running = plate;
+    if (btn) { btn.disabled = true; btn.textContent = "Filling in details\u2026"; }
     msg("");
     getInfo(plate).then(function (info) {
-      if (!info) { msg("Couldn't find that plate. Check it and try again."); throw 0; }
+      if (!info) { msg(auto ? "" : "Couldn't find that plate. Check it and try again."); throw 0; }
       var nm = $("fName"), fu = $("fFuel"), fw = fuelWord(String(info.fuel || "").toLowerCase().replace(/^.*(diesel|petrol|hybrid|electric).*$/, "$1"));
       if (nm && !nm.value.trim()) nm.value = [info.make, info.model].filter(Boolean).join(" ");
       if (fu && fu.querySelector('option[value="' + fw + '"]')) fu.value = fw;
@@ -172,6 +186,7 @@
           sess = { info: info, co2: co2, firstUsed: fReg, firstApprox: fApprox, fix: null, variant: ch.variant, db: ch.fields, parts: { official: official, shared: flat(w.community), db: ch.fields } };
           var r = apply(sess.parts), g = $("gSpecs"); if (g) g.open = true;
           var opts = official.bhp ? [] : ch.options;
+          if (info.src === "dvla" && !info.model) msg("");
           done(r, false, opts.length > 0);
           chips(opts);
           if (idn && idn.confident) {
@@ -179,12 +194,13 @@
             var named = setNameIfPlain(info, idn.from, idn.model); modelPick(null, info);
             msg(($("specMsg") || {}).textContent + " Model: " + idn.model + (named ? "" : " (your name stays as you typed it)") + ".");
           } else modelPick(idn, info);
+          if (info.src === "dvla" && !info.model) msg(($("specMsg") || {}).textContent + " Add the model to Car name, then tap Refresh details.");
         });
       });
-    }).catch(function () { if (!($("specMsg") || {}).textContent) msg("Couldn't fill that in. Try again."); })
-      .then(function () { if (btn) { btn.disabled = false; btn.textContent = "Populate details"; } });
+    }).catch(function () { if (!auto && !($("specMsg") || {}).textContent) msg("Couldn't fill that in. Try again."); })
+      .then(function () { running = null; if (btn) { btn.disabled = false; btn.textContent = "Refresh details"; } });
   }
-  var b = $("btnPopulate"); if (b) b.addEventListener("click", run);
+  var b = $("btnPopulate"); if (b) b.addEventListener("click", function () { run(); });
   wire();
   window.D3CarFillUI = { onOpen: onOpen, onSave: onSave, run: run };
 })();

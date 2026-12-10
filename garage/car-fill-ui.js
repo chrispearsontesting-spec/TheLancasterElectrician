@@ -178,7 +178,7 @@
         /* First registration: the full date from the MOT record, else the month DVLA gives (day unknown). */
         var fReg = info.firstUsed || "", fApprox = false, mm = /^(\d{4})-(\d\d)/.exec(String(ves.monthOfFirstRegistration || ""));
         if (!fReg && mm) { fReg = mm[1] + "-" + mm[2] + "-01"; fApprox = true; }
-        var ch = F.choose(F.candidates(rows, { make: info.make, model: info.model, year: info.year || dv.year, cc: info.cc || dv.cc, fuel: fuel, co2: co2, bhp: w.rdw && w.rdw.bhp }), info.year, co2);
+        var ch = F.choose(F.candidates(rows, { make: info.make, model: info.model, year: info.year || dv.year, cc: info.cc || dv.cc, fuel: fuel, co2: co2, bhp: w.rdw && w.rdw.bhp }), info.year, co2, fuel);
         var idn = F.identify({ make: info.make, model: info.model, year: info.year || dv.year, cc: info.cc || dv.cc, fuel: fuel, co2: co2, bhp: w.rdw && w.rdw.bhp }, ch);
         var official = F.officialFrom(w.rdw, ch.fields, ch.exact);
         if (!ch.exact && official.bhp && ch.options.length) { // official power tells us which engine row is yours

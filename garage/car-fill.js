@@ -14,13 +14,20 @@
   function up(s) { return String(s == null ? "" : s).toUpperCase().replace(/\s+/g, " ").trim(); }
   function normMake(m) { m = up(m); return MAKEFIX[m] || m; }
   function slug(m) { return normMake(m).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
-  function fuelCode(f) { f = String(f || "").toLowerCase(); if (/hybrid|phev/.test(f)) return "H"; if (/elec/.test(f)) return "E"; if (/diesel/.test(f)) return "D"; if (/petrol|gasoline/.test(f)) return "P"; return "O"; }
+  function fuelCode(f) { f = String(f || "").toLowerCase(); if (/hybrid|phev/.test(f)) return "H"; if (/elec/.test(f)) return "E"; if (/diesel|heavy oil|gas oil/.test(f)) return "D"; if (/petrol|gasoline/.test(f)) return "P"; return "O"; }
   function modelKey(model) { var t = up(model).split(" "); if (/^\d+$/.test(t[0]) && t[1]) return t[0] + " " + t[1]; return t[0] || ""; }
   function median(a) { if (!a.length) return 0; var s = a.slice().sort(function (x, y) { return x - y; }), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; }
 
   /* Community datasets name the same car many ways ("C-CLASS", "C CLASS SEDAN", "C-KLASSE"). Compare on a tidy form. */
   function tidy(m) {
-    return up(m).replace(/-/g, " ").replace(/KLASSE/g, "CLASS").replace(/\b(SEDAN|SALOON|COUPE|COUP|ESTATE|T MODELL|FACELIFT|FOUR DOOR|MODEL YEAR \d{4}|L)\b/g, " ").replace(/\s+/g, " ").trim();
+    return up(m).replace(/^AMG\s+(?=[A-Z]\s?\d)/, "").replace(/-/g, " ").replace(/KLASSE/g, "CLASS").replace(/\b(SEDAN|SALOON|COUPE|COUP|ESTATE|T MODELL|FACELIFT|FOUR DOOR|MODEL YEAR \d{4}|L)\b/g, " ").replace(/\s+/g, " ").trim();
+  }
+  /* Mercedes performance badge in the MOT name: "A 35", "C 63", "GLA 45", "CLA 35". Returns "A 35" or "". */
+  function badgeHas(badge, r) { var t = badge.split(" "); return new RegExp("\\b" + t[0] + "\\s?" + t[1] + "\\b").test(tidy(r[0]) + " " + up(r[1])); }
+  function badgeOf(make, model) {
+    if (normMake(make) !== "MERCEDES-BENZ") return "";
+    var t = /\b(A|B|C|E|S|CLA|CLS|GLA|GLB|GLC|GLE|GLS)\s?(35|43|45|53|63)\b/.exec(tidy(model));
+    return t ? t[1] + " " + t[2] : "";
   }
   /* DVSA gives "320D" or "C220D"; the dataset says "3 SERIES" or "C CLASS". Extra names to try. */
   function aliases(make, model) {
@@ -30,6 +37,7 @@
     if (mk === "MERCEDES-BENZ" && (t = /^(A|B|C|E|S|V|G|R)\s?\d{2,3}/.exec(m))) out.push(t[1] + " CLASS");
     if (mk === "MERCEDES-BENZ" && /^[ABCEGSVR]$/.test(m)) out.push(m + " CLASS"); /* DVLA/MOT often give just "A" or "C" */
     if (mk === "MERCEDES-BENZ" && (t = /^(CLA|CLS|GLA|GLB|GLC|GLE|GLS|SLK|SLC|SL)\s?\d*/.exec(m))) out.push(t[1] === "SLK" ? "SLK" : t[1] + (/^(CLA|CLS|SLK|SLC|SL)$/.test(t[1]) ? "" : " CLASS"), t[1]);
+    if (/^\d{3,4}\s+\S/.test(m)) out.push(m.split(" ")[0]); /* "3008 GT EV" -> "3008" (trim and fuel words after a model number) */
     return out.filter(function (x, i) { return x && out.indexOf(x) === i; });
   }
   function digitsOf(m) { var t = /(\d+)/.exec(String(m).replace(/ SERIES$/, " SERIES")); return t ? t[1] : ""; }
@@ -47,15 +55,20 @@
   }
   /* Rows that could be this car, best fit first. q = {make, model, year, cc, fuel, co2}. */
   function candidates(rows, q) {
+    var badge = badgeOf(q.make, q.model);
     var al = aliases(q.make, q.model), fu = fuelCode(q.fuel), year = +q.year || 0, cc = +q.cc || 0, co2 = +q.co2 || 0, obhp = +q.bhp || 0;
     if (!rows || !al.length || !al[0]) return [];
     /* A row is only used when it agrees with the official record: fuel (hybrid or not, CNG/LPG), engine size, CO2 and official power.
        Conflicting rows are dropped; if none is left nothing engine-specific is filled. */
     var plain = fu === "P" || fu === "D";
+    var txt = up(q.model) + " " + up(q.name);
+    var mild = fu === "H" && /\bMHEV\b|MILD/.test(txt) && !/\bPHEV\b|PLUG/.test(txt);
     function fits(r) {
       var y0 = r[2], y1 = r[3] || (y0 + 7);
-      if (year && y0 && (year < y0 || year > y1 + 1)) return false;
-      if (fu !== "O" && r[4] && r[4] !== fu) return false;
+      if (year && y0 && (year < y0 - 1 || year > y1 + 1)) return false; /* a model year can start the year before its first registration */
+      if (!r[4] && !r[5] && !r[6] && !r[7] && !r[8] && !r[9] && !r[10] && !r[12]) return false; /* stub row: only a placeholder weight */
+      if (fu === "E" && !r[4] && !/\b(ELECTRIC|EV|E-?TRON|KWH)\b/i.test(String(r[1]))) return false;
+      if (fu !== "O" && r[4] && r[4] !== fu && !(mild && (r[4] === "P" || r[4] === "D"))) return false;
       if (plain && /\b(CNG|LPG|GPL|BI-?FUEL|HYBRID|PHEV|HEV|MHEV|ELECTRIC)\b/i.test(String(r[1]))) return false;
       if (cc && r[5] && Math.abs(r[5] - cc) > 50) return false;
       if (co2 && r[13] > 0 && Math.abs(r[13] - co2) > Math.max(20, co2 * 0.15)) return false;
@@ -73,6 +86,8 @@
       var sis = rows.filter(function (r) { return r[5] > 0 && r[6] > 0 && related(al, tidy(r[0])) && fits(r); });
       if (sis.length) { out = sis; tier = 6; }
     }
+    if (mild && out.some(function (r) { return r[4] === "H"; })) out = out.filter(function (r) { return r[4] === "H"; }); /* mild hybrid: use the hybrid rows when the data has them */
+    if (badge) { var bg = out.filter(function (r) { return badgeHas(badge, r); }); if (bg.length) out = bg; } /* an AMG 35/45/63 in the name: keep only rows with that badge */
     return out.map(function (r) {
       var y0 = r[2], y1 = r[3] || (y0 + 7), mid = (y0 + y1) / 2;
       var d = (cc && r[5] ? Math.abs(r[5] - cc) : 30) + (co2 && r[13] ? Math.abs(r[13] - co2) * 1.5 : 0) + (year && y0 ? Math.abs(year - mid) * 0.3 : (year ? 3 : 0)) + tier;
@@ -99,19 +114,22 @@
     if (!near.length) return null;
     return near;
   }
-  function choose(cands, year, co2) {
+  /* Power of a row: its bhp column, else the HP/PS figure in its label (some rows have the label but no column). */
+  function rowBhp(r) { if (r[6]) return r[6]; var m = /\((\d{2,3})\s*(?:HP|PS)\)/i.exec(String(r[1])); return m ? +m[1] : 0; }
+  function choose(cands, year, co2, fuel) {
+    var phev = /\bPHEV\b|PLUG-?IN/i.test(String(fuel || "")) || (fuelCode(fuel) === "H" && +co2 > 0 && +co2 <= 50);
     if (!cands.length) return { fields: {}, variant: "", options: [], exact: false, n: 0, rows: [] };
     var top = cands[0], near = cands.filter(function (r) { return r[4] === top[4] && (!top[5] || !r[5] || Math.abs(r[5] - top[5]) <= 30); });
     year = +year || 0;
     if (year) { var inYear = near.filter(function (r) { return r[2] <= year && year <= (r[3] || r[2] + 7); }); if (inYear.length) near = inYear; }
     var byCo2 = narrowByCo2(near, co2);
     if (byCo2) near = byCo2;
-    var bhps = near.map(function (r) { return r[6]; }).filter(Boolean);
+    var bhps = near.map(rowBhp).filter(Boolean);
     var one = !bhps.length || (Math.max.apply(0, bhps) - Math.min.apply(0, bhps)) <= Math.min.apply(0, bhps) * 0.06;
     var fields = {};
     FIELDS.forEach(function (f) {
       var idx = { bhp: 6, tq: 7, s060: 8, mph: 9, tank: 10, kg: 11, mpg: 12 }[f];
-      var vals = near.map(function (r) { return r[idx]; }).filter(Boolean);
+      var vals = near.map(function (r) { return f === "bhp" ? rowBhp(r) : r[idx]; }).filter(Boolean);
       if (!vals.length) return;
       var lo = Math.min.apply(0, vals), hi = Math.max.apply(0, vals);
       var tol = one ? (f === "tank" ? 0.1 : f === "kg" ? 0.04 : 0.06) : 0.02; /* several engines: only a figure they all share (within about 2%) is filled */
@@ -120,9 +138,10 @@
     var options = [];
     if (!one) {
       var seen = {};
-      near.forEach(function (r) { var k = r[6]; if (k && !seen[k] && options.length < 6) { seen[k] = 1; options.push({ label: hpLabel(r[1] || (r[5] + " cc"), r[6]), bhp: r[6], row: r }); } });
+      near.forEach(function (r) { var k = rowBhp(r); if (k && !seen[k] && options.length < 6) { seen[k] = 1; options.push({ label: hpLabel(r[1] || (r[5] + " cc"), k), bhp: k, row: r }); } });
       options.sort(function (a, b) { return a.bhp - b.bhp; });
     }
+    if (phev) delete fields.mpg; /* plug-in hybrid: the CO2-based mpg is not a real mpg */
     return { fields: fields, variant: one && near.length === 1 ? top[1] : "", options: options, exact: one, n: near.length, rows: near };
   }
   /* What is this car really called? DVLA names a performance version by its base model (S4 is "A4", M3 is "3 SERIES").
@@ -189,8 +208,9 @@
     });
     return { shared: out, pick: pick };
   }
-  function mpgFromCo2(co2, fuel) { var L = root.MpgLookup; if (!L || !L.officialFromCo2) return 0; var r = L.officialFromCo2(co2, L.fuelFamily ? L.fuelFamily(fuel) : fuel, "NEDC"); return r ? r.official : 0; }
+  function isPhev(fuel, co2) { return /\bPHEV\b|PLUG-?IN/i.test(String(fuel || "")) || (fuelCode(fuel) === "H" && +co2 > 0 && +co2 <= 50); }
+  function mpgFromCo2(co2, fuel) { if (isPhev(fuel, co2)) return 0; var L = root.MpgLookup; if (!L || !L.officialFromCo2) return 0; var r = L.officialFromCo2(co2, L.fuelFamily ? L.fuelFamily(fuel) : fuel, "NEDC"); return r ? r.official : 0; }
 
-  var api = { related: related, FIELDS: FIELDS, LABEL: LABEL, normMake: normMake, slug: slug, fuelCode: fuelCode, candidates: candidates, choose: choose, identify: identify, gateShared: gateShared, narrowByCo2: narrowByCo2, useOption: useOption, fromRow: fromRow, merge: merge, officialFrom: officialFrom, mpgFromCo2: mpgFromCo2 };
+  var api = { related: related, FIELDS: FIELDS, LABEL: LABEL, normMake: normMake, slug: slug, fuelCode: fuelCode, candidates: candidates, choose: choose, identify: identify, gateShared: gateShared, narrowByCo2: narrowByCo2, isPhev: isPhev, useOption: useOption, fromRow: fromRow, merge: merge, officialFrom: officialFrom, mpgFromCo2: mpgFromCo2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.D3CarFill = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -4,7 +4,7 @@
   var SPEC={S:360, black:{qx:73.6667,qy:65.6667,idy:297}, white:{qx:74.6667,qy:66.6667,idy:298}, q:212.6667, idSize:7.5, idTrack:0.12, idColor:"#5a5c62"};
   var imgs={}, fontP=null;
   function frame(theme){
-    if(!imgs[theme]) imgs[theme]=new Promise(function(ok,bad){ var i=new Image(); i.onload=function(){ok(i)}; i.onerror=function(){bad(new Error("Sticker art didn't load"))}; i.src="./sticker/frame-"+theme+".png?v=15"; });
+    if(!imgs[theme]) imgs[theme]=new Promise(function(ok,bad){ var i=new Image(); i.onload=function(){ok(i)}; i.onerror=function(){bad(new Error("Sticker art didn't load"))}; i.src="./sticker/frame-"+theme+".png?v=2026-12-10-app-119-pre4"; });
     return imgs[theme];
   }
   function font(){

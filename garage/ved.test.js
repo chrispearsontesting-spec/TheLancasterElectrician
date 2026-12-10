@@ -175,4 +175,17 @@ z = C({ fuel: "diesel", firstUsedDate: "2012-01-01" }); assert.equal(z.ok, false
 z = C({ fuel: "petrol", firstUsedDate: "2008-01-01" }); assert.equal(z.ok, true); assert.equal(z.est, true);
 z = C({ fuel: "petrol", firstUsedDate: "1999-01-01" }); assert.equal(z.ok, false);
 assert.equal(C({ fuel: "petrol" }).ok, null);
+
+// ---- years 2 to 6 extra-rate line (list price unknown) ----
+(function () {
+  var v = V({ fuel: "Petrol", co2: 120, firstUsedDate: "2021-03-15", year: 2021 }, NOW);
+  assert.equal(v.extraLine, "If it cost over £40,000 new, tax is £640 a year until Mar 2027."); assert.equal(window.vedExtraLine({ fuel: "Petrol", co2: 120, firstUsedDate: "2021-03-15", year: 2021 }, NOW), v.extraLine);
+  assert.equal(V({ fuel: "Petrol", co2: 120, firstUsedDate: "2021-03-15", year: 2021, listPrice: 30000 }, NOW).extraLine, "");   // price known: no line
+  assert.equal(V({ fuel: "Petrol", co2: 120, firstUsedDate: "2026-06-15", year: 2026 }, NOW).extraLine, "");                       // first year
+  assert.equal(V({ fuel: "Petrol", co2: 120, firstUsedDate: "2019-03-15", year: 2019 }, NOW).extraLine, "");                       // past year 6
+  assert.equal(V({ fuel: "Petrol", co2: 120, year: 2021 }, NOW).extraLine, "");                                                     // no date
+  assert.equal(V({ fuel: "Petrol", co2: 150, firstUsedDate: "2014-03-15", year: 2014 }, NOW).extraLine, "");                       // before April 2017
+  assert.equal(V({ fuel: "Electric", co2: 0, firstUsedDate: "2024-03-15", year: 2024 }, NOW).extraLine, "");                       // EV before April 2025
+  assert.equal(V({ fuel: "Electric", co2: 0, firstUsedDate: "2025-06-15", year: 2025 }, NOW).extraLine, "If it cost over £50,000 new, tax is £640 a year until Jun 2031.");
+})();
 console.log("ved + clean air tests ok");

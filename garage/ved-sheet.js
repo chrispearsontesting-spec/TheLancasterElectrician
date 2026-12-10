@@ -15,7 +15,7 @@
     $("vedBand").textContent=v&&v.band?v.band:"";
     $("vedBand").hidden=!(v&&v.band);
     $("vedWhy").textContent=v?v.why:"We could not work this out.";
-    var ex=$("vedExtra"); ex.textContent=v&&v.extra?v.extra:""; ex.hidden=!(v&&v.extra);
+    var ex=$("vedExtra"), et=v?(v.extra||v.extraLine):""; ex.textContent=et||""; ex.hidden=!et;
     var ed=$("vedEdit");
     if(v&&v.askPrice){ ed.textContent="Add the new price in Edit"; ed.setAttribute("data-focus","fListPrice"); show(ed,true); }
     else if(v&&v.needs==="co2"){ ed.textContent="Add CO₂ in Edit"; ed.setAttribute("data-focus","btnPopulate"); show(ed,true); }

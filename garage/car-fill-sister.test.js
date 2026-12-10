@@ -27,8 +27,8 @@ function ident(q) { var ch = fill(q); return F.identify(q, ch); }
 // Chris's Audi: DVLA says A4 -> confident S4
 var id = ident({ make: "AUDI", model: "A4", year: 2004, cc: 4163, fuel: "PETROL", co2: 331 });
 assert.ok(id && id.model === "S4" && id.confident && id.from === "A4", JSON.stringify(id));
-// official power that disagrees makes it a suggestion only
-id = ident({ make: "AUDI", model: "A4", year: 2004, cc: 4163, fuel: "PETROL", co2: 331, bhp: 190 }); assert.ok(id && id.model === "S4" && !id.confident);
+// official power that disagrees (190 vs 339 bhp) rules the S4 row out: nothing is guessed
+id = ident({ make: "AUDI", model: "A4", year: 2004, cc: 4163, fuel: "PETROL", co2: 331, bhp: 190 }); assert.ok(!id);
 // official power that agrees keeps it confident
 id = ident({ make: "AUDI", model: "A4", year: 2004, cc: 4163, fuel: "PETROL", co2: 331, bhp: 340 }); assert.ok(id && id.confident);
 // no CO2 figure: suggestion only, never a silent rename

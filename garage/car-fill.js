@@ -8,7 +8,9 @@
   var FIELDS = ["bhp", "tq", "s060", "mph", "kg", "tank", "mpg"];
   var LABEL = { bhp: "Power", tq: "Torque", s060: "0\u201360", mph: "Top speed", kg: "Kerb weight", tank: "Tank", mpg: "Official mpg" };
   var NM_TO_LBFT = 0.737562;
-  var MAKEFIX = { "MERCEDES": "MERCEDES-BENZ", "MERCEDES BENZ": "MERCEDES-BENZ", "VW": "VOLKSWAGEN", "CITRO\u00cbN": "CITROEN", "SKODA AUTO": "SKODA", "OPEL": "VAUXHALL" };
+  var MAKEFIX = { "MERCEDES": "MERCEDES-BENZ", "MERCEDES BENZ": "MERCEDES-BENZ", "VW": "VOLKSWAGEN", "CITRO\u00cbN": "CITROEN", "SKODA AUTO": "SKODA", "OPEL": "VAUXHALL",
+    /* odd make names from the MOT / DVLA record -> the spec file name */
+    "SMART (MCC)": "SMART", "SMART MCC": "SMART", "SMART AUTOMOBILE": "SMART", "SSANG YONG": "SSANGYONG", "MG MOTOR": "MG", "DS AUTOMOBILES": "DS", "GREAT WALL": "GWM", "TATA": "TATA MOTORS", "ASTON MARTIN LAGONDA": "ASTON MARTIN", "ALFA": "ALFA ROMEO", "ROLLS ROYCE": "ROLLS-ROYCE", "LAND-ROVER": "LAND ROVER" };
   function up(s) { return String(s == null ? "" : s).toUpperCase().replace(/\s+/g, " ").trim(); }
   function normMake(m) { m = up(m); return MAKEFIX[m] || m; }
   function slug(m) { return normMake(m).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
@@ -26,6 +28,7 @@
     if (mk === "BMW" && (t = /^([1-8])\d\d/.exec(m.replace(/ /g, "")))) out.push(t[1] + " SERIES");
     if (mk === "BMW" && (t = /^(X[1-7]|Z[348]|I[3-8X])/.exec(m.replace(/ /g, "")))) out.push(t[1]);
     if (mk === "MERCEDES-BENZ" && (t = /^(A|B|C|E|S|V|G|R)\s?\d{2,3}/.exec(m))) out.push(t[1] + " CLASS");
+    if (mk === "MERCEDES-BENZ" && /^[ABCEGSVR]$/.test(m)) out.push(m + " CLASS"); /* DVLA/MOT often give just "A" or "C" */
     if (mk === "MERCEDES-BENZ" && (t = /^(CLA|CLS|GLA|GLB|GLC|GLE|GLS|SLK|SLC|SL)\s?\d*/.exec(m))) out.push(t[1] === "SLK" ? "SLK" : t[1] + (/^(CLA|CLS|SLK|SLC|SL)$/.test(t[1]) ? "" : " CLASS"), t[1]);
     return out.filter(function (x, i) { return x && out.indexOf(x) === i; });
   }
@@ -44,13 +47,19 @@
   }
   /* Rows that could be this car, best fit first. q = {make, model, year, cc, fuel, co2}. */
   function candidates(rows, q) {
-    var al = aliases(q.make, q.model), fu = fuelCode(q.fuel), year = +q.year || 0, cc = +q.cc || 0, co2 = +q.co2 || 0;
+    var al = aliases(q.make, q.model), fu = fuelCode(q.fuel), year = +q.year || 0, cc = +q.cc || 0, co2 = +q.co2 || 0, obhp = +q.bhp || 0;
     if (!rows || !al.length || !al[0]) return [];
+    /* A row is only used when it agrees with the official record: fuel (hybrid or not, CNG/LPG), engine size, CO2 and official power.
+       Conflicting rows are dropped; if none is left nothing engine-specific is filled. */
+    var plain = fu === "P" || fu === "D";
     function fits(r) {
       var y0 = r[2], y1 = r[3] || (y0 + 7);
       if (year && y0 && (year < y0 || year > y1 + 1)) return false;
-      if (fu !== "O" && r[4] && r[4] !== fu && !(fu === "H" && r[4] === "P")) return false;
-      if (cc && r[5] && Math.abs(r[5] - cc) > 60) return false;
+      if (fu !== "O" && r[4] && r[4] !== fu) return false;
+      if (plain && /\b(CNG|LPG|GPL|BI-?FUEL|HYBRID|PHEV|HEV|MHEV|ELECTRIC)\b/i.test(String(r[1]))) return false;
+      if (cc && r[5] && Math.abs(r[5] - cc) > 50) return false;
+      if (co2 && r[13] > 0 && Math.abs(r[13] - co2) > Math.max(20, co2 * 0.15)) return false;
+      if (obhp && r[6] > 0 && Math.abs(r[6] - obhp) > obhp * 0.12) return false;
       return true;
     }
     var out = [], tier = 0, i;
@@ -92,7 +101,7 @@
   }
   function choose(cands, year, co2) {
     if (!cands.length) return { fields: {}, variant: "", options: [], exact: false, n: 0, rows: [] };
-    var top = cands[0], near = cands.filter(function (r) { return r[5] === top[5] && r[4] === top[4]; });
+    var top = cands[0], near = cands.filter(function (r) { return r[4] === top[4] && (!top[5] || !r[5] || Math.abs(r[5] - top[5]) <= 30); });
     year = +year || 0;
     if (year) { var inYear = near.filter(function (r) { return r[2] <= year && year <= (r[3] || r[2] + 7); }); if (inYear.length) near = inYear; }
     var byCo2 = narrowByCo2(near, co2);
@@ -105,7 +114,7 @@
       var vals = near.map(function (r) { return r[idx]; }).filter(Boolean);
       if (!vals.length) return;
       var lo = Math.min.apply(0, vals), hi = Math.max.apply(0, vals);
-      var tol = f === "tank" ? 0.1 : f === "kg" ? 0.04 : 0.06;
+      var tol = one ? (f === "tank" ? 0.1 : f === "kg" ? 0.04 : 0.06) : 0.02; /* several engines: only a figure they all share (within about 2%) is filled */
       if (hi - lo <= lo * tol || (one && near.length === 1) || (one && bhps.length && (f === "s060" || f === "kg" || f === "mph" || f === "tank") && hi - lo <= lo * 0.2)) fields[f] = f === "tq" ? Math.round(median(vals) * NM_TO_LBFT) : f === "kg" ? Math.round(median(vals)) : Math.round(median(vals) * 10) / 10;
     });
     var options = [];
@@ -156,12 +165,32 @@
   function officialFrom(rdw, dbFields, dbExact) {
     var o = {};
     if (!rdw) return o;
-    if (rdw.bhp && (!dbFields.bhp || !dbExact || Math.abs(rdw.bhp - dbFields.bhp) / rdw.bhp > 0.12)) o.bhp = rdw.bhp;
+    if (rdw.bhp) o.bhp = rdw.bhp; /* official power always wins */
     if (rdw.kg && (!dbFields.kg || !dbExact || Math.abs(rdw.kg - dbFields.kg) / rdw.kg > 0.15)) o.kg = rdw.kg;
     return o;
   }
+  /* Shared figures from other owners (community = Worker /spec "community": {field:{v,n,of}}). They fill gaps but never override a clear database figure:
+     a figure more than 25% away from the database row is another engine's, so it is ignored. Shared power is used only when 2+ owners agree on it and it
+     matches one of the engine choices (then it also picks that engine, like official power). Returns {shared:{f:v}, pick:option|null}. */
+  function gateShared(community, ch) {
+    var out = {}, pick = null;
+    Object.keys(community || {}).forEach(function (f) {
+      var c = community[f]; if (!c || !c.v) return;
+      if (f === "bhp") {
+        if (!(c.n >= 2 && c.n === c.of)) return;
+        if (ch && ch.exact && ch.fields && ch.fields.bhp && Math.abs(c.v - ch.fields.bhp) > ch.fields.bhp * 0.25) return;
+        if (ch && !ch.exact && ch.options && ch.options.length) {
+          var near = ch.options.slice().sort(function (a, b) { return Math.abs(a.bhp - c.v) - Math.abs(b.bhp - c.v); })[0];
+          if (Math.abs(near.bhp - c.v) > c.v * 0.08) return;
+          pick = near;
+        }
+      } else if (ch && ch.fields && ch.fields[f] && Math.abs(c.v - ch.fields[f]) > ch.fields[f] * 0.25) return;
+      out[f] = c.v;
+    });
+    return { shared: out, pick: pick };
+  }
   function mpgFromCo2(co2, fuel) { var L = root.MpgLookup; if (!L || !L.officialFromCo2) return 0; var r = L.officialFromCo2(co2, L.fuelFamily ? L.fuelFamily(fuel) : fuel, "NEDC"); return r ? r.official : 0; }
 
-  var api = { related: related, FIELDS: FIELDS, LABEL: LABEL, normMake: normMake, slug: slug, fuelCode: fuelCode, candidates: candidates, choose: choose, identify: identify, narrowByCo2: narrowByCo2, useOption: useOption, fromRow: fromRow, merge: merge, officialFrom: officialFrom, mpgFromCo2: mpgFromCo2 };
+  var api = { related: related, FIELDS: FIELDS, LABEL: LABEL, normMake: normMake, slug: slug, fuelCode: fuelCode, candidates: candidates, choose: choose, identify: identify, gateShared: gateShared, narrowByCo2: narrowByCo2, useOption: useOption, fromRow: fromRow, merge: merge, officialFrom: officialFrom, mpgFromCo2: mpgFromCo2 };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.D3CarFill = api;
 })(typeof window !== "undefined" ? window : globalThis);

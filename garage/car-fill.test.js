@@ -29,9 +29,9 @@ assert.equal(F.slug("Mercedes Benz"), "mercedes-benz"); assert.equal(F.slug("Lan
 let m = F.merge({ you: { tank: 62 }, official: { bhp: 200, kg: 1805 }, shared: { tank: 68, kg: 1790, mph: 128 }, db: { bhp: 205, tank: 70, mph: 130, s060: 8.5 } });
 assert.deepEqual(m.values, { bhp: 200, s060: 8.5, mph: 128, kg: 1805, tank: 62 });
 assert.deepEqual(m.src, { bhp: "official", s060: "db", mph: "shared", kg: "official", tank: "you" });
-// RDW only overrides a clear database engine when it disagrees by over 12%; it fills power when the engine is unclear
-assert.deepEqual(F.officialFrom({ bhp: 204, kg: 1800 }, { bhp: 205 }, true), { kg: 1800 });
-assert.deepEqual(F.officialFrom({ bhp: 204, kg: 1800 }, { bhp: 205, kg: 1790 }, true), {});
+// official power always wins; RDW kerb weight only overrides a clear database engine when it disagrees by over 15%
+assert.deepEqual(F.officialFrom({ bhp: 204, kg: 1800 }, { bhp: 205 }, true), { bhp: 204, kg: 1800 });
+assert.deepEqual(F.officialFrom({ bhp: 204, kg: 1800 }, { bhp: 205, kg: 1790 }, true), { bhp: 204 });
 assert.deepEqual(F.officialFrom({ bhp: 150, kg: 1800 }, { bhp: 205, kg: 1790 }, true), { bhp: 150 });
 assert.deepEqual(F.officialFrom({ bhp: 150 }, {}, false), { bhp: 150 }); assert.deepEqual(F.officialFrom(null, {}, false), {});
 // the real shard files: Volvo XC60 2.4 diesel 2012 gives a tank and a kerb weight
@@ -43,4 +43,26 @@ assert.ok(rc.n >= 1);
 const idx = JSON.parse(fs.readFileSync(__dirname + "/data/spec/index.json", "utf8"));
 assert.ok(idx.rows > 25000 && Object.keys(idx.makes).length > 100); assert.match(idx.source, /CC BY 4.0/);
 Object.keys(idx.makes).forEach(k => { const f = __dirname + "/data/spec/" + k + ".json"; assert.ok(fs.statSync(f).size < 400000, k); const j = JSON.parse(fs.readFileSync(f, "utf8")); assert.ok(Array.isArray(j.rows) && j.rows[0].length === 14, k); });
+
+// ---- spec fill reliability (Dec 2026): rows must agree with the official record ----
+(function () {
+  var R = [["ASTRA", "1.6L 16V CNG 5MT FWD (94 HP)", 2004, 2010, "P", 1598, 94, 150, 12, 110, 52, 1300, 35, 140],
+           ["ASTRA", "1.6L 16V 5MT FWD (105 HP)", 2004, 2010, "P", 1598, 105, 150, 11, 115, 52, 1290, 38, 170],
+           ["AURIS", "1.8L Hybrid CVT (99 HP)", 2010, 2018, "H", 1798, 99, 142, 11, 112, 45, 1380, 74, 87],
+           ["AURIS", "1.8L Valvematic 6MT (147 HP)", 2010, 2018, "P", 1798, 147, 180, 8.5, 130, 55, 1300, 44, 150]];
+  var q = { make: "VAUXHALL", model: "ASTRA", year: 2006, cc: 1598, fuel: "Petrol", co2: 0 };
+  var c = F.candidates(R, q); assert.equal(c.length, 1); assert.equal(c[0][6], 105);          // CNG row dropped
+  assert.equal(F.candidates(R, { make: "TOYOTA", model: "AURIS", year: 2012, cc: 1798, fuel: "Hybrid Electric (Clean)", co2: 93 }).length, 1); // hybrid only
+  assert.equal(F.candidates(R, { make: "TOYOTA", model: "AURIS", year: 2012, cc: 1798, fuel: "Petrol", co2: 150 })[0][6], 147);                  // petrol never the hybrid
+  assert.equal(F.candidates(R, { make: "VAUXHALL", model: "ASTRA", year: 2006, cc: 1598, fuel: "Petrol", bhp: 190 }).length, 0);               // official power conflicts: nothing guessed
+  assert.equal(F.candidates(R, { make: "VAUXHALL", model: "ASTRA", year: 2006, cc: 1598, fuel: "Petrol", co2: 240 }).length, 0);                // CO2 conflicts
+  assert.equal(F.normMake("SMART (MCC)"), "SMART"); assert.equal(F.slug("Smart (MCC)"), "smart");
+  // several engines: only a figure they all share (about 2%) is filled
+  var two = F.choose([["X", "a", 2010, 2015, "P", 1998, 150, 200, 8, 130, 55, 1400, 40, 0], ["X", "b", 2010, 2015, "P", 1998, 180, 250, 7, 140, 55.5, 1500, 38, 0]], 2012, 0);
+  assert.equal(two.options.length, 2); assert.equal(two.fields.tank, 55.3); assert.ok(!two.fields.bhp && !two.fields.kg && !two.fields.s060);
+  // shared figures: power needs 2+ owners agreeing and picks the engine; a figure far from the database row is ignored
+  var g = F.gateShared({ bhp: { v: 180, n: 2, of: 2 }, tank: { v: 56, n: 1, of: 1 } }, two); assert.equal(g.pick.bhp, 180); assert.equal(g.shared.tank, 56);
+  assert.equal(F.gateShared({ bhp: { v: 180, n: 1, of: 1 } }, two).pick, null); assert.equal(F.gateShared({ bhp: { v: 150, n: 2, of: 3 } }, two).pick, null);
+  assert.ok(!("tank" in F.gateShared({ tank: { v: 90, n: 1, of: 1 } }, { exact: true, fields: { tank: 55 }, options: [] }).shared));
+})();
 console.log("car-fill tests ok");

@@ -86,8 +86,12 @@
     var yr = c.year || (sess && sess.info && sess.info.year), cc = c.engine || (sess && sess.info && sess.info.cc);
     if (!p || !mk || !md || !yr) return;
     var q = ["save=1", "make=" + encodeURIComponent(mk), "model=" + encodeURIComponent(md), "year=" + yr, "cc=" + (cc || 0), "fuel=" + encodeURIComponent((sess && sess.info && sess.info.fuel) || fuelWord(c.fuel || ($("fFuel") || {}).value))];
-    if (sess && sess.variant) q.push("variant=" + encodeURIComponent(sess.variant));
-    var n = 0; Object.keys(vals).forEach(function (f) { if (src[f] === "you") { q.push(f + "=" + vals[f]); n++; } });
+    /* No variant in the key: the next owner's lookup is by make, model, year, engine size and fuel, so that is what they can find. */
+    var n = 0, typedBhp = src.bhp === "you";
+    Object.keys(vals).forEach(function (f) { if (src[f] === "you") { q.push(f + "=" + vals[f]); n++; } });
+    /* The engine this owner picked from "Which engine?" is shared as its power, once per car, so later owners of the same engine are matched. */
+    var pb = sess && sess.pickBhp;
+    if (!typedBhp && pb && c.pickShared !== pb) { q.push("bhp=" + pb); n++; c.pickShared = pb; }
     if (!n) return;
     try { fetch(p + "/spec?" + q.join("&"), { keepalive: true }).catch(function () {}); } catch (e) {}
   }
@@ -138,7 +142,7 @@
     Array.prototype.forEach.call(pk.querySelectorAll(".specChip"), function (b) {
       b.addEventListener("click", function () {
         var o = options[+b.getAttribute("data-i")], u = F.useOption(o);
-        sess.variant = u.variant; sess.parts.db = Object.assign({}, sess.db, u.fields); sess.parts.official = sess.parts.official.mpg ? { mpg: sess.parts.official.mpg } : {};
+        sess.variant = u.variant; sess.pickBhp = o.bhp; sess.parts.db = Object.assign({}, sess.db, u.fields); sess.parts.official = sess.parts.official.mpg ? { mpg: sess.parts.official.mpg } : {};
         done(apply(sess.parts), true);
       });
     });
@@ -174,16 +178,20 @@
         /* First registration: the full date from the MOT record, else the month DVLA gives (day unknown). */
         var fReg = info.firstUsed || "", fApprox = false, mm = /^(\d{4})-(\d\d)/.exec(String(ves.monthOfFirstRegistration || ""));
         if (!fReg && mm) { fReg = mm[1] + "-" + mm[2] + "-01"; fApprox = true; }
-        var ch = F.choose(F.candidates(rows, { make: info.make, model: info.model, year: info.year || dv.year, cc: info.cc || dv.cc, fuel: fuel, co2: co2 }), info.year, co2);
+        var ch = F.choose(F.candidates(rows, { make: info.make, model: info.model, year: info.year || dv.year, cc: info.cc || dv.cc, fuel: fuel, co2: co2, bhp: w.rdw && w.rdw.bhp }), info.year, co2);
         var idn = F.identify({ make: info.make, model: info.model, year: info.year || dv.year, cc: info.cc || dv.cc, fuel: fuel, co2: co2, bhp: w.rdw && w.rdw.bhp }, ch);
         var official = F.officialFrom(w.rdw, ch.fields, ch.exact);
         if (!ch.exact && official.bhp && ch.options.length) { // official power tells us which engine row is yours
           var near = ch.options.slice().sort(function (a, b) { return Math.abs(a.bhp - official.bhp) - Math.abs(b.bhp - official.bhp); })[0];
           if (Math.abs(near.bhp - official.bhp) <= official.bhp * 0.08) { var u = F.useOption(near); ch = { fields: Object.assign({}, ch.fields, u.fields), variant: u.variant, options: [], exact: true, n: 1 }; }
         }
+        /* Owners' shared power can pick the engine too (only when 2+ agree and it matches a choice). Shared figures never override a clear database figure. */
+        var gs = F.gateShared(w.community, ch);
+        if (!ch.exact && !official.bhp && gs.pick) { var u2 = F.useOption(gs.pick); ch = { fields: Object.assign({}, ch.fields, u2.fields), variant: u2.variant, options: [], exact: true, n: 1, rows: ch.rows }; }
+        var sharedOk = F.gateShared(w.community, ch).shared;
         return (!co2 ? Promise.resolve() : loadMpg()).then(function () {
           if (co2) { var mm = F.mpgFromCo2(co2, fuel); if (mm) official.mpg = mm; } // this car's own CO2 beats a typical figure for the model
-          sess = { info: info, co2: co2, firstUsed: fReg, firstApprox: fApprox, fix: null, variant: ch.variant, db: ch.fields, parts: { official: official, shared: flat(w.community), db: ch.fields } };
+          sess = { info: info, co2: co2, firstUsed: fReg, firstApprox: fApprox, fix: null, variant: ch.variant, db: ch.fields, parts: { official: official, shared: sharedOk, db: ch.fields } };
           var r = apply(sess.parts), g = $("gSpecs"); if (g) g.open = true;
           var opts = official.bhp ? [] : ch.options;
           if (info.src === "dvla" && !info.model) msg("");

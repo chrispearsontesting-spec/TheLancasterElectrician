@@ -15,7 +15,7 @@ window.vedAnnual=function(car,now){
   function gbp(x){ return "£"+Number(x).toLocaleString("en-GB"); }
   function pick(t,v){ for(var i=0;i<t.length;i++) if(v<=t[i][0]) return t[i]; return t[t.length-1]; }
   function out(o){
-    var r={ok:true,amount:null,alt:null,altWhen:"",headline:"",band:"",why:"",extra:"",label:"",note:"",short:"",exact:true,free:false,check:false,needs:"",askPrice:false,kind:"exact"};
+    var r={ok:true,amount:null,alt:null,altWhen:"",headline:"",band:"",why:"",extra:"",label:"",note:"",short:"",exact:true,free:false,check:false,needs:"",askPrice:false,extraLine:"",extraUntil:"",kind:"exact"};
     for(var k in o) r[k]=o[k];
     if(r.ok){
       r.kind=r.free?"free":(r.alt!=null?"either":(r.exact?"exact":"about"));
@@ -139,6 +139,14 @@ window.vedAnnual=function(car,now){
   if(!win||(lp>0&&lp<=lim)) res=out({amount:std,band:"Standard rate",why:firstTxt+common+"Standard rate from year 2.",exact:!edge&&!firstMaybe&&zeroOk!==null});
   else if(lp>lim) res=out({amount:std+ext,band:"Standard + extra",why:firstTxt+"List price over "+gbp(lim)+": extra "+gbp(ext)+" a year for years 2 to 6.",exact:sure});
   else res=out({amount:std,alt:std+ext,altWhen:"it cost over "+gbp(lim)+" new",band:"Standard rate",why:firstTxt+common+"The extra "+gbp(ext)+" a year (years 2 to 6) only applies if the new list price was over "+gbp(lim)+". Add the price in Edit.",exact:false,askPrice:true,short:"+"+gbp(ext)+" a year if list price was over "+gbp(lim)});
+  /* Years 2 to 6, list price unknown: one short line with the month year 6 ends. Needs the first registration date. */
+  if(res.askPrice&&fd&&!firstYear&&!firstMaybe&&amax<6){
+    var MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    res.extraUntil=MN[+fd.slice(5,7)-1]+" "+(+fd.slice(0,4)+6);
+    res.extraLine="If it cost over "+gbp(lim)+" new, tax is "+gbp(std+ext)+" a year until "+res.extraUntil+".";
+  }
   if(firstYear||firstMaybe) res.extra=firstYear?"First-year rate applies now. Standard rate after 12 months.":"Close to 12 months old: the first-year rate may still apply.";
   return res;
 };
+/* The years 2 to 6 warning line for a car, or "" when it does not apply. Used by the Check tax sheet and the buying guide. */
+window.vedExtraLine=function(car,now){ var v=window.vedAnnual(car,now); return v&&v.extraLine||""; };

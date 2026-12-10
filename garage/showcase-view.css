@@ -66,6 +66,7 @@
 .pv .sub{color:var(--accent) !important;font-size:13.5px;margin:4px 0 8px;line-height:1.4;font-weight:500;letter-spacing:.2px}
 .pv .st b{color:var(--accent)}
 .pv .sts{border-top:1px solid rgba(var(--accent-rgb),.14);padding-top:10px;margin-top:8px}
+.pv .st span{display:block;margin-bottom:2px}.pv .st b small{font-size:12px;font-weight:600}
 .pv h2.sh{color:var(--accent);font-size:13px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-top:12px}
 
 /* My car profile card (car-profile.css look): tax and MOT pills are links, card sits above the gallery */

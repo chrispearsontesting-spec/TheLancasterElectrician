@@ -361,8 +361,21 @@ function onFix(pos){
 }
 function needsGps(){ return runSel.value !== 'track'; }
 
+let micTrack = null;
+async function openMic(){
+  closeMic();
+  const g = gen;
+  try{ const a = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}});
+    if(g !== gen || state === 'idle'){ a.getTracks().forEach(t => t.stop()); return null; }   // run was cancelled while the mic was opening
+    micTrack = a.getAudioTracks()[0] || null; }
+  catch(e){ micTrack = null; }   // mic blocked: the run is still recorded, just without sound
+  return micTrack;
+}
+function closeMic(){ if(micTrack){ try{ micTrack.stop(); }catch(e){} micTrack = null; } }
 function stopSensors(){
-  if(recorder && recorder.state==='recording'){ try{ recorder.stop(); }catch(e){} }
+  const wasRec = recorder && recorder.state==='recording';
+  if(wasRec){ try{ recorder.stop(); }catch(e){} }
+  if(!wasRec) closeMic();   // while recording, the mic is closed by the recorder's onstop (after its last chunk)
   if(watchId != null && navigator.geolocation){ navigator.geolocation.clearWatch(watchId); watchId = null; }
   if(gpsWarnT){ clearTimeout(gpsWarnT); gpsWarnT = null; }
 }
@@ -458,6 +471,7 @@ async function beginRun(){
   if(needAck()){ showPick(true); return; }
   showPick(false);
   voiceStop();                       // the mic is released as soon as a run starts
+  const micP = openMic();            // record the run's sound too (asked for during the countdown)
   const my = ++gen; state = 'count'; paintHud(); say('');
   const lights = lightsBox.querySelectorAll('.light');
   lights.forEach(l => l.classList.remove('on'));
@@ -484,11 +498,13 @@ async function beginRun(){
   if(stream){
     chunks = [];
     try{
-      recorder = new MediaRecorder(stream);
+      const mic = await micP; if(my !== gen){ closeMic(); return; }
+      // Mic goes only into the recording, never into the on-screen preview (which stays muted).
+      recorder = new MediaRecorder(mic ? new MediaStream([...stream.getVideoTracks(), mic]) : stream);
       recorder.ondataavailable = e => { if(e.data.size) chunks.push(e.data); };
-      stopP = new Promise(res => { recorder.onstop = res; });
+      stopP = new Promise(res => { recorder.onstop = () => { if(!mic || micTrack === mic) closeMic(); res(); }; });
       recorder.start();
-    }catch(e){}
+    }catch(e){ closeMic(); }
   }
 }
 

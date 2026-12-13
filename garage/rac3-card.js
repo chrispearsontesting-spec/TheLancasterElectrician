@@ -165,7 +165,7 @@ function build(){
 }
 
 /* Pixel Wave: squares appear from the rac3 pill outwards/downwards, fill the screen, then fade to show the card back. */
-/* Pixel Dissolve (gradual ease-in): single pixels trickle in slowly at first, a little more near the rac3 pill at the top,
+/* Pixel Dissolve (gradual ease-in, growing out from the rac3 pill): single pixels sprout slowly at first around the rac3 pill,
    then multiply faster and faster until the whole screen is pixels (~1.05 s), then cross-fade to the Digital Dissolve back.
    Each cell is drawn once onto an offscreen layer when it appears; each frame is one drawImage (cheap on Android WebView). */
 function pixelWave(done){
@@ -180,10 +180,11 @@ function pixelWave(done){
   var maxD=Math.hypot(Math.max(ox,W-ox),H-oy)||1, cells=[];
   for(var r=0;r<rows;r++) for(var c=0;c<cols;c++){
     var cx=c*cell+cell/2, cy=r*cell+cell/2, dn=Math.min(1,Math.hypot(cx-ox,cy-oy)/maxD);
-    // rank 0..1: random, but pulled earlier near the rac3 pill (top centre)
-    var rank=Math.random()*(0.45+0.55*dn);
-    // ease-in timing: delay = FILL * rank^(1/3)  -> ~3% of pixels by 300 ms, ~22% by 600 ms, all by FILL
-    cells.push({x:c*cell,y:r*cell,at:FILL*Math.pow(rank,1/3),r:Math.random(),born:-1});
+    // growth 0..1: radial distance from the centre of the rac3 pill + organic jitter (ragged, digital edge)
+    var g=Math.max(0,Math.min(1,dn+(Math.random()-0.5)*0.22));
+    // strong ease-in: delay = FILL * g^(1/2.2) -> first pixels sprout slowly right around the rac3 pill,
+    // then the front spreads outward faster and faster until the screen is covered at FILL
+    cells.push({x:c*cell,y:r*cell,at:FILL*Math.pow(g,1/2.2),r:Math.random(),born:-1});
   }
   cells.sort(function(p,q){return p.at-q.at;});
   var next=0, t0=performance.now(), revealed=false;

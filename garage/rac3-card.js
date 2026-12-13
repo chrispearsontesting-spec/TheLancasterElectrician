@@ -164,63 +164,100 @@ function build(){
   wave=document.createElement("canvas"); wave.id="rac3Wave"; wave.hidden=true; document.body.appendChild(wave);
 }
 
-/* Pixel Dissolve (slow, one at a time, growing out from the rac3 pill): the first pixels appear one by one around the
-   rac3 pill, momentum builds until the whole screen is covered (~2 s), then every pixel spins on the spot through shades of
-   Trac3 blue (~0.9 s), fades to the Digital Dissolve card back (~0.4 s). No shadowBlur; ~400 tiles on a phone. */
+/* Pixel Dissolve: tiny 10px pixels (9px + 1px gap) pop in one at a time around the rac3 pill, scattering outward and
+   downward as a loose speckled cloud (no rows, no hard ring), momentum building until the screen is covered (~2 s).
+   Then every pixel flips over on the spot (3D tile flip via width = size * |cos|), changing to a new Trac3 blue each time it
+   passes edge-on (~1.05 s, 2 flips, staggered), then one last flip away (~0.6 s) revealing the Digital Dissolve card back.
+   Spread: each pixel drawn once onto a persistent layer. Flips: batched by colour, axis-aligned fillRect only. */
 var BLUES=["#003566","#004B8D","#0061B0","#197AD2","#3D9BE9","#6EC0FF"];
-var SPREAD=2000, SPIN=880, OUT=400, CURVE=3.4;
+var SPREAD=2000, FLIP=1050, OUT=600, HEAD=12, THEAD=640;
 function ease(u){ return u<.5 ? 2*u*u : 1-Math.pow(-2*u+2,2)/2; }
+// rank i -> reveal time: first ~12 pixels one at a time (pixel 2 ~90 ms, ~12 by 640 ms), then accelerating to 100% at SPREAD
+function revealAt(i,N){
+  if(i<=0) return 0;
+  if(i<=HEAD) return THEAD*Math.pow(i/HEAD,0.8);
+  var u=(i-HEAD)/Math.max(1,N-1-HEAD);
+  return THEAD+(SPREAD-THEAD)*Math.pow(u,2.2);
+}
 function pixelWave(done){
   var btn=document.getElementById("rac3Btn"), b=btn?btn.getBoundingClientRect():{left:innerWidth/2,top:40,width:0,height:0};
   var ox=b.left+b.width/2, oy=b.top+b.height/2;
-  var dpr=Math.min(window.devicePixelRatio||1,2), W=innerWidth, H=innerHeight;
-  wave.width=W*dpr; wave.height=H*dpr; wave.style.width=W+"px"; wave.style.height=H+"px"; wave.hidden=false;
-  var x=wave.getContext("2d"); x.setTransform(dpr,0,0,dpr,0,0);
-  var cell=Math.max(28,Math.min(34,Math.round(W/13))), cols=Math.ceil(W/cell), rows=Math.ceil(H/cell), gap=Math.max(2,cell*0.1);
-  var cells=[];
+  var dpr=Math.min(window.devicePixelRatio||1,1.5), W=innerWidth, H=innerHeight;
+  wave.width=Math.round(W*dpr); wave.height=Math.round(H*dpr); wave.style.width=W+"px"; wave.style.height=H+"px"; wave.hidden=false;
+  var x=wave.getContext("2d");
+  var lay=document.createElement("canvas"); lay.width=wave.width; lay.height=wave.height;
+  var L=lay.getContext("2d"); L.setTransform(dpr,0,0,dpr,0,0);
+  var cell=10, S=9, cols=Math.ceil(W/cell), rows=Math.ceil(H/cell);
+  var maxD=Math.hypot(Math.max(ox,W-ox),Math.max(oy,H-oy))||1, cells=[];
   for(var r=0;r<rows;r++) for(var c=0;c<cols;c++){
-    var cx=c*cell+cell/2, cy=r*cell+cell/2;
-    cells.push({cx:cx,cy:cy,d:Math.hypot(cx-ox,cy-oy)+(Math.random()-0.5)*cell*1.6,ci:Math.floor(Math.random()*BLUES.length),
-      dir:Math.random()<.5?-1:1,turn:(90+Math.random()*90)*Math.PI/180,ph:Math.random(),born:-1});
+    var cx=c*cell+cell/2, cy=r*cell+cell/2, dn=Math.hypot(cx-ox,cy-oy)/maxD;
+    // loose speckled cloud spreading outward and downward: distance + downward drift + strong random scatter
+    var down=Math.max(0,(cy-oy)/H);
+    var score=dn*0.45+down*0.15+Math.random()*0.55;
+    if(dn<0.05) score*=0.3; // the very closest few sprout right around the rac3 pill
+    cells.push({cx:cx,cy:cy,score:score,tie:Math.random(),ci:Math.floor(Math.random()*BLUES.length),
+      ph:Math.random(),ph2:Math.random(),fc:1+Math.floor(Math.random()*5)});
   }
-  // order by distance from the rac3 pill, then time by rank on a steep accelerating curve
-  cells.sort(function(p,q){return p.d-q.d;});
+  cells.sort(function(p,q){return (p.score-q.score)||(p.tie-q.tie);});
   var N=cells.length;
-  cells.forEach(function(k,i){ k.at=SPREAD*Math.pow(N>1?i/(N-1):1,1/CURVE); });
-  var next=0, t0=performance.now(), backShown=false, S=cell-gap*2;
+  cells.forEach(function(k,i){ k.at=revealAt(i,N); });
+  var next=0, t0=performance.now(), backShown=false, buckets=[[],[],[],[],[],[]];
+  function clearAll(){ x.setTransform(dpr,0,0,dpr,0,0); x.globalAlpha=1; x.clearRect(0,0,W,H); }
   function frame(now){
     var t=now-t0;
-    x.setTransform(dpr,0,0,dpr,0,0);
-    x.clearRect(0,0,W,H);
-    var out=t>SPREAD+SPIN?Math.max(0,1-(t-SPREAD-SPIN)/OUT):1;
-    if(t>=SPREAD){
-      // deep dark-blue backing fades in behind the tiles so gaps stay crisp
-      if(!backShown){ backShown=true; stage.style.transition="none"; stage.style.opacity="1"; }
-      x.globalAlpha=Math.min(1,(t-SPREAD)/250)*out; x.fillStyle="#041122"; x.fillRect(0,0,W,H);
-    }
-    while(next<N && cells[next].at<=t){ cells[next++].born=t; }
-    var spin=t>SPREAD;
-    var u=spin?Math.min(1,(t-SPREAD)/SPIN):0;
-    for(var i=0;i<next;i++){
-      var k=cells[i], age=t-k.born, pop=Math.min(1,age/140);
-      var idx=k.ci;
-      if(spin){ // shimmer through the blue shades
-        idx=(k.ci+Math.floor(u*3+k.ph*BLUES.length))%BLUES.length;
+    if(t<SPREAD){
+      // Phase 1: scattered spread
+      while(next<N && cells[next].at<=t){ var k=cells[next++]; L.fillStyle=BLUES[k.ci]; L.fillRect(k.cx-S/2,k.cy-S/2,S,S); }
+      x.setTransform(1,0,0,1,0,0); x.globalAlpha=1; x.clearRect(0,0,wave.width,wave.height);
+      x.drawImage(lay,0,0);
+    } else if(t<SPREAD+FLIP){
+      // Phase 2: flip over on the spot, new blue each time a pixel passes edge-on
+      if(!backShown){ backShown=true; while(next<N){ var kk=cells[next++]; L.fillStyle=BLUES[kk.ci]; L.fillRect(kk.cx-S/2,kk.cy-S/2,S,S); } }
+      clearAll();
+      var u=(t-SPREAD)/FLIP, bk;
+      x.globalAlpha=Math.min(1,(t-SPREAD)/250); x.fillStyle="#041122"; x.fillRect(0,0,W,H);
+      for(bk=0;bk<6;bk++) buckets[bk].length=0;
+      for(var i=0;i<N;i++){
+        var q=cells[i];
+        // staggered start: each pixel begins its flips a little later; 2 flips over the phase
+        var lu=Math.max(0,Math.min(1,(u-q.ph*0.3)/0.7));
+        var ang=ease(lu)*2*Math.PI; // 2 flips: edge-on at PI/2 and 3PI/2
+        q.sx=Math.abs(Math.cos(ang));
+        var flips=Math.floor(ang/Math.PI+0.5); // passes through edge-on at PI/2, 3PI/2, ...
+        q.col=(q.ci+flips)%6;
+        buckets[q.col].push(q);
       }
-      x.globalAlpha=out*(0.35+0.65*pop);
-      x.fillStyle=BLUES[idx];
-      if(!spin){
-        var s=S*(0.6+0.4*pop);
-        x.fillRect(k.cx-s/2,k.cy-s/2,s,s);
-      } else {
-        var e=ease(Math.max(0,Math.min(1,u*1.15-k.ph*0.15)));
-        x.save(); x.translate(k.cx,k.cy); x.rotate(k.dir*k.turn*e);
-        x.fillRect(-S/2,-S/2,S,S); x.restore();
+      x.globalAlpha=1;
+      for(bk=0;bk<6;bk++){
+        x.fillStyle=BLUES[bk];
+        var arr=buckets[bk];
+        for(var j=0;j<arr.length;j++){ var p=arr[j], w=S*p.sx; if(w>0.3) x.fillRect(p.cx-w/2,p.cy-S/2,w,S); }
       }
+    } else {
+      // Phase 3: Digital Dissolve card back underneath; pixels flip away once, staggered, fading out
+      if(stage.style.opacity!=="1"){ stage.style.transition="none"; stage.style.opacity="1"; }
+      clearAll();
+      var v=Math.min(1,(t-SPREAD-FLIP)/OUT), b2;
+      // backing fades out to show the card back
+      x.globalAlpha=1-ease(v); x.fillStyle="#041122"; x.fillRect(0,0,W,H);
+      for(b2=0;b2<6;b2++) buckets[b2].length=0;
+      for(var m=0;m<N;m++){
+        var z=cells[m];
+        var lv=Math.max(0,Math.min(1,(v-z.ph2*0.45)/0.55));
+        z.sx=Math.max(0,Math.cos(ease(lv)*Math.PI/2)); // one half flip to edge-on, then gone
+        z.al=1-lv;
+        z.col=(z.ci+Math.floor(((1-z.ph*0.3)/0.7)*2*Math.PI/Math.PI+0.5)+ (lv>0.5?1:0))%6;
+        buckets[z.col].push(z);
+      }
+      for(b2=0;b2<6;b2++){
+        x.fillStyle=BLUES[b2];
+        var ar=buckets[b2];
+        for(var n=0;n<ar.length;n++){ var pz=ar[n], ww=S*pz.sx; if(ww>0.3&&pz.al>0.02){ x.globalAlpha=pz.al; x.fillRect(pz.cx-ww/2,pz.cy-S/2,ww,S); } }
+      }
+      x.globalAlpha=1;
     }
-    x.globalAlpha=1;
-    if(t<SPREAD+SPIN+OUT && open) requestAnimationFrame(frame);
-    else { wave.hidden=true; x.clearRect(0,0,W,H); stage.style.transition=""; done(); }
+    if(t<SPREAD+FLIP+OUT && open) requestAnimationFrame(frame);
+    else { clearAll(); wave.hidden=true; stage.style.transition=""; stage.style.opacity="1"; done(); }
   }
   requestAnimationFrame(frame);
 }
@@ -249,7 +286,7 @@ function openCard(){
   // card back sits under the wave; once the wave has covered the screen the home screen is hidden behind it
   pixelWave(function(){
     if(!open) return;
-    later(function(){ if(!open) return; stage.querySelector(".r3flip").classList.add("front"); later(function(){busy=false;},920); },480);
+    later(function(){ if(!open) return; stage.querySelector(".r3flip").classList.add("front"); later(function(){busy=false;},920); },2500); // hold the Digital Dissolve back ~2.5 s
   });
 }
 

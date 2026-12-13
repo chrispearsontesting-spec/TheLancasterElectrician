@@ -10,7 +10,7 @@
 <link rel="manifest" href="./manifest.json"/>
 <link rel="icon" href="./favicon.ico?v=7" sizes="any"/>
 <link rel="stylesheet" href="./ui.css?v=84"/>
-<link rel="stylesheet" href="./book.css?v=5"/>
+<link rel="stylesheet" href="./book.css?v=6"/>
 <script src="./sw-reg.js?v=1" defer></script>
 <script src="./icons.js?v=36" defer></script>
 </head>
@@ -22,6 +22,8 @@
 <p id="carTitle" class="carLine"></p>
 <p id="due" class="note"></p><p id="opened" class="note" hidden>Email opened for this due date. Wait for your garage to confirm.</p><button id="askAgain" class="text-btn" type="button" hidden>Ask me again for this due date</button>
 <label for="preferredDate">Preferred date</label><input id="preferredDate" type="date" required/><p id="dateChosen" class="note" hidden></p>
+<div id="tyrePick" hidden><span class="optLab" id="tyreLab">Number of tyres</span><div class="optChips" role="radiogroup" aria-labelledby="tyreLab"><button type="button" role="radio" data-tyres="1" aria-checked="false">1</button><button type="button" role="radio" data-tyres="2" aria-checked="false">2</button><button type="button" role="radio" data-tyres="3" aria-checked="false">3</button><button type="button" role="radio" data-tyres="4" aria-checked="false">4</button><button type="button" role="radio" data-tyres="unsure" aria-checked="false">Not sure</button></div></div>
+<div id="svcPick" hidden><span class="optLab" id="svcLab">Service level</span><div class="optChips" role="radiogroup" aria-labelledby="svcLab"><button type="button" role="radio" data-svc="interim" aria-checked="false">Interim</button><button type="button" role="radio" data-svc="full" aria-checked="false">Full</button><button type="button" role="radio" data-svc="major" aria-checked="false">Major</button><button type="button" role="radio" data-svc="unsure" aria-checked="false">Not sure</button></div><p class="note" id="svcDesc" hidden></p></div>
 <label for="comments">Additional work / questions</label>
 <div class="speakRow"><div class="voiceWrap" id="commentsWrap"><textarea id="comments" rows="2" maxlength="4000" placeholder="Enter text or speak"></textarea><div class="voiceLive" id="commentsLive" hidden></div></div>
 <button class="mic micOnly" id="mic" type="button" aria-pressed="false" aria-label="Speak your additional work or questions"><span class="micIco"><svg class="ico" viewBox="0 -960 960 960" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M480-400q-50 0-85-35t-35-85v-240q0-50 35-85t85-35q50 0 85 35t35 85v240q0 50-35 85t-85 35Zm0-240Zm-40 520v-123q-104-14-172-93t-68-184h80q0 83 58.5 141.5T480-320q83 0 141.5-58.5T680-520h80q0 105-68 184t-172 93v123h-80Zm40-360q17 0 28.5-11.5T520-520v-240q0-17-11.5-28.5T480-800q-17 0-28.5 11.5T440-760v240q0 17 11.5 28.5T480-480Z"/></svg></span><span id="micText" class="sr">Speak</span></button></div>
@@ -32,8 +34,10 @@
 <p id="noContact" class="note" hidden>Add your garage’s phone or email to book.</p>
 </section>
 <section class="card mailCard" aria-label="Your email">
-<p class="mailHead">Your email</p>
-<p id="emailSubject" class="mailSub"></p><pre id="emailBody" class="mailBody"></pre>
+<div class="mailTop"><p class="mailHead">Your email</p><span class="mailTools"><button type="button" class="text-btn" id="resetMail" hidden>Reset</button><button type="button" class="text-btn" id="editMail">Edit</button></span></div>
+<input id="emailSubject" class="mailSub" type="text" maxlength="200" aria-label="Email subject"/>
+<textarea id="emailBody" class="mailBody" rows="7" maxlength="6000" aria-label="Email text"></textarea>
+<p class="note" id="editedNote" hidden>Edited by you.</p>
 <div class="acts"><button id="send" class="btn primary" type="submit" data-ico="mail">Send</button><a id="callGarage" class="btn" hidden data-ico="phone">Call</a></div>
 <p class="note foot">Opens your email app. Nothing is sent until you press Send there.</p>
 </section>
@@ -41,11 +45,11 @@
 </form>
 <a class="btn backBtn" href="home.html">Back</a>
 
-<script src="./reminders-core.js?v=6"></script>
+<script src="./reminders-core.js?v=7"></script>
 <script src="./mot-config.js"></script>
 <script src="./garage-contact.js?v=1"></script>
 <script src="./book-voice.js?v=1"></script>
-<script src="./book.js?v=5"></script>
+<script src="./book.js?v=6"></script>
 <script src="./reminders-web.js?v=2"></script>
 </body>
 </html>

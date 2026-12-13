@@ -34,3 +34,17 @@
 .mailCard .acts .btn.primary{background:var(--accent)!important;background-image:none!important;color:#0b0c0e!important}
 .mailCard .acts .btn.primary .ico{color:#0b0c0e!important}
 .mailCard .foot{margin:8px 0 0;text-align:center}
+
+/* Change 17: tyre count / service level chips, editable email */
+.optLab{display:block;margin-top:12px;font-size:14px;color:#cfcfcf}
+.optChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.optChips button{min-height:40px;padding:8px 14px!important;border-radius:999px!important;border:1px solid #2a2a2e!important;background:#141417!important;color:#e6e6e6!important;font-size:14px!important;margin:0!important}
+.optChips button[aria-checked="true"]{background:rgba(var(--accent-rgb),.16)!important;border-color:var(--accent)!important;color:var(--accent)!important}
+#svcDesc{margin:6px 0 0}
+.mailTop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px}
+.mailTop .mailHead{margin:0}
+.mailTools{display:flex;gap:14px}
+.mailTools .text-btn{margin:0;padding:4px 2px;font-size:13px}
+.mailCard input.mailSub{display:block;width:100%;margin:0 0 6px;padding:8px 10px;font:inherit;font-weight:650;font-size:14px;color:#f2f2f2;background:#0f0f11;border:1px solid #2a2a2e;border-radius:10px}
+.mailCard textarea.mailBody{display:block;width:100%;min-height:150px;resize:vertical;box-sizing:border-box}
+#editedNote{margin:6px 0 0}

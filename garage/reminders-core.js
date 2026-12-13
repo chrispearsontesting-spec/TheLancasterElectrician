@@ -120,10 +120,22 @@
     var pl=plate(c.plate);
     var model=titleCar([c.make,c.model].filter(Boolean).join(" ")||c.name||c.nick||"car");
     var job={mot:"an MOT",service:"a full service",belt:"a timing belt change",tyres:"a tyre check"}[type]||"a service";
+    /* Booking page options: number of tyres, service level (only change the wording when chosen). */
+    var tc=String(o.tyreCount||""), sl=String(o.serviceLevel||""), extra="";
+    if(type==="tyres"&&/^[1-4]$/.test(tc)) job=tc==="1"?"a new tyre":""+tc+" new tyres";
+    if(type==="tyres"&&tc==="unsure") extra="I'm not sure how many need changing, so please check them and advise.";
+    if(type==="service"&&sl){
+      job={interim:"an interim service",full:"a full service",major:"a major service",unsure:"a service"}[sl]||job;
+      extra={interim:"I'd like an interim service: oil and filter change, fluid top-ups and basic safety checks.",
+        full:"I'd like a full service: oil and filter change, fluid top-ups, air and fuel filters, brake check and a full inspection.",
+        major:"I'd like a major service: a full service plus spark plugs, cabin filter, brake fluid and anything else that's due.",
+        unsure:"I'm not sure which level of service I need, so please advise."}[sl]||"";
+    }
     var subj={mot:"MOT",service:"Full service",belt:"Timing belt change",tyres:"Tyre check"}[type]||"Booking";
     /* Only the day the user picked on the booking page is mentioned, never fitted/due dates. */
     var when=day(o.preferredDate)?" on "+niceDate(o.preferredDate):"";
     var lines=["Hi "+(String(c.motName||"").trim()||"there")+",","","Could I book my "+model+(pl?" ("+pl+")":"")+" in for "+job+when+"?"];
+    if(extra) lines.push("",extra);
     if(String(o.comments||"").trim()) lines.push("",String(o.comments).trim().slice(0,4000));
     lines.push("",(when?"Let me know if that day works":"Let me know when you can fit it in")+", and roughly what it'll cost.","","Thanks!");
     var subject=subj+(pl?" for "+pl:""),to=String(c.motEmail||"").trim(),body=lines.join("\n");

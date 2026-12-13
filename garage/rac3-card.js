@@ -165,37 +165,55 @@ function build(){
 }
 
 /* Pixel Wave: squares appear from the rac3 pill outwards/downwards, fill the screen, then fade to show the card back. */
+/* Pixel Dissolve (gradual ease-in): single pixels trickle in slowly at first, a little more near the rac3 pill at the top,
+   then multiply faster and faster until the whole screen is pixels (~1.05 s), then cross-fade to the Digital Dissolve back.
+   Each cell is drawn once onto an offscreen layer when it appears; each frame is one drawImage (cheap on Android WebView). */
 function pixelWave(done){
   var btn=document.getElementById("rac3Btn"), b=btn?btn.getBoundingClientRect():{left:innerWidth/2,top:40,width:0,height:0};
   var ox=b.left+b.width/2, oy=b.top+b.height/2;
   var dpr=Math.min(window.devicePixelRatio||1,2), W=innerWidth, H=innerHeight;
   wave.width=W*dpr; wave.height=H*dpr; wave.style.width=W+"px"; wave.style.height=H+"px"; wave.hidden=false;
   var x=wave.getContext("2d"); x.setTransform(dpr,0,0,dpr,0,0);
-  var cell=Math.max(16,Math.round(W/20)), cols=Math.ceil(W/cell), rows=Math.ceil(H/cell);
-  var maxD=0, cells=[];
+  var lay=document.createElement("canvas"); lay.width=wave.width; lay.height=wave.height;
+  var L=lay.getContext("2d"); L.setTransform(dpr,0,0,dpr,0,0);
+  var cell=Math.max(14,Math.round(W/22)), cols=Math.ceil(W/cell), rows=Math.ceil(H/cell), gap=Math.max(1.5,cell*0.12);
+  var maxD=Math.hypot(Math.max(ox,W-ox),H-oy)||1, cells=[];
   for(var r=0;r<rows;r++) for(var c=0;c<cols;c++){
-    var cx=c*cell+cell/2, cy=r*cell+cell/2, d=Math.hypot(cx-ox,cy-oy)+cy*0.35;
-    maxD=Math.max(maxD,d); cells.push([c*cell,r*cell,d,Math.random()]);
+    var cx=c*cell+cell/2, cy=r*cell+cell/2, dn=Math.min(1,Math.hypot(cx-ox,cy-oy)/maxD);
+    // rank 0..1: random, but pulled earlier near the rac3 pill (top centre)
+    var rank=Math.random()*(0.45+0.55*dn);
+    // ease-in timing: delay = FILL * rank^(1/3)  -> ~3% of pixels by 300 ms, ~22% by 600 ms, all by FILL
+    cells.push({x:c*cell,y:r*cell,at:FILL*Math.pow(rank,1/3),r:Math.random(),born:-1});
   }
-  var SWEEP=480, HOLD=60, FADE=200, t0=performance.now();
+  cells.sort(function(p,q){return p.at-q.at;});
+  var next=0, t0=performance.now(), revealed=false;
+  function colour(k){
+    if(k.r<0.14) return "#161b25";          // dark carbon squares
+    if(k.r<0.22) return "#1c2330";
+    if(k.r<0.55) return "#0061B0";
+    if(k.r<0.80) return "#0a4f93";
+    return "#2da8ff";
+  }
   function frame(now){
-    var t=now-t0; x.clearRect(0,0,W,H);
-    var head=Math.min(1,t/SWEEP)*maxD*1.05, fade=t>SWEEP+HOLD?Math.max(0,1-(t-SWEEP-HOLD)/FADE):1;
-    for(var i=0;i<cells.length;i++){
-      var k=cells[i], a=Math.max(0,Math.min(1,(head-k[2])/(cell*2.2)));
-      if(a<=0) continue;
-      var edge=a<1;
-      x.globalAlpha=a*fade*(edge?1:0.82+0.18*k[3]);
-      x.fillStyle=edge?"#2da8ff":(k[3]>0.5?"#0061B0":(k[3]>0.2?"#0a4f93":"#2da8ff"));
-      if(edge){ x.shadowColor="#2da8ff"; x.shadowBlur=12; } else x.shadowBlur=0;
-      var s=cell-2; x.fillRect(k[0]+1,k[1]+1,s,s);
+    var t=now-t0;
+    while(next<cells.length && cells[next].at<=t){ var k=cells[next++]; k.born=t;
+      L.globalAlpha=0.88+0.12*k.r; L.fillStyle=colour(k); L.fillRect(k.x+gap,k.y+gap,cell-gap*2,cell-gap*2); }
+    x.clearRect(0,0,W,H);
+    var fade=t>FILL+HOLD?Math.max(0,1-(t-FILL-HOLD)/FADE):1;
+    if(!revealed && t>=FILL){ revealed=true; stage.style.transition="none"; stage.style.opacity="1"; }
+    x.globalAlpha=fade; x.drawImage(lay,0,0,W,H);
+    // soft glow on the newest pixels (few at a time, no shadowBlur)
+    for(var i=Math.max(0,next-40);i<next;i++){
+      var q=cells[i], age=t-q.born;
+      if(age<160 && q.r>=0.22){ x.globalAlpha=fade*0.35*(1-age/160); x.fillStyle="#2da8ff"; x.fillRect(q.x,q.y,cell,cell); }
     }
-    x.shadowBlur=0; x.globalAlpha=1;
-    if(t<SWEEP+HOLD+FADE && open) requestAnimationFrame(frame);
-    else { wave.hidden=true; x.clearRect(0,0,W,H); done(); }
+    x.globalAlpha=1;
+    if(t<FILL+HOLD+FADE && open) requestAnimationFrame(frame);
+    else { wave.hidden=true; x.clearRect(0,0,W,H); stage.style.transition=""; done(); }
   }
   requestAnimationFrame(frame);
 }
+var FILL=1050, HOLD=60, FADE=220;
 
 function showStage(){
   build();
@@ -213,6 +231,7 @@ function openCard(){
   if(open||busy||!car()) return;
   open=true; busy=true;
   showStage();
+  if(!reduce){ stage.style.transition="none"; stage.style.opacity="0"; } // home stays visible while pixels trickle in
   try{ history.pushState({rac3:1},""); pushed=true; }catch(e){}
   if(reduce){
     stage.querySelector(".r3flip").classList.add("front"); busy=false; return;

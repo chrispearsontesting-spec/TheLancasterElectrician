@@ -12,7 +12,7 @@ html.native-app[data-webview-inset="1"] #rac3Btn{top:12px}
  padding:calc(env(safe-area-inset-top,0px) + 8px) 8px calc(env(safe-area-inset-bottom,0px) + 8px);
  perspective:1400px;-webkit-perspective:1400px;opacity:1}
 #rac3Stage[hidden]{display:none}
-.r3flip{position:relative;width:100%;max-width:520px;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .5s cubic-bezier(.4,.1,.2,1)}
+.r3flip{position:relative;width:100%;max-width:520px;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;transition:transform .9s cubic-bezier(.45,.05,.2,1)}
 .r3flip.front{transform:rotateY(180deg)}
 .r3face{position:absolute;inset:0;border-radius:22px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;
  border:2px solid rgba(255,255,255,.12);box-shadow:0 14px 36px rgba(0,0,0,.55);background:#0e1116}

@@ -123,6 +123,7 @@
     /* Booking page options: number of tyres, service level (wording only changes when chosen). */
     var tc=String(o.tyreCount||""), sl=String(o.serviceLevel||""), ask="", detail="";
     if(type==="tyres"&&/^[1-4]$/.test(tc)){ job=tc==="1"?"a new tyre":tc+" new tyres"; ask="sizes"; }
+    var tsz=type==="tyres"?String(c.tyreSize||"").trim():"";
     if(type==="tyres"&&tc==="unsure") detail=" I'm not sure how many need replacing, so could you check them over and let me know?";
     if(type==="service"&&sl){
       job={interim:"an interim service",full:"a full service",major:"a major service",unsure:"a service"}[sl]||job;
@@ -137,9 +138,11 @@
     /* Only the day the user picked on the booking page is mentioned, never fitted/due dates. */
     var when=day(o.preferredDate)?" on "+niceDate(o.preferredDate):"";
     var askLine;
-    if(ask==="sizes") askLine="Could you let me know what sizes/brands you'd recommend, "+(when?"if that day works":"when you can fit it in")+", and roughly what it'll cost?";
+    if(ask==="sizes") askLine="Could you let me know what "+(tsz?"brands":"sizes/brands")+" you'd recommend, "+(when?"if that day works":"when you can fit it in")+", and roughly what it'll cost?";
     else askLine=(when?"Let me know if that day works":"Let me know when you can fit it in")+", and roughly what it'll cost.";
-    var lines=["Hi "+(String(c.motName||"").trim()||"there")+",","","Could I book my "+model+(pl?" ("+pl+")":"")+" in for "+job+(detail.charAt(0)===" "&&detail.charAt(1)!=="("?"":detail)+when+"?"+(detail.charAt(0)===" "&&detail.charAt(1)!=="("?detail:"")];
+    var sent=detail.charAt(0)===" "&&detail.charAt(1)!=="(";
+    var sizeBit=tsz&&/^[1-4]$/.test(tc)?" ("+tsz+")":"";
+    var lines=["Hi "+(String(c.motName||"").trim()||"there")+",","","Could I book my "+model+(pl?" ("+pl+")":"")+" in for "+job+sizeBit+(sent?"":detail)+when+"?"+(sent?detail:"")+(tsz&&!/^[1-4]$/.test(tc)?" My tyre size is "+tsz+".":"")];
     if(String(o.comments||"").trim()) lines.push("",String(o.comments).trim().slice(0,4000));
     lines.push("",askLine,"","Thanks!");
     var subject=subj+(pl?" for "+pl:""),to=String(c.motEmail||"").trim(),body=lines.join("\n");

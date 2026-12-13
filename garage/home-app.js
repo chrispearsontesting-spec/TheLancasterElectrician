@@ -447,6 +447,7 @@ function openSheet(mode,opts){
   document.getElementById("fBeltYears").value=c.beltYears||"5";
   document.getElementById("fBeltMiles").value=c.beltMiles||"60000";
   document.getElementById("fTyreDate").value=c.tyreDate||"";
+  document.getElementById("fTyreSize").value=c.tyreSize||"";
   document.getElementById("fTyreLife").value=c.tyreLife||"20000";
   document.getElementById("fMiles").value=c.miles||"12000";
   document.getElementById("fMpg").value=c.mpg||"";
@@ -638,6 +639,7 @@ on("btnSave",function(){
   c.beltMiles=document.getElementById("fBeltMiles").value||"60000";
   c.tyreDate=document.getElementById("fTyreDate").value;
   c.tyreLife=document.getElementById("fTyreLife").value||"20000";
+  c.tyreSize=normTyreSize(document.getElementById("fTyreSize").value);
   c.miles=document.getElementById("fMiles").value||"12000";
   c.mpg=document.getElementById("fMpg").value;
   c.tank=document.getElementById("fTank").value;if(c.tank)c.tankAsked=1;
@@ -758,3 +760,18 @@ remindHash();
 
 /* Backup reminder 7 days after the first car (backup-remind.js): in-app card on open. */
 (function(){ function go(){ if(window.D3BackupRemind){ D3BackupRemind.markFirstUse(); D3BackupRemind.check(); } } setTimeout(go,1200); })();
+
+// Tyre size (optional, e.g. 225/45 R17): tidy the format on leaving the field; light check only, never blocks saving.
+function normTyreSize(v){
+  v=String(v||"").trim().toUpperCase().replace(/\s+/g," ");
+  var m=v.replace(/\s/g,"").match(/^(\d{3})\/(\d{2})(Z?)R(\d{2}(?:\.\d)?C?)$/);
+  return m?m[1]+"/"+m[2]+" "+m[3]+"R"+m[4]:v;
+}
+(function(){
+  var f=document.getElementById("fTyreSize"),h=document.getElementById("tyreSizeHint");
+  if(!f)return;
+  f.addEventListener("blur",function(){
+    f.value=normTyreSize(f.value);
+    if(h)h.hidden=!f.value||/^\d{3}\/\d{2} Z?R?\d{2}(\.\d)?C?$/.test(f.value);
+  });
+})();

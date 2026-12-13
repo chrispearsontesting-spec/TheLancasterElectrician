@@ -120,24 +120,28 @@
     var pl=plate(c.plate);
     var model=titleCar([c.make,c.model].filter(Boolean).join(" ")||c.name||c.nick||"car");
     var job={mot:"an MOT",service:"a full service",belt:"a timing belt change",tyres:"a tyre check"}[type]||"a service";
-    /* Booking page options: number of tyres, service level (only change the wording when chosen). */
-    var tc=String(o.tyreCount||""), sl=String(o.serviceLevel||""), extra="";
-    if(type==="tyres"&&/^[1-4]$/.test(tc)) job=tc==="1"?"a new tyre":""+tc+" new tyres";
-    if(type==="tyres"&&tc==="unsure") extra="I'm not sure how many need changing, so please check them and advise.";
+    /* Booking page options: number of tyres, service level (wording only changes when chosen). */
+    var tc=String(o.tyreCount||""), sl=String(o.serviceLevel||""), ask="", detail="";
+    if(type==="tyres"&&/^[1-4]$/.test(tc)){ job=tc==="1"?"a new tyre":tc+" new tyres"; ask="sizes"; }
+    if(type==="tyres"&&tc==="unsure") detail=" I'm not sure how many need replacing, so could you check them over and let me know?";
     if(type==="service"&&sl){
       job={interim:"an interim service",full:"a full service",major:"a major service",unsure:"a service"}[sl]||job;
-      extra={interim:"I'd like an interim service: oil and filter change, fluid top-ups and basic safety checks.",
-        full:"I'd like a full service: oil and filter change, fluid top-ups, air and fuel filters, brake check and a full inspection.",
-        major:"I'd like a major service: a full service plus spark plugs, cabin filter, brake fluid and anything else that's due.",
-        unsure:"I'm not sure which level of service I need, so please advise."}[sl]||"";
+      detail={interim:" (oil and filter change, fluid top-ups and basic safety checks)",
+        full:" (oil and filters, brakes and the usual checks)",
+        major:" (a full service plus spark plugs, cabin filter, brake fluid and anything else that's due)",
+        unsure:" I'm not sure which service is due, so could you advise?"}[sl]||"";
     }
     var subj={mot:"MOT",service:"Full service",belt:"Timing belt change",tyres:"Tyre check"}[type]||"Booking";
+    if(type==="tyres"&&/^[1-4]$/.test(tc)) subj=tc==="1"?"New tyre":tc+" new tyres";
+    if(type==="service"&&sl) subj={interim:"Interim service",full:"Full service",major:"Major service",unsure:"Service"}[sl]||subj;
     /* Only the day the user picked on the booking page is mentioned, never fitted/due dates. */
     var when=day(o.preferredDate)?" on "+niceDate(o.preferredDate):"";
-    var lines=["Hi "+(String(c.motName||"").trim()||"there")+",","","Could I book my "+model+(pl?" ("+pl+")":"")+" in for "+job+when+"?"];
-    if(extra) lines.push("",extra);
+    var askLine;
+    if(ask==="sizes") askLine="Could you let me know what sizes/brands you'd recommend, "+(when?"if that day works":"when you can fit it in")+", and roughly what it'll cost?";
+    else askLine=(when?"Let me know if that day works":"Let me know when you can fit it in")+", and roughly what it'll cost.";
+    var lines=["Hi "+(String(c.motName||"").trim()||"there")+",","","Could I book my "+model+(pl?" ("+pl+")":"")+" in for "+job+(detail.charAt(0)===" "&&detail.charAt(1)!=="("?"":detail)+when+"?"+(detail.charAt(0)===" "&&detail.charAt(1)!=="("?detail:"")];
     if(String(o.comments||"").trim()) lines.push("",String(o.comments).trim().slice(0,4000));
-    lines.push("",(when?"Let me know if that day works":"Let me know when you can fit it in")+", and roughly what it'll cost.","","Thanks!");
+    lines.push("",askLine,"","Thanks!");
     var subject=subj+(pl?" for "+pl:""),to=String(c.motEmail||"").trim(),body=lines.join("\n");
     return {to:to,subject:subject,body:body,href:/^[^@\s?&#]+@[^@\s?&#]+\.[^@\s?&#]+$/.test(to)?"mailto:"+encodeURIComponent(to).replace(/%40/g,"@")+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body):""};
   }

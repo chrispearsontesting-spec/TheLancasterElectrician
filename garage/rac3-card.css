@@ -21,10 +21,10 @@ html.native-app[data-webview-inset="1"] #rac3Btn{top:12px}
 /* Back: Digital Dissolve */
 .r3back{background:#0e1117}
 .r3back canvas.r3bg{position:absolute;inset:0;width:100%;height:100%}
-.r3backMid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
-.r3backMid img{width:56%;max-width:230px;height:auto;display:block;filter:drop-shadow(0 0 14px rgba(45,168,255,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.7))}
-.r3backMid i{display:block;width:28px;height:3px;background:#0061B0}
-.r3bc{font-family:"BarlowSC","Roboto",sans-serif;font-weight:800;font-size:26px;letter-spacing:.42em;text-indent:.42em;color:#cfd8e6}
+.r3backMid{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:14px}
+.r3backMid img{width:88%;max-width:360px;height:auto;display:block;filter:drop-shadow(0 0 14px rgba(45,168,255,.35)) drop-shadow(0 3px 6px rgba(0,0,0,.7))}
+.r3backMid i{display:block;width:28px;height:3px;background:#0061B0;margin-top:14px}
+.r3bc{display:block;width:100%;text-align:center;white-space:nowrap;font-family:"BarlowSC","Roboto",sans-serif;font-weight:800;font-size:24px;letter-spacing:.36em;padding-left:.36em;color:#cfd8e6;box-sizing:border-box}
 
 /* Front */
 .r3hd{flex:0 0 auto;background:#141820;padding:10px 14px 12px;border-bottom:3px solid var(--r3acc,#0061B0);text-align:center}
@@ -33,7 +33,7 @@ html.native-app[data-webview-inset="1"] #rac3Btn{top:12px}
 .r3pill img{height:17px;width:auto;display:block}
 .r3pill:active{transform:scale(.94)}
 .r3title{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:4px 10px;margin-top:8px}
-.r3name{font-family:"BarlowSC","Roboto",sans-serif;font-weight:800;font-size:30px;letter-spacing:.03em;line-height:1;color:#fff;text-transform:uppercase}
+.r3name{display:block;width:100%;text-align:center;font-family:"BarlowSC","Roboto",sans-serif;font-weight:800;font-size:30px;letter-spacing:.03em;line-height:1.05;color:#fff;text-transform:uppercase;overflow-wrap:anywhere}
 .r3sub{font-size:14px;font-weight:600;color:#d8eaff}
 .r3photo{flex:1 1 auto;min-height:0;padding:10px;display:flex;align-items:center;justify-content:center;background:#0e1116}
 .r3photo img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;border-radius:12px;border:2px solid rgba(255,255,255,.14);object-fit:contain}

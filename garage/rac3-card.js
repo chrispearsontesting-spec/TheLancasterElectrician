@@ -150,7 +150,7 @@ function fillFront(best){
   var photo=c.photo?'<img alt="" src="'+esc(c.photo)+'">':'<span class="r3nophoto">No photo yet</span>';
   front.style.setProperty("--r3acc",accent(c));
   front.innerHTML='<div class="r3hd"><button type="button" class="r3pill" aria-label="Back to home"><img src="'+LOGO+'" alt="rac3"></button>'+
-    '<div class="r3title"><span class="r3name">'+esc(name)+'</span>'+(bits.length?'<span class="r3sub">'+esc(bits.join(" "))+'</span>':"")+'</div></div>'+
+    '<div class="r3title"><span class="r3name">'+esc(name)+'</span></div></div>'+
     '<div class="r3photo">'+photo+'</div><div class="r3tbl">'+html+'</div>';
   front.querySelector(".r3pill").addEventListener("click",close);
 }

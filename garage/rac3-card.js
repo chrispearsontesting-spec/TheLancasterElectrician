@@ -94,27 +94,30 @@ function drawBack(cv){
   }
   var g=x.createLinearGradient(0,0,W,H); g.addColorStop(0,"rgba(0,0,0,.35)"); g.addColorStop(.5,"rgba(0,0,0,0)");
   x.fillStyle=g; x.fillRect(0,0,W,H);
+  var artInfo=[]; // Change 20: look of each back-art square (grid gx,gy), so flip cubes can land on it exactly
   var seed=7, rnd=function(){seed=(seed*16807)%2147483647;return seed/2147483647;};
   var cell=Math.max(12,Math.round(W/27)), gap=2.2, sc=cell/15;
   function px(a,b,w,h){ x.fillRect(a+gap/2*sc,b+gap/2*sc,w-gap*sc,h-gap*sc); }
   for(var gy=0;gy*cell<H;gy++) for(var gx=0;gx*cell<W;gx++){
     var a=gx*cell, b=gy*cell;
     var p=Math.max(0,Math.min(1,(a/W*0.95+b/H*1.05-0.78)/0.9));
-    if(p<=0.02) continue;
-    if(rnd()>p*1.05) continue;
+    if(p<=0.02){ artInfo.push(null); continue; }
+    if(rnd()>p*1.05){ artInfo.push(null); continue; }
     var t=rnd();
     if(t<0.22){ x.strokeStyle="#0061B0"; x.lineWidth=1.2*sc; x.globalAlpha=.5+.5*p;
-      x.strokeRect(a+gap/2*sc+.6,b+gap/2*sc+.6,cell-gap*sc-1.2,cell-gap*sc-1.2); x.globalAlpha=1; continue; }
+      x.strokeRect(a+gap/2*sc+.6,b+gap/2*sc+.6,cell-gap*sc-1.2,cell-gap*sc-1.2); artInfo.push({o:1,a:x.globalAlpha}); x.globalAlpha=1; continue; }
     var fill, op;
     if(t<0.34&&p<0.8){ fill="#1c2330"; op=.95; }
     else { fill=p>0.75&&t>0.55?"#2da8ff":(t>0.7?"#0a4f93":"#0061B0"); op=0.35+0.65*Math.min(1,p*1.3)*Math.pow(rnd(),0.4); }
-    x.globalAlpha=op; x.fillStyle=fill; px(a,b,cell,cell); x.globalAlpha=1;
+    x.globalAlpha=op; x.fillStyle=fill; px(a,b,cell,cell); artInfo.push({o:0,a:op,f:fill}); x.globalAlpha=1;
   }
   for(var i=0;i<26;i++){
     var sx=Math.floor(rnd()*W/cell)*cell, sy=Math.floor(rnd()*H/cell)*cell, q=(sx/W*0.95+sy/H*1.05-0.78)/0.9;
     if(q>0.1||q<-0.45) continue;
     x.globalAlpha=0.25+rnd()*0.35; x.fillStyle="#0061B0"; px(sx,sy,cell,cell); x.globalAlpha=1;
   }
+  var artCols=Math.ceil(W/cell), artRows=Math.ceil(H/cell);
+  cv.__art={info:artInfo,cols:artCols,rows:artRows,cell:cell,W:W,H:H,halo:Math.max(W,H)*0.32};
   // dark halo behind the centre logo
   var rg=x.createRadialGradient(W/2,H/2,10,W/2,H/2,Math.max(W,H)*0.32);
   rg.addColorStop(0,"rgba(11,14,20,.94)"); rg.addColorStop(.65,"rgba(11,14,20,.8)"); rg.addColorStop(1,"rgba(11,14,20,0)");
@@ -172,12 +175,15 @@ function build(){
 var BLUES=["#003566","#004B8D","#0061B0","#197AD2","#3D9BE9","#6EC0FF"];
 var SPREAD=2000, FLIP=1050, OUT=600, HEAD=12, THEAD=640;
 function ease(u){ return u<.5 ? 2*u*u : 1-Math.pow(-2*u+2,2)/2; }
-// rank i -> reveal time: first ~12 pixels one at a time (pixel 2 ~90 ms, ~12 by 640 ms), then accelerating to 100% at SPREAD
+// rank i -> reveal time: count grows smoothly and almost linearly, speeding up only gently (no slow head then surge)
 function revealAt(i,N){
-  if(i<=0) return 0;
-  if(i<=HEAD) return THEAD*Math.pow(i/HEAD,0.8);
-  var u=(i-HEAD)/Math.max(1,N-1-HEAD);
-  return THEAD+(SPREAD-THEAD)*Math.pow(u,2.2);
+  return SPREAD*Math.pow(N>1?i/(N-1):1,1/1.15);
+}
+// draw one cube: outlined ones are black with a blue outline (like the card back art) once "outlined" is on
+function paintCube(g,k,size,col,outlined){
+  if(outlined&&k.ol){ g.fillStyle="#0b0e14"; g.fillRect(k.cx-size/2,k.cy-size/2,size,size);
+    g.strokeStyle="#0061B0"; g.lineWidth=k.lw; g.strokeRect(k.cx-size/2+k.lw/2,k.cy-size/2+k.lw/2,size-k.lw,size-k.lw); }
+  else { g.fillStyle=col; g.fillRect(k.cx-size/2,k.cy-size/2,size,size); }
 }
 function pixelWave(done){
   var btn=document.getElementById("rac3Btn"), b=btn?btn.getBoundingClientRect():{left:innerWidth/2,top:40,width:0,height:0};
@@ -187,7 +193,9 @@ function pixelWave(done){
   var x=wave.getContext("2d");
   var lay=document.createElement("canvas"); lay.width=wave.width; lay.height=wave.height;
   var L=lay.getContext("2d"); L.setTransform(dpr,0,0,dpr,0,0);
-  var cell=10, S=9, cols=Math.ceil(W/cell), rows=Math.ceil(H/cell);
+  // cubes match the pixel squares of the Digital Dissolve back (same formula as drawBack), with a 1px gap
+  var cardW=Math.max(1,W-16), artCell=Math.max(12,Math.round(cardW/27)), artSc=artCell/15;
+  var S=Math.round((artCell-2.2*artSc)*10)/10, cell=S+1, cols=Math.ceil(W/cell), rows=Math.ceil(H/cell);
   var maxD=Math.hypot(Math.max(ox,W-ox),Math.max(oy,H-oy))||1, cells=[];
   for(var r=0;r<rows;r++) for(var c=0;c<cols;c++){
     var cx=c*cell+cell/2, cy=r*cell+cell/2, dn=Math.hypot(cx-ox,cy-oy)/maxD;
@@ -196,7 +204,26 @@ function pixelWave(done){
     var score=dn*0.45+down*0.15+Math.random()*0.55;
     if(dn<0.05) score*=0.3; // the very closest few sprout right around the rac3 pill
     cells.push({cx:cx,cy:cy,score:score,tie:Math.random(),ci:Math.floor(Math.random()*BLUES.length),
-      ph:Math.random(),ph2:Math.random(),fc:1+Math.floor(Math.random()*5)});
+      ph:Math.random(),ph2:Math.random(),fc:1+Math.floor(Math.random()*5),ol:Math.random()<0.18?1:0,lw:1.2*artSc});
+  }
+  // Change 20: cubes settle onto the back artwork grid in phase 3 (no flip-away), landing exactly on the art
+  var bgc=stage.querySelector(".r3bg"), art=bgc&&bgc.__art, AB=art?document.createElement("canvas"):null;
+  if(art){
+    var br=bgc.getBoundingClientRect(); AB.width=wave.width; AB.height=wave.height;
+    var A=AB.getContext("2d"); A.setTransform(dpr,0,0,dpr,0,0); A.drawImage(bgc,br.left,br.top,br.width,br.height);
+    var aS=art.cell-2.2*art.cell/15;
+    cells.forEach(function(k){
+      var gx=Math.floor((k.cx-br.left)/art.cell), gy=Math.floor((k.cy-br.top)/art.cell);
+      k.tx=br.left+gx*art.cell+art.cell/2; k.ty=br.top+gy*art.cell+art.cell/2;
+      var ai=(gx>=0&&gy>=0&&gx<art.cols&&gy<art.rows)?art.info[gy*art.cols+gx]:null;
+      k.ai=ai||null;
+      // halo darkening over the art square (same radial halo as drawBack)
+      var hx=(k.tx-br.left-art.W/2), hy=(k.ty-br.top-art.H/2)/0.8, hd=Math.hypot(hx,hy)/art.halo;
+      k.ha=hd>=1?0:hd<=0.65?0.94-(0.94-0.8)*(hd/0.65):0.8*(1-(hd-0.65)/0.35);
+      // colour under a gap/empty spot: the artwork's own pixels there
+      if(!ai){ var d=A.getImageData(Math.round(k.tx*dpr),Math.round(k.ty*dpr),1,1).data; k.bg="rgb("+d[0]+","+d[1]+","+d[2]+")"; }
+      else if(ai.o){ var d2=A.getImageData(Math.round(k.tx*dpr),Math.round(k.ty*dpr),1,1).data; k.bg="rgb("+d2[0]+","+d2[1]+","+d2[2]+")"; }
+    });
   }
   cells.sort(function(p,q){return (p.score-q.score)||(p.tie-q.tie);});
   var N=cells.length;
@@ -207,13 +234,13 @@ function pixelWave(done){
     var t=now-t0;
     if(t<SPREAD){
       // Phase 1: scattered spread
-      while(next<N && cells[next].at<=t){ var k=cells[next++]; L.fillStyle=BLUES[k.ci]; L.fillRect(k.cx-S/2,k.cy-S/2,S,S); }
+      while(next<N && cells[next].at<=t){ var k=cells[next++]; paintCube(L,k,S,BLUES[k.ci],false); }
       x.setTransform(1,0,0,1,0,0); x.globalAlpha=1; x.clearRect(0,0,wave.width,wave.height);
       if(t>SPREAD-300){ x.globalAlpha=ease((t-(SPREAD-300))/300); x.fillStyle="#041122"; x.fillRect(0,0,wave.width,wave.height); x.globalAlpha=1; }
       x.drawImage(lay,0,0);
     } else if(t<SPREAD+FLIP){
       // Phase 2: flip over on the spot, new blue each time a pixel passes edge-on
-      if(!backShown){ backShown=true; while(next<N){ var kk=cells[next++]; L.fillStyle=BLUES[kk.ci]; L.fillRect(kk.cx-S/2,kk.cy-S/2,S,S); } }
+      if(!backShown){ backShown=true; while(next<N){ var kk=cells[next++]; paintCube(L,kk,S,BLUES[kk.ci],false); } }
       clearAll();
       var u=(t-SPREAD)/FLIP, bk;
       // backing fades in over the last 300 ms of the spread (below), so it is already solid here: no flash of the home screen
@@ -226,40 +253,59 @@ function pixelWave(done){
         var ang=ease(lu)*2*Math.PI; // 2 flips: edge-on at PI/2 and 3PI/2
         q.sx=Math.abs(Math.cos(ang));
         var flips=Math.floor(ang/Math.PI+0.5); // passes through edge-on at PI/2, 3PI/2, ...
-        q.col=(q.ci+flips)%6;
+        q.flips=flips; q.col=(q.ci+flips)%6;
         buckets[q.col].push(q);
       }
       x.globalAlpha=1;
       for(bk=0;bk<6;bk++){
         x.fillStyle=BLUES[bk];
         var arr=buckets[bk];
-        for(var j=0;j<arr.length;j++){ var p=arr[j], w=S*p.sx; if(w>0.3) x.fillRect(p.cx-w/2,p.cy-S/2,w,S); }
+        for(var j=0;j<arr.length;j++){ var p=arr[j], w=S*p.sx; if(w<=0.3) continue;
+          // outlined cubes turn black with a blue outline after their first edge-on pass
+          if(p.ol&&p.flips>=1){ x.fillStyle="#0b0e14"; x.fillRect(p.cx-w/2,p.cy-S/2,w,S);
+            if(w>p.lw*2){ x.strokeStyle="#0061B0"; x.lineWidth=p.lw; x.strokeRect(p.cx-w/2+p.lw/2,p.cy-S/2+p.lw/2,w-p.lw,S-p.lw); }
+            x.fillStyle=BLUES[bk]; }
+          else x.fillRect(p.cx-w/2,p.cy-S/2,w,S); }
       }
     } else {
-      // Phase 3: Digital Dissolve card back underneath; pixels flip away once, staggered, fading out
+      // Phase 3 (Change 20): cubes glide onto the back artwork grid, turn into the artwork's own squares and fade
+      // their difference away, so the last frame is exactly the Digital Dissolve card back: no pop
       if(stage.style.opacity!=="1"){ stage.style.transition="none"; stage.style.opacity="1"; }
       clearAll();
-      var v=Math.min(1,(t-SPREAD-FLIP)/OUT), b2;
-      // backing fades out to show the card back
-      x.globalAlpha=1-ease(v); x.fillStyle="#041122"; x.fillRect(0,0,W,H);
-      for(b2=0;b2<6;b2++) buckets[b2].length=0;
-      for(var m=0;m<N;m++){
-        var z=cells[m];
-        var lv=Math.max(0,Math.min(1,(v-z.ph2*0.45)/0.55));
-        z.sx=Math.max(0,Math.cos(ease(lv)*Math.PI/2)); // one half flip to edge-on, then gone
-        z.al=1-lv;
-        z.col=(z.ci+Math.floor(((1-z.ph*0.3)/0.7)*2*Math.PI/Math.PI+0.5)+ (lv>0.5?1:0))%6;
-        buckets[z.col].push(z);
-      }
-      for(b2=0;b2<6;b2++){
-        x.fillStyle=BLUES[b2];
-        var ar=buckets[b2];
-        for(var n=0;n<ar.length;n++){ var pz=ar[n], ww=S*pz.sx; if(ww>0.3&&pz.al>0.02){ x.globalAlpha=pz.al; x.fillRect(pz.cx-ww/2,pz.cy-S/2,ww,S); } }
+      var v=Math.min(1,(t-SPREAD-FLIP)/OUT);
+      if(!art){ x.globalAlpha=1-ease(v); x.fillStyle="#041122"; x.fillRect(0,0,W,H); }
+      else {
+        var e=ease(v), fd=ease(Math.max(0,(v-0.55)/0.45)); // settle first, then dissolve the backing + outside cubes
+        // backing: #041122 -> artwork, fading with fd (outside the card the artwork copy is transparent -> stage colour)
+        x.drawImage(AB,0,0,W,H); x.globalAlpha=1-fd; x.fillStyle="#041122"; x.fillRect(0,0,W,H);
+        for(var m=0;m<N;m++){
+          var z=cells[m], px0=z.cx+(z.tx-z.cx)*e, py0=z.cy+(z.ty-z.cy)*e, sz=S+(aS-S)*e;
+          var ai=z.ai, X0=px0-sz/2, Y0=py0-sz/2;
+          if(!ai){
+            // no square in the art here: cube fades into the artwork background
+            var al0=1-e; if(al0<=0.01) continue;
+            x.globalAlpha=al0*(z.ol?1:1); x.fillStyle=z.ol?"#0b0e14":BLUES[z.col===undefined?z.ci:z.col]; x.fillRect(X0,Y0,sz,sz);
+            if(z.ol){ x.strokeStyle="#0061B0"; x.lineWidth=z.lw; x.strokeRect(X0+z.lw/2,Y0+z.lw/2,sz-z.lw,sz-z.lw); }
+            continue;
+          }
+          // start look (end of phase 2)
+          x.globalAlpha=1; x.fillStyle=z.ol?"#0b0e14":BLUES[z.col===undefined?z.ci:z.col]; x.fillRect(X0,Y0,sz,sz);
+          if(z.ol){ x.strokeStyle="#0061B0"; x.lineWidth=z.lw; x.strokeRect(X0+z.lw/2,Y0+z.lw/2,sz-z.lw,sz-z.lw); }
+          // artwork look fades in on top
+          if(ai.o){
+            if(e>0){ x.globalAlpha=e; x.fillStyle=z.bg; x.fillRect(X0,Y0,sz,sz);
+              x.strokeStyle="#0061B0"; x.lineWidth=z.lw; var ins=(0.6+z.lw/2); x.globalAlpha=e*ai.a; x.strokeRect(X0+ins,Y0+ins,sz-2*ins,sz-2*ins); }
+          } else if(e>0){ x.globalAlpha=e*ai.a; x.fillStyle=ai.f; x.fillRect(X0,Y0,sz,sz);
+            if(z.ha>0.01){ x.globalAlpha=e*z.ha; x.fillStyle="#0b0e14"; x.fillRect(X0,Y0,sz,sz); } }
+        }
+        x.globalAlpha=1;
+        // logo + "BATTLE CARD" sit under the wave: let the settled artwork dissolve away over the last 30% so they fade in smoothly
+        wave.style.opacity=String(1-ease(Math.max(0,(v-0.7)/0.3)));
       }
       x.globalAlpha=1;
     }
     if(t<SPREAD+FLIP+OUT && open) requestAnimationFrame(frame);
-    else { clearAll(); wave.hidden=true; stage.style.transition=""; stage.style.opacity="1"; done(); }
+    else { clearAll(); wave.style.opacity=""; wave.hidden=true; stage.style.transition=""; stage.style.opacity="1"; done(); }
   }
   requestAnimationFrame(frame);
 }

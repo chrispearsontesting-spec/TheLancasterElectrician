@@ -487,7 +487,7 @@ html[data-homeplate="off"] .hero .hplate,html[data-homeplate="off"] .hero .regch
 <a class="btn wide" href="security.html" data-ico="shield">Security &amp; backup <i class="due" id="secDue" hidden></i></a>
 <a class="btn wide" href="reminders.html?v=16" data-ico="cal">Reminders</a>
 <a class="btn wide" href="privacy.html" data-ico="doc">Privacy</a>
-<div class="fxRow"><span class="fxLab" id="fxLab">Car swipe effect</span><div class="fxSeg" id="fxSeg" role="radiogroup" aria-labelledby="fxLab"><button type="button" role="radio" data-fx="slide" aria-checked="true">Slide</button><button type="button" role="radio" data-fx="turn" aria-checked="false">Page turn</button><button type="button" role="radio" data-fx="depth" aria-checked="false">Depth</button></div></div>
+<div class="fxRow"><span class="fxLab" id="fxLab">Car swipe effect</span><div class="fxSeg" id="fxSeg" role="radiogroup" aria-labelledby="fxLab"><button type="button" role="radio" data-fx="slide" aria-checked="true">Slide</button><button type="button" role="radio" data-fx="turn" aria-checked="false">Page turn</button><button type="button" role="radio" data-fx="depth" aria-checked="false">Depth</button><button type="button" role="radio" data-fx="neon" aria-checked="false">Neon</button></div></div>
 <div class="fxRow stack"><span class="fxLab" id="lpLab">Logo position</span><div class="fxSeg" id="lpSeg" role="radiogroup" aria-labelledby="lpLab"><button type="button" role="radio" data-lp="left" aria-checked="true">Left</button><button type="button" role="radio" data-lp="centre" aria-checked="false">Centre</button><button type="button" role="radio" data-lp="right" aria-checked="false">Right</button></div></div>
 <div class="fxRow stack"><span class="fxLab" id="lkLab">Lock</span><div class="fxSeg" id="lkSeg" role="radiogroup" aria-labelledby="lkLab"><button type="button" role="radio" data-lk="wallet" aria-checked="true">Wallet only</button><button type="button" role="radio" data-lk="app" aria-checked="false">Whole app</button></div></div>
 <p class="left" id="lkHint" style="margin:0 2px 8px">When a PIN is set, only Wallet asks for it. Choose Whole app to lock Trac3 whenever you open it.</p>
@@ -630,7 +630,7 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./icons.js?v=36"></script>
 <script src="./photo-pos.js?v=2"></script>
 <script src="./backup-remind.js?v=2"></script>
-<script src="./swipe-cars.js?v=2"></script>
+<script src="./swipe-cars.js?v=3"></script>
 <script src="./home-app.js?v=126"></script>
 <script src="./wallet-store.js?v=2"></script>
 <script src="./wallet-lock.js?v=3"></script>
@@ -640,7 +640,7 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
 <script src="./home-insure.js?v=4"></script>
 <script src="./grid-icons.js?v=3"></script>
 <script src="./home-tabs.js?v=6"></script>
-<script src="./home-swipe.js?v=2"></script>
+<script src="./home-swipe.js?v=3"></script>
 <script src="./accent-picker.js?v=2"></script>
 <script src="./plate-style.js?v=2"></script>
 <script src="./home-prefs.js?v=4"></script>
@@ -694,6 +694,6 @@ if(g&&g.cars&&g.cars.length&&(!t||Date.now()-t>30*864e5)){var d=document.getElem
   new MutationObserver(vis).observe(t,{childList:true,characterData:true,subtree:true}); vis();
 })();
 </script>
-<script src="./rac3-card.js?v=6"></script>
+<script src="./rac3-card.js?v=7"></script>
 </body>
 </html>

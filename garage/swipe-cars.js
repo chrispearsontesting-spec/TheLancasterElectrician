@@ -118,5 +118,24 @@
     clear:function(pg){ pg.style.transform=""; pg.style.boxShadow=""; pg.style.zIndex=""; par(pg,0); },
     end:function(deck){ if(dim) dim.style.opacity="0"; } };
 
-  window.SwipeCars={create:create,slide:slide,depth:depth,pageTurn:pageTurn,still:still};
+  /* 4) Neon: the next car slides in behind a thin glowing Trac3-blue light edge that sweeps across with it,
+        then the glow fades away as the page settles, leaving the normal layout. Transform + opacity only (GPU). */
+  var neonEl=null, neonGlow=null;
+  function neonLine(deck){ if(neonEl&&neonEl.parentNode===deck) return neonEl;
+    neonEl=document.createElement("div"); neonEl.className="nnEdge";
+    neonEl.style.cssText="position:absolute;top:0;bottom:0;left:0;width:2px;z-index:4;pointer-events:none;opacity:0;will-change:transform,opacity;"+
+      "background:linear-gradient(180deg,rgba(45,168,255,0),#6ec0ff 18%,#2da8ff 50%,#6ec0ff 82%,rgba(45,168,255,0));box-shadow:0 0 10px 2px rgba(45,168,255,.75),0 0 28px 6px rgba(0,97,176,.45)";
+    deck.appendChild(neonEl); return neonEl; }
+  var neon={ ms:360,
+    render:function(deck,cur,nxt,q,dir,W){ var x=-dir*q*W;
+      cur.style.transform="translate3d("+x+"px,0,0)"; nxt.style.transform="translate3d("+(dir*W+x)+"px,0,0)";
+      cur.style.zIndex=2; nxt.style.zIndex=3;
+      var e=neonLine(deck), edge=dir>0?dir*W+x:dir*W+x+W; // leading edge of the incoming page
+      e.style.transform="translate3d("+(edge-1)+"px,0,0)";
+      e.style.opacity=(Math.sin(Math.PI*Math.min(1,q))*0.9).toFixed(3); },
+    bounce:function(cur,v,W){ cur.style.transform="translate3d("+(-v*W)+"px,0,0)"; },
+    clear:function(pg){ pg.style.transform=""; pg.style.zIndex=""; },
+    end:function(deck){ if(neonEl) neonEl.style.opacity="0"; } };
+
+  window.SwipeCars={create:create,slide:slide,depth:depth,neon:neon,pageTurn:pageTurn,still:still};
 })();

@@ -5,7 +5,7 @@
   var deck=document.getElementById("deck"), live=document.getElementById("pgLive");
   if(!deck||!live||!window.SwipeCars||typeof window.paint!=="function"||typeof window.step!=="function") return;
   var KEY="gt.swipeFx";
-  function fx(){ try{ var v=localStorage.getItem(KEY); return v==="turn"||v==="depth"?v:"slide"; }catch(e){ return "slide"; } }
+  function fx(){ try{ var v=localStorage.getItem(KEY); return v==="turn"||v==="depth"||v==="neon"?v:"slide"; }catch(e){ return "slide"; } }
   function garage(){ try{ var s=JSON.parse(localStorage.getItem("gt.garage")||"null"); return s&&s.cars&&s.cars.length?s:null; }catch(e){ return null; } }
   var src={
     has:function(dir,wrap){ var s=garage(); if(!s||s.cars.length<2) return false; var j=(s.i||0)+dir; return !!wrap||(j>=0&&j<s.cars.length); },
@@ -21,7 +21,7 @@
     if(c&&c.photo){ var im=new Image(); im.decoding="async"; im.src=c.photo; if(im.decode) im.decode().catch(function(){}); } }); }
   preload(); document.addEventListener("carchange",preload);
   function blocked(){ return !!document.querySelector(".sheet.on,#d3pp:not([hidden])"); }
-  var S=SwipeCars.create(deck,live,function(){ var f=fx(); return f==="turn"?SwipeCars.pageTurn:f==="depth"?(SwipeCars.depth||SwipeCars.slide):SwipeCars.slide; },src,{blocked:blocked});
+  var S=SwipeCars.create(deck,live,function(){ var f=fx(); return f==="turn"?SwipeCars.pageTurn:f==="depth"?(SwipeCars.depth||SwipeCars.slide):f==="neon"?(SwipeCars.neon||SwipeCars.slide):SwipeCars.slide; },src,{blocked:blocked});
   // < > buttons use the same animation and still go round from the last car to the first.
   ["prev","next"].forEach(function(id){ var b=document.getElementById(id); if(!b) return; b.onclick=function(){ var dir=id==="next"?1:-1; if(!S.go(dir,true)) window.step(dir); }; });
   // Settings: Car swipe effect

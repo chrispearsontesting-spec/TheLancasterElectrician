@@ -5,7 +5,7 @@
   var deck=document.getElementById("deck"), live=document.getElementById("pgLive");
   if(!deck||!live||!window.SwipeCars||typeof window.paint!=="function"||typeof window.step!=="function") return;
   var KEY="gt.swipeFx";
-  function fx(){ try{ return localStorage.getItem(KEY)==="turn"?"turn":"slide"; }catch(e){ return "slide"; } }
+  function fx(){ try{ var v=localStorage.getItem(KEY); return v==="turn"||v==="depth"?v:"slide"; }catch(e){ return "slide"; } }
   function garage(){ try{ var s=JSON.parse(localStorage.getItem("gt.garage")||"null"); return s&&s.cars&&s.cars.length?s:null; }catch(e){ return null; } }
   var src={
     has:function(dir,wrap){ var s=garage(); if(!s||s.cars.length<2) return false; var j=(s.i||0)+dir; return !!wrap||(j>=0&&j<s.cars.length); },
@@ -16,8 +16,12 @@
       return copy; },
     commit:function(dir){ window.step(dir); }
   };
+  // Keep the neighbouring cars' photos decoded so the next page is ready the moment a swipe starts.
+  function preload(){ var s=garage(); if(!s||s.cars.length<2) return; [-1,1].forEach(function(d){ var c=s.cars[(((s.i||0)+d)%s.cars.length+s.cars.length)%s.cars.length];
+    if(c&&c.photo){ var im=new Image(); im.decoding="async"; im.src=c.photo; if(im.decode) im.decode().catch(function(){}); } }); }
+  preload(); document.addEventListener("carchange",preload);
   function blocked(){ return !!document.querySelector(".sheet.on,#d3pp:not([hidden])"); }
-  var S=SwipeCars.create(deck,live,function(){ return fx()==="turn"?SwipeCars.pageTurn:SwipeCars.slide; },src,{blocked:blocked});
+  var S=SwipeCars.create(deck,live,function(){ var f=fx(); return f==="turn"?SwipeCars.pageTurn:f==="depth"?(SwipeCars.depth||SwipeCars.slide):SwipeCars.slide; },src,{blocked:blocked});
   // < > buttons use the same animation and still go round from the last car to the first.
   ["prev","next"].forEach(function(id){ var b=document.getElementById(id); if(!b) return; b.onclick=function(){ var dir=id==="next"?1:-1; if(!S.go(dir,true)) window.step(dir); }; });
   // Settings: Car swipe effect

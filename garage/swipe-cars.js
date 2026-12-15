@@ -23,7 +23,7 @@
     ".ptFold{position:absolute;top:0;bottom:0;width:46px;z-index:4;display:none;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(0,0,0,.38))}"+
     ".ptCast{position:absolute;top:0;bottom:0;width:36px;filter:blur(2px);z-index:4;display:none;pointer-events:none;background:linear-gradient(90deg,transparent,rgba(0,0,0,.5))}"+
     ".ptUnder{position:absolute;top:0;bottom:0;width:70px;z-index:2;display:none;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,.55),transparent)}"+
-    ".hero img{will-change:transform}";
+    ".hero img{will-change:transform}"+"#deck>.pg,#deck>.ghost{will-change:transform;-webkit-backface-visibility:hidden;backface-visibility:hidden}"+"#pgLive .hero img{transition:none}";
   document.head.appendChild(css);
 
   function create(deck,live,effect,src,opt){ opt=opt||{};
@@ -69,12 +69,11 @@
   }
 
   /* 1) Smooth slide with photo parallax */
-  function par(pg,x){ var im=pg.querySelector(".hero img"); if(im) im.style.transform=x?"translate3d("+x+"px,0,0) scale(1.08)":""; }
+  function par(pg,x){ var im=pg.querySelector(".hero img"); if(im) im.style.transform=x?"translate3d("+x+"px,0,0)":""; }
   var slide={ ms:280,
     render:function(deck,cur,nxt,q,dir,W){ var x=-dir*q*W;
       cur.style.transform="translate3d("+x+"px,0,0)"; nxt.style.transform="translate3d("+(dir*W+x)+"px,0,0)";
-      cur.style.zIndex=2; nxt.style.zIndex=3; nxt.style.boxShadow=dir>0?"-18px 0 40px rgba(0,0,0,.45)":"18px 0 40px rgba(0,0,0,.45)";
-      par(cur,dir*q*W*0.3); par(nxt,-dir*(1-q)*W*0.3); },
+      cur.style.zIndex=2; nxt.style.zIndex=3; nxt.style.boxShadow=dir>0?"-18px 0 40px rgba(0,0,0,.45)":"18px 0 40px rgba(0,0,0,.45)"; },
     bounce:function(cur,v,W){ cur.style.transform="translate3d("+(-v*W)+"px,0,0)"; },
     clear:function(pg){ pg.style.transform=""; pg.style.boxShadow=""; pg.style.zIndex=""; par(pg,0); } };
 
@@ -103,5 +102,21 @@
     clear:function(pg){ pg.style.clipPath=""; pg.style.transform=""; pg.style.zIndex=""; },
     end:function(deck){ var E=els(deck); [E.flap,E.fold,E.cast,E.under].forEach(function(n){ n.style.display="none"; }); E.src=null; E.ghost.innerHTML=""; } };
 
-  window.SwipeCars={create:create,slide:slide,pageTurn:pageTurn,still:still};
+  /* 3) Depth: the current car eases back and dims, while the next car slides in over it with a soft shadow
+        and a gentle parallax on its photo. Settles exactly on the resting layout, so nothing jumps at the end. */
+  var dim=null;
+  function dimEl(deck){ if(dim&&dim.parentNode===deck) return dim; dim=document.createElement("div"); dim.className="dpDim";
+    dim.style.cssText="position:absolute;inset:0;z-index:2;pointer-events:none;background:#000;opacity:0"; deck.appendChild(dim); return dim; }
+  var depth={ ms:380,
+    render:function(deck,cur,nxt,q,dir,W){ var e=ease(q);
+      cur.style.transform="translate3d("+(-dir*q*W*0.18)+"px,0,0) scale("+(1-0.06*e)+")"; cur.style.zIndex=1;
+      var d=dimEl(deck); d.style.opacity=(0.45*e).toFixed(3);
+      nxt.style.transform="translate3d("+(dir*(1-q)*W)+"px,0,0)"; nxt.style.zIndex=3;
+      nxt.style.boxShadow=dir>0?"-22px 0 48px rgba(0,0,0,.5)":"22px 0 48px rgba(0,0,0,.5)";
+      par(nxt,-dir*(1-q)*W*0.12); },
+    bounce:function(cur,v,W){ cur.style.transform="translate3d("+(-v*W*0.6)+"px,0,0)"; },
+    clear:function(pg){ pg.style.transform=""; pg.style.boxShadow=""; pg.style.zIndex=""; par(pg,0); },
+    end:function(deck){ if(dim) dim.style.opacity="0"; } };
+
+  window.SwipeCars={create:create,slide:slide,depth:depth,pageTurn:pageTurn,still:still};
 })();

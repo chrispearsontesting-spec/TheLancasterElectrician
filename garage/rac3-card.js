@@ -209,13 +209,15 @@ function pixelWave(done){
       // Phase 1: scattered spread
       while(next<N && cells[next].at<=t){ var k=cells[next++]; L.fillStyle=BLUES[k.ci]; L.fillRect(k.cx-S/2,k.cy-S/2,S,S); }
       x.setTransform(1,0,0,1,0,0); x.globalAlpha=1; x.clearRect(0,0,wave.width,wave.height);
+      if(t>SPREAD-300){ x.globalAlpha=ease((t-(SPREAD-300))/300); x.fillStyle="#041122"; x.fillRect(0,0,wave.width,wave.height); x.globalAlpha=1; }
       x.drawImage(lay,0,0);
     } else if(t<SPREAD+FLIP){
       // Phase 2: flip over on the spot, new blue each time a pixel passes edge-on
       if(!backShown){ backShown=true; while(next<N){ var kk=cells[next++]; L.fillStyle=BLUES[kk.ci]; L.fillRect(kk.cx-S/2,kk.cy-S/2,S,S); } }
       clearAll();
       var u=(t-SPREAD)/FLIP, bk;
-      x.globalAlpha=Math.min(1,(t-SPREAD)/250); x.fillStyle="#041122"; x.fillRect(0,0,W,H);
+      // backing fades in over the last 300 ms of the spread (below), so it is already solid here: no flash of the home screen
+      x.globalAlpha=1; x.fillStyle="#041122"; x.fillRect(0,0,W,H);
       for(bk=0;bk<6;bk++) buckets[bk].length=0;
       for(var i=0;i<N;i++){
         var q=cells[i];

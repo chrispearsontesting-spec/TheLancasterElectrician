@@ -43,9 +43,27 @@
   function current(){var g=read(),i=find(g);if(i<0)throw new Error("This car is no longer saved. Go Home and choose a car.");return {g:g,c:g.cars[i]}}
   function update(fn){var x=current();fn(x.c);localStorage.setItem("gt.garage",JSON.stringify(x.g));car=x.c;return car}
   var tyreCount=draft.tyreCount||"",serviceLevel=draft.serviceLevel||"",edited=!!draft.edited;
+  var tyreKind=R.tyreClass?R.tyreClass(car):"standard", tyreType=draft.tyreType||"", tyreSuggest=draft.tyreSuggest!=null?draft.tyreSuggest:"";
+  if(tyreType&&(tyreType==="offroad"||tyreType==="allterrain")&&tyreKind!=="suv"){tyreType="";tyreSuggest="";}
+  if(type==="tyres"){ el("tyreTypePick").hidden=false; if(tyreKind==="suv") document.querySelectorAll("#tyreTypePick [data-ttype=offroad],#tyreTypePick [data-ttype=allterrain]").forEach(function(b){b.hidden=false}); }
+  function paintSug(){
+    var on=type==="tyres"&&!!tyreType; el("tyreSug").hidden=!on;
+    if(!on) return;
+    if(document.activeElement!==el("tyreSugIn")) el("tyreSugIn").value=tyreSuggest;
+    var pk=R.tyrePick(car,tyreType);
+    el("tyreSugNote").textContent=pk&&tyreSuggest===pk[0]?"Suggested: "+pk[0]+" ("+pk[1]+")":tyreSuggest?"":"No suggestion - the email will just ask the garage.";
+  }
+  el("tyreTypePick").addEventListener("click",function(e){var b=e.target.closest("[data-ttype]");if(!b)return;
+    tyreType=tyreType===b.dataset.ttype?"":b.dataset.ttype;
+    var pk=tyreType&&R.tyrePick(car,tyreType); tyreSuggest=pk?pk[0]:"";
+    paintChips();preview();keepDraft()});
+  el("tyreSugIn").addEventListener("input",function(){tyreSuggest=el("tyreSugIn").value.trim();paintSug()});
+  el("tyreSugClear").onclick=function(){tyreSuggest="";el("tyreSugIn").value="";paintSug();preview();keepDraft()};
   var SVC={interim:"Oil and filter change, fluid top-ups, basic safety checks.",full:"Interim, plus air and fuel filters, brake check, more checks.",major:"Full, plus spark plugs, cabin filter, brake fluid and other items as due.",unsure:"Not sure? Ask the garage to advise."};
   function paintChips(){
     document.querySelectorAll("#tyrePick [data-tyres]").forEach(function(b){b.setAttribute("aria-checked",b.dataset.tyres===tyreCount?"true":"false")});
+    document.querySelectorAll("#tyreTypePick [data-ttype]").forEach(function(b){b.setAttribute("aria-checked",b.dataset.ttype===tyreType?"true":"false")});
+    paintSug();
     document.querySelectorAll("#svcPick [data-svc]").forEach(function(b){b.setAttribute("aria-checked",b.dataset.svc===serviceLevel?"true":"false")});
     el("svcDesc").textContent=SVC[serviceLevel]||"";el("svcDesc").hidden=!SVC[serviceLevel];
   }
@@ -57,7 +75,7 @@
   ["emailSubject","emailBody"].forEach(function(id){el(id).addEventListener("input",function(e){e.stopPropagation();edited=true;editUI();clearTimeout(timer);timer=setTimeout(keepDraft,250)})});
   el("editMail").onclick=function(){el("emailBody").focus()};
   el("resetMail").onclick=function(){edited=false;preview();keepDraft()};
-  function options(){var last="";try{var work=JSON.parse(localStorage.getItem("gt.diy")||"[]");work.forEach(function(w){if(R.vrn(w.plate)===R.vrn(car.plate)&&w.kind==="service"&&w.date>last&&w.date<=R.iso(new Date()))last=w.date})}catch(e){}return {preferredDate:el("preferredDate").value,comments:el("comments").value,lastService:last,tyreCount:tyreCount,serviceLevel:serviceLevel}}
+  function options(){var last="";try{var work=JSON.parse(localStorage.getItem("gt.diy")||"[]");work.forEach(function(w){if(R.vrn(w.plate)===R.vrn(car.plate)&&w.kind==="service"&&w.date>last&&w.date<=R.iso(new Date()))last=w.date})}catch(e){}return {preferredDate:el("preferredDate").value,comments:el("comments").value,lastService:last,tyreCount:tyreCount,serviceLevel:serviceLevel,tyreType:tyreType,tyreSuggest:tyreSuggest}}
   function email(){var c=Object.assign({},car,{motEmail:el("garageEmail").value.trim()});var e=R.email(c,type,options());
     /* User edits win: Send uses exactly what is in the email box. */
     if(edited){e.subject=el("emailSubject").value;e.body=el("emailBody").value;
@@ -66,7 +84,7 @@
   function editUI(){el("resetMail").hidden=el("editedNote").hidden=!edited}
   function preview(){el("dateChosen").textContent=R.niceDate(el("preferredDate").value);if(edited){editUI();return}var e=email();el("emailSubject").value=e.subject;el("emailBody").value=e.body;editUI()}
   function cycleUI(){el("opened").hidden=el("askAgain").hidden=!R.opened(car,type)}
-  function keepDraft(){clearTimeout(timer);try{update(function(c){c.garageBookingDrafts=c.garageBookingDrafts||{};c.garageBookingDrafts[type]={due:R.dueOf(c,type),preferredDate:el("preferredDate").value,comments:el("comments").value,email:el("garageEmail").value,tyreCount:tyreCount,serviceLevel:serviceLevel,edited:edited,subject:edited?el("emailSubject").value:undefined,body:edited?el("emailBody").value:undefined}})}catch(e){message("Could not save this draft on your phone. "+e.message,true)}}
+  function keepDraft(){clearTimeout(timer);try{update(function(c){c.garageBookingDrafts=c.garageBookingDrafts||{};c.garageBookingDrafts[type]={due:R.dueOf(c,type),preferredDate:el("preferredDate").value,comments:el("comments").value,email:el("garageEmail").value,tyreCount:tyreCount,serviceLevel:serviceLevel,tyreType:tyreType,tyreSuggest:tyreSuggest,edited:edited,subject:edited?el("emailSubject").value:undefined,body:edited?el("emailBody").value:undefined}})}catch(e){message("Could not save this draft on your phone. "+e.message,true)}}
   form.addEventListener("input",function(){preview();clearTimeout(timer);timer=setTimeout(keepDraft,250)});
   form.addEventListener("change",keepDraft);window.addEventListener("pagehide",keepDraft);
   el("askAgain").onclick=function(){try{update(function(c){if(c.garageBookings)delete c.garageBookings[type]});cycleUI();message("Booking prompts restored for this due date.")}catch(e){message(e.message,true)}};

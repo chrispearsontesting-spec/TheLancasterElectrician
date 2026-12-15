@@ -108,6 +108,28 @@
     });
     return out.sort(function(a,b){return a.fireAt-b.fireAt});
   }
+
+  /* Change 22: tyre type suggestion. Car class from saved body type, else make/model lists. */
+  var SUV_RE=/\b(suv|4x4|4wd|pick[\s-]?up|crossover|cross country|allroad|alltrack|scout|off[\s-]?road)\b|\b(l200|defender|discovery|range rover|evoque|velar|freelander|xc40|xc60|xc90|v60cc|v90cc|outback|forester|xv|crosstrek|duster|jogger|qashqai|x[\s-]?trail|juke|sportage|sorento|seltos|niro|tucson|santa fe|kona|3008|5008|2008|tiguan|t[\s-]?roc|t[\s-]?cross|touareg|kuga|puma|ecosport|rav4|c[\s-]?hr|yaris cross|corolla cross|hilux|land cruiser|jimny|vitara|s[\s-]?cross|q2|q3|q5|q7|q8|gla|glb|glc|gle|gls|x1|x2|x3|x4|x5|x6|x7|karoq|kodiaq|kamiq|ateca|arona|tarraco|captur|kadjar|austral|koleos|mokka|crossland|grandland|cx[\s-]?3|cx[\s-]?30|cx[\s-]?5|cx[\s-]?60|hr[\s-]?v|cr[\s-]?v|leaf.*e\+|enyaq|model [xy]|ariya|atto|seal u)\b/i;
+  var PERF_RE=/\b(s[1-8]|rs\s?[0-9q]|tts?|m[2-8]|amg|type[\s-]?r|st|rs|gti|gtd|r|n|cupra|vrs|svr|sv|quadrifoglio|trophy|alpine|porsche|lotus|ferrari|lamborghini|mclaren|aston martin|abarth|gt|gts|performance)\b/i;
+  function tyreClass(c){
+    c=c||{};
+    var body=String(c.bodyType||c.body||"").toLowerCase();
+    var h=[c.make,c.model,c.name,c.nick,c.variant,c.trim].filter(Boolean).join(" ");
+    if(/suv|4x4|pick|crossover|estate.*cross/.test(body)||SUV_RE.test(h)||/van|pickup/.test(body)&&/pick/.test(body)) return "suv";
+    var bhp=+c.bhp||0, s060=+c.s060||0;
+    if(PERF_RE.test(h)||bhp>=300||(s060>0&&s060<=5.5)) return "performance";
+    return "standard";
+  }
+  /* Small curated table: well-reviewed all-round, good-value picks (see run-through notes for sources). */
+  var TYRE_PICKS={
+    standard:{budget:["Firestone Roadhawk 2","strong value all-rounder"],mid:["Falken Ziex ZE320","2026 Auto Express test winner"],premium:["Continental PremiumContact 7","2026 ADAC test winner"]},
+    performance:{budget:["Kumho Ecsta HS52","well-reviewed value sporty tyre"],mid:["Goodyear Eagle F1 Asymmetric 6","top-rated sporty all-rounder"],premium:["Michelin Pilot Sport 5","top-rated ultra-high-performance tyre"]},
+    suv:{budget:["Firestone Roadhawk 2","strong value all-rounder"],mid:["Falken Ziex ZE320","2026 Auto Express test winner"],premium:["Pirelli Scorpion","2025 SUV test winner"],offroad:["BFGoodrich Mud-Terrain T/A KM3","tough mud-terrain pick"],allterrain:["Falken Wildpeak A/T4W","2025 all-terrain test winner"]}
+  };
+  var TYRE_TYPES={budget:"budget",mid:"mid-range",premium:"premium",offroad:"off-road",allterrain:"all-terrain"};
+  function tyrePick(c,t){ var k=tyreClass(c), row=TYRE_PICKS[k]||TYRE_PICKS.standard; return row[t]||TYRE_PICKS.standard[t]||null; }
+
   /* Friendly booking email. Short: greeting, the ask, cost/time, thanks. No dates or job facts. */
   function titleCar(s){
     return String(s||"").trim().split(/\s+/).map(function(w){
@@ -124,6 +146,9 @@
     var tc=String(o.tyreCount||""), sl=String(o.serviceLevel||""), ask="", detail="";
     if(type==="tyres"&&/^[1-4]$/.test(tc)){ job=tc==="1"?"a new tyre":tc+" new tyres"; ask="sizes"; }
     var tsz=type==="tyres"?String(c.tyreSize||"").trim():"";
+    var tt=type==="tyres"?String(o.tyreType||""):"", tSug=tt?String(o.tyreSuggest||"").trim():"";
+    if(tt&&TYRE_TYPES[tt]&&/^[1-4]$/.test(tc)) job=tc==="1"?"a new "+TYRE_TYPES[tt]+" tyre":tc+" new "+TYRE_TYPES[tt]+" tyres";
+    else if(tt&&TYRE_TYPES[tt]) job="new "+TYRE_TYPES[tt]+" tyres";
     if(type==="tyres"&&tc==="unsure") detail=" I'm not sure how many need replacing, so could you check them over and let me know?";
     if(type==="service"&&sl){
       job={interim:"an interim service",full:"a full service",major:"a major service",unsure:"a service"}[sl]||job;
@@ -142,7 +167,7 @@
     else askLine=(when?"Let me know if that day works":"Let me know when you can fit it in")+", and roughly what it'll cost.";
     var sent=detail.charAt(0)===" "&&detail.charAt(1)!=="(";
     var sizeBit=tsz&&/^[1-4]$/.test(tc)?" ("+tsz+")":"";
-    var lines=["Hi "+(String(c.motName||"").trim()||"there")+",","","Could I book my "+model+(pl?" ("+pl+")":"")+" in for "+job+sizeBit+(sent?"":detail)+when+"?"+(sent?detail:"")+(tsz&&!/^[1-4]$/.test(tc)?" My tyre size is "+tsz+".":"")];
+    var lines=["Hi "+(String(c.motName||"").trim()||"there")+",","","Could I book my "+model+(pl?" ("+pl+")":"")+" in for "+job+sizeBit+(sent?"":detail)+when+(tSug?" \u2013 something like the "+tSug+", or whatever you'd recommend":"")+"?"+(sent?detail:"")+(tsz&&!/^[1-4]$/.test(tc)?" My tyre size is "+tsz+".":"")];
     if(String(o.comments||"").trim()) lines.push("",String(o.comments).trim().slice(0,4000));
     lines.push("",askLine,"","Thanks!");
     var subject=subj+(pl?" for "+pl:""),to=String(c.motEmail||"").trim(),body=lines.join("\n");
@@ -150,6 +175,6 @@
   }
   /* Parse "#remind=mot&car=AB12CDE" -> {type,car} or null */
   function parseLink(h){var m=/remind=([a-z]+)/.exec(h||""),c=/car=([A-Za-z0-9]+)/.exec(h||"");return m?{type:m[1],car:c?c[1].toUpperCase():""}:null}
-  var api={KEY:KEY,TYPES:TYPES,DEFAULTS:DEFAULTS,settings:settings,EVERY:EVERY,fireDays:fireDays,load:load,save:save,dueItems:dueItems,active:active,upcoming:upcoming,email:email,parseLink:parseLink,daysUntil:daysUntil,beltDue:beltDue,tyreDue:tyreDue,dueOf:dueOf,bookLink:bookLink,phone:phone,garageSaved:garageSaved,opened:opened,iso:iso,plate:plate,vrn:vrn,niceDate:niceDate};
+  var api={KEY:KEY,TYPES:TYPES,DEFAULTS:DEFAULTS,settings:settings,EVERY:EVERY,fireDays:fireDays,load:load,save:save,dueItems:dueItems,active:active,upcoming:upcoming,email:email,tyreClass:tyreClass,tyrePick:tyrePick,parseLink:parseLink,daysUntil:daysUntil,beltDue:beltDue,tyreDue:tyreDue,dueOf:dueOf,bookLink:bookLink,phone:phone,garageSaved:garageSaved,opened:opened,iso:iso,plate:plate,vrn:vrn,niceDate:niceDate};
   if(typeof module!=="undefined"&&module.exports)module.exports=api;else root.D3Rem=api;
 })(typeof self!=="undefined"?self:this);

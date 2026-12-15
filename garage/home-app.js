@@ -435,6 +435,12 @@ function scanPlate(file){
 function openSheet(mode,opts){
   var c=mode==="add"?{}:car();
   document.getElementById("sheetTitle").textContent=mode==="add"?"Add car":"Edit car";
+  // Change 22: optional Tyre size shown up front when adding a car; stays under Tyres when editing.
+  (function(){ var f=document.getElementById("fTyreSize"), lab=f&&f.previousElementSibling, hint=document.getElementById("tyreSizeHint");
+    if(!f||!lab) return;
+    if(mode==="add"){ var m=document.getElementById("cpFields"); if(m){ m.insertAdjacentElement("afterend",lab); lab.insertAdjacentElement("afterend",f); if(hint) f.insertAdjacentElement("afterend",hint); } }
+    else { var d=document.getElementById("fTyreDate"); if(d){ d.insertAdjacentElement("afterend",lab); lab.insertAdjacentElement("afterend",f); if(hint) f.insertAdjacentElement("afterend",hint); } }
+  })();
   document.getElementById("fPlate").value=c.plate||"";
   document.getElementById("fName").value=mode==="add"?"":(c.nick||c.name||"");
   document.getElementById("fMot").value=c.mot||"";

@@ -23,6 +23,8 @@
 <p id="due" class="note"></p><p id="opened" class="note" hidden>Email opened for this due date. Wait for your garage to confirm.</p><button id="askAgain" class="text-btn" type="button" hidden>Ask me again for this due date</button>
 <label for="preferredDate">Preferred date</label><input id="preferredDate" type="date" required/><p id="dateChosen" class="note" hidden></p>
 <div id="tyrePick" hidden><span class="optLab" id="tyreLab">Number of tyres</span><div class="optChips" role="radiogroup" aria-labelledby="tyreLab"><button type="button" role="radio" data-tyres="1" aria-checked="false">1</button><button type="button" role="radio" data-tyres="2" aria-checked="false">2</button><button type="button" role="radio" data-tyres="3" aria-checked="false">3</button><button type="button" role="radio" data-tyres="4" aria-checked="false">4</button><button type="button" role="radio" data-tyres="unsure" aria-checked="false">Not sure</button></div></div>
+<div id="tyreTypePick" hidden><span class="optLab" id="tyreTypeLab">Tyre type <span style="opacity:.7">(optional)</span></span><div class="optChips" role="radiogroup" aria-labelledby="tyreTypeLab"><button type="button" role="radio" data-ttype="budget" aria-checked="false">Budget</button><button type="button" role="radio" data-ttype="mid" aria-checked="false">Mid-range</button><button type="button" role="radio" data-ttype="premium" aria-checked="false">Premium</button><button type="button" role="radio" data-ttype="offroad" aria-checked="false" hidden>Off-road</button><button type="button" role="radio" data-ttype="allterrain" aria-checked="false" hidden>All-terrain</button></div>
+<div id="tyreSug" hidden style="margin-top:8px"><label for="tyreSugIn" class="note" style="display:block;margin:0 0 4px">Suggested tyre (you can change or clear it)</label><div style="display:flex;gap:8px;align-items:center"><input id="tyreSugIn" type="text" maxlength="80" autocomplete="off" style="flex:1;min-width:0"/><button type="button" class="text-btn" id="tyreSugClear">Remove</button></div><p class="note" id="tyreSugNote" style="margin:4px 0 0"></p></div></div>
 <div id="svcPick" hidden><span class="optLab" id="svcLab">Service level</span><div class="optChips" role="radiogroup" aria-labelledby="svcLab"><button type="button" role="radio" data-svc="interim" aria-checked="false">Interim</button><button type="button" role="radio" data-svc="full" aria-checked="false">Full</button><button type="button" role="radio" data-svc="major" aria-checked="false">Major</button><button type="button" role="radio" data-svc="unsure" aria-checked="false">Not sure</button></div><p class="note" id="svcDesc" hidden></p></div>
 <label for="comments">Additional work / questions</label>
 <div class="speakRow"><div class="voiceWrap" id="commentsWrap"><textarea id="comments" rows="2" maxlength="4000" placeholder="Enter text or speak"></textarea><div class="voiceLive" id="commentsLive" hidden></div></div>
@@ -45,11 +47,11 @@
 </form>
 <a class="btn backBtn" href="home.html">Back</a>
 
-<script src="./reminders-core.js?v=9"></script>
+<script src="./reminders-core.js?v=10"></script>
 <script src="./mot-config.js"></script>
 <script src="./garage-contact.js?v=1"></script>
 <script src="./book-voice.js?v=1"></script>
-<script src="./book.js?v=6"></script>
+<script src="./book.js?v=7"></script>
 <script src="./reminders-web.js?v=2"></script>
 </body>
 </html>

@@ -96,7 +96,7 @@
     [/coil spring|road spring/i,"spring"],[/shock absorber|damper/i,"damp"],[/anti-roll bar (linkage|link)|drop link/i,"drop"],[/anti-roll bar.*bush/i,"arbbush"],
     [/ball joint/i,"balljoint"],[/track rod/i,"track"],[/wheel bearing|hub bearing/i,"bearing"],[/cv boot|constant velocity|drive ?shaft.*(boot|gaiter)|gaiter/i,"cvboot"],
     [/wishbone|suspension arm|control arm/i,"wishbone"],[/pivot.*bush|bush/i,"bush"],[/subframe/i,"subframe"],
-    [/oil leak|leaking oil|engine.*leak/i,"oilleak"],[/windscreen/i,"windscreen"],[/wiper/i,"wipers"],[/washer/i,"washer"],
+    [/oil leak|leaking oil|engine.*leak/i,"oilleak"],[/windscreen wiper|wiper blade/i,"wipers"],[/windscreen/i,"windscreen"],[/wiper/i,"wipers"],[/washer/i,"washer"],
     [/registration plate|number plate/i,"numberplate"],[/(lamp|light).*(not working|inoperative|missing)|bulb/i,"bulb"],[/horn/i,"horn"],[/seat belt/i,"seatbelt"],[/sill/i,"sill"]
   ];
   var REARJ={tyres2:"tyres2",pads:"rearpads",fpads:"rpads",damp:"rdamp"};

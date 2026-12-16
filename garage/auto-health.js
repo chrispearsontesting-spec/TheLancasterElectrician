@@ -7,9 +7,9 @@
   var host=document.getElementById("nativeBox")||document.getElementById("autoCard"); if(!host) return;
   var box=document.createElement("div"); box.id="autoHealth";
   box.innerHTML="<div class='sh'><h3>Make auto-start reliable</h3></div><div class='checks' id='ahList'></div>"+
-    "<details class='fold' id='ahLogBox'><summary>Auto-start log</summary><div id='ahLog' class='ahLog'></div><button type='button' class='mini' id='ahClear'>Clear log</button></details>";
+    "<p class='ahDiag' id='ahDiag'></p><details class='fold' id='ahLogBox'><summary>Auto-start log</summary><div id='ahLog' class='ahLog'></div><button type='button' class='mini' id='ahClear'>Clear log</button></details>";
   var perms=document.getElementById("perms"); if(perms&&perms.parentNode===host) host.insertBefore(box,perms.nextSibling); else host.appendChild(box);
-  var st=document.createElement("style"); st.textContent="#autoHealth .ck small{display:block;color:#8b8b8b;font-size:12px;margin-top:2px}.ahLog{margin:8px 0;font-size:12.5px;line-height:1.5;color:#cfcfcf}.ahLog p{margin:0;padding:5px 0;border-top:1px solid #1f1f23}.ahLog p:first-child{border-top:0}.ahLog time{color:#8b8b8b;margin-right:6px;font-variant-numeric:tabular-nums}";
+  var st=document.createElement("style"); st.textContent="#autoHealth .ck small{display:block;color:#8b8b8b;font-size:12px;margin-top:2px}.ahLog{margin:8px 0;font-size:12.5px;line-height:1.5;color:#cfcfcf}.ahLog p{margin:0;padding:5px 0;border-top:1px solid #1f1f23}.ahLog p:first-child{border-top:0}.ahDiag{margin:8px 0 4px;font-size:12px;line-height:1.45;color:#9a9a9a;word-break:break-word}.ahLog time{color:#8b8b8b;margin-right:6px;font-variant-numeric:tabular-nums}";
   document.head.appendChild(st);
   function esc(x){ return String(x==null?"":x).replace(/[&<>"']/g,function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
   function when(t){ var d=new Date(t), today=new Date().toDateString()===d.toDateString();
@@ -38,6 +38,7 @@
     list.innerHTML=rows.length?rows.map(function(r){ return "<div class='ck'><span class='st no'></span><span class='l'>"+esc(r[1])+"<small>"+esc(r[2])+"</small></span>"+(r[3]?"<button type='button' data-ah='"+r[0]+"'>"+esc(r[3])+"</button>":"")+"</div>"; }).join("")
       :"<div class='ck'><span class='st'>"+(window.dipstickIcon?dipstickIcon("check"):"✓")+"</span><span class='l'>All set<small>Auto-start has everything it needs on this phone."+(h.xiaomi?" Keep Autostart on for Trac3.":"")+"</small></span></div>";
     list.querySelectorAll("[data-ah]").forEach(function(b){ b.onclick=function(){ var f=ACT[b.getAttribute("data-ah")]; if(f) Promise.resolve(f(h)).catch(function(){}).then(function(){ setTimeout(paint,800); }); }; });
+    var dg=document.getElementById("ahDiag"); if(dg){ var t=String(h.diag||""); dg.textContent=t?"Last Bluetooth event: "+t.replace(/ @(\d+)/,function(_,n){ return " · "+when(+n); }):""; }
     var lg=(h.log||[]).slice().reverse();
     document.getElementById("ahLog").innerHTML=lg.length?lg.map(function(e){ return "<p><time>"+esc(when(e.t))+"</time>"+esc(e.m)+"</p>"; }).join(""):"<p>Nothing yet. Connect to your car and this shows what happened.</p>";
   }

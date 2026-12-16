@@ -1,0 +1,27 @@
+# Trac3 daily price checker. NOT DEPLOYED. See README.md before any deploy (needs Chris's approval).
+name = "trac3-price-checker"
+main = "src/index.js"
+compatibility_date = "2026-10-30"
+workers_dev = true
+
+# Daily at 04:15 UTC (04:15 UK time in winter, 05:15 in summer)
+[triggers]
+crons = ["15 4 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "trac3-prices"
+database_id = "REPLACE_WITH_D1_ID"   # filled in only when the D1 database is created (needs approval)
+
+[vars]
+# Which product feeds to fetch. feedId = Awin feed id (from the Awin feed list once approved).
+# Webgains feeds: give the download "url" from the Webgains dashboard.
+FEEDS_JSON = "[]"
+# Optional Webgains voucher feed URL: {"webgains":"https://..."}
+VOUCHERS_JSON = "{}"
+
+# Secrets (never put values here): set with  npx wrangler secret put <NAME>
+#   AWIN_API_TOKEN          Awin publisher API token (promotions/voucher API)
+#   AWIN_PUBLISHER_ID       Awin publisher id
+#   AWIN_DATAFEED_API_KEY   Awin product feed download key (Create-a-Feed)
+#   WEBGAINS_TOKEN          Webgains API/feed token

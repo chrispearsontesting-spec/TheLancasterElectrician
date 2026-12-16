@@ -1,0 +1,4 @@
+product_id,name,brand,price,currency,deeplink,category,availability
+AS1,Nexen N'Fera Primus 205/55 R16 91V,Nexen,£66.00,GBP,https://assets.ikhnaie.link/click.html?wg=1,Tyres,in stock
+AS2,Goodyear EfficientGrip Performance 2 225/45R17 94W,Goodyear,99.49,GBP,https://assets.ikhnaie.link/click.html?wg=2,Tyres,in stock
+AS3,Powertrac Adamas H/P 205/55 R16 91V,Powertrac,45.00,GBP,https://assets.ikhnaie.link/click.html?wg=3,Tyres,out of stock

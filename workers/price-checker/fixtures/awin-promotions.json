@@ -1,0 +1,7 @@
+[
+ {"type":"voucher","advertiser":{"id":3997,"name":"Euro Car Parts"},"title":"20% off orders over £50","voucher":{"code":"SAVE20"},"startDate":"2026-12-01T00:00:00","endDate":"2026-12-31T23:59:00"},
+ {"type":"voucher","advertiser":{"id":3997,"name":"Euro Car Parts"},"title":"10% off","voucher":{"code":"TEN"},"startDate":"2026-12-01T00:00:00","endDate":"2026-12-31T23:59:00"},
+ {"type":"voucher","advertiser":{"id":99505,"name":"Blackcircles"},"title":"£5 off tyres","voucher":{"code":"BC5OFF"},"startDate":"2026-12-01T00:00:00","endDate":"2027-01-31T23:59:00"},
+ {"type":"voucher","advertiser":{"id":12639,"name":"Autodoc"},"title":"15% off","voucher":{"code":"OLD15"},"startDate":"2026-10-01T00:00:00","endDate":"2026-10-31T23:59:00"},
+ {"type":"promotion","advertiser":{"id":12707,"name":"GSF Car Parts"},"title":"Free delivery","startDate":"2026-12-01T00:00:00"}
+]

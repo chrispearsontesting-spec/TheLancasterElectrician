@@ -199,7 +199,7 @@
     var doc=replace?Object.assign({},replace,{ref:0}):{id:Store.newId(),slot:slot,title:slotTitle(slot),number:"",at:Date.now()};
     doc.blob=blob; doc.type=blob.type; doc.name=f.name||"document.pdf"; doc.at=Date.now();
     if(replace&&replace.numberAuto) { doc.number=""; delete doc.numberAuto; }
-    await Store.putDoc(car,doc);
+    await Store.putDoc(car,doc); notePremium(doc);
     rec=await Store.load(car);
     toast("PDF saved");
     showSaved(findDoc(doc.id)||doc);
@@ -532,6 +532,15 @@
     lastCapture=null;
     showSaved(findDoc(doc.id)||doc);
   }
+
+  /* Planner auto-fill: remember the premium from a newly saved insurance policy (auto-costs.js, loaded only when needed). */
+  function notePremium(doc){
+    if(!doc||doc.slot!=="insurance"||!car) return;
+    (window.T3AutoCosts?Promise.resolve():new Promise(function(ok,bad){ var s=document.createElement("script"); s.src="./auto-costs.js?v=1"; s.onload=ok; s.onerror=bad; document.head.appendChild(s); }))
+      .then(async function(){ var A=window.T3AutoCosts; if(!A||A.off()) return; var t=doc.text||"";
+        if(!t&&doc.blob&&View&&View.textOf){ try{ t=await View.textOf(doc.blob,doc.name); }catch(e){} }
+        if(t) A.notePolicy(car,t,doc.id); }).catch(function(){});
+  }
   async function finishScanDoc(doc){
     if(camSlot==="breakdown"&&!doc.phone) doc.phone=doc.number;
     if(camSlot==="noclaims"){
@@ -548,7 +557,7 @@
     }
     current=doc;
     showSaved(doc);
-    await Store.putDoc(car,doc);
+    await Store.putDoc(car,doc); notePremium(doc);
     rec=await Store.load(car);
     current=findDoc(doc.id)||doc;
   }

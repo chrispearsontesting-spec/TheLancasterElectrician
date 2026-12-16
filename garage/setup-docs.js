@@ -235,7 +235,7 @@
         if(r.k==="insurance"&&window.D3WalletOcr){ var p=D3WalletOcr.extractPolicy(text); if(p) number=p; }
       }
       if(r.k==="receipt"&&number&&/^£/.test(number)) number="";
-      await keep(r,{blob:blob,type:"image/jpeg",name:r.slot+".jpg",number:number||""});
+      await keep(r,{blob:blob,type:"image/jpeg",name:r.slot+".jpg",number:number||"",text:r.k==="insurance"?text:""});
       if(r.k==="v5c"){ var vin=extractVin(text); if(vin){ pendingVin=vin; if(!isAdd()) saveVinNow(vin); } }
       if(r.k==="insurance"){ var di=findDate(text,["renewal date","renews","expiry date","expires","valid until","period of insurance to","to"]); fillDate("fIns",di); }
       if(r.k==="mot"){ var dm=findDate(text,["expiry date","expires","valid until"]); fillDate("fMot",dm); }
@@ -249,11 +249,12 @@
     var doc={id:Store.newId(),slot:r.slot,title:r.k==="service"?"Service history":r.k==="other"?(d.name&&d.pdf?d.name:"Other document"):undefined,number:d.number||"",type:d.type,blob:d.blob,name:d.name,at:Date.now()};
     if(!doc.title) delete doc.title;
     if(d.number) doc.numberAuto=true;
+    if(d.text) doc.text=String(d.text).slice(0,20000);
     return doc;
   }
   async function keep(r,d){
     pending[r.k]=d;
-    if(!isAdd()){ var c=curCar(); if(c){ try{ await Store.putDoc(c,docFor(r,d)); savedTicks[r.slot]={number:d.number||"",pdf:!!d.pdf}; delete pending[r.k]; }catch(e){} } }
+    if(!isAdd()){ var c=curCar(); if(c){ try{ var dd=await Store.putDoc(c,docFor(r,d)); if(d.text&&window.T3AutoCosts) T3AutoCosts.notePolicy(c,d.text,dd&&dd.id); savedTicks[r.slot]={number:d.number||"",pdf:!!d.pdf}; delete pending[r.k]; }catch(e){} } }
     render();
   }
   function saveVinNow(v){ try{ var s=JSON.parse(localStorage.getItem("gt.garage")||"null"); if(s&&s.cars&&s.cars.length){ (s.cars[s.i]||s.cars[0]).vin=v; localStorage.setItem("gt.garage",JSON.stringify(s)); carVin=v; } }catch(e){} }
@@ -273,8 +274,8 @@
       var fresh=((s&&s.cars)||[]).filter(function(c){ return beforeIds.indexOf(c.id)<0; })[0];
       if(!fresh) return;
       if(pendingVin){ fresh.vin=pendingVin; try{ localStorage.setItem("gt.garage",JSON.stringify(s)); }catch(e){} }
-      var keys=Object.keys(pending);
-      keys.reduce(function(p,k){ return p.then(function(){ return Store.putDoc(fresh,docFor(rowOf(k),pending[k])); }); },Promise.resolve()).then(function(){ pending={}; pendingVin=""; }).catch(function(){});
+      var keys=Object.keys(pending), insText=(pending.insurance&&pending.insurance.text)||"";
+      keys.reduce(function(p,k){ return p.then(function(){ return Store.putDoc(fresh,docFor(rowOf(k),pending[k])); }); },Promise.resolve()).then(function(){ pending={}; pendingVin=""; if(insText&&window.T3AutoCosts) T3AutoCosts.notePolicy(fresh,insText); }).catch(function(){});
     },0);
   });
 

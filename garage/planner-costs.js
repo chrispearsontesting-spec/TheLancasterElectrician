@@ -52,6 +52,16 @@
   /* ---------- planned work: known recurring costs for the next 12 months (garage estimate only) ---------- */
   function migrate(){ var o=rd("gt.plan",null); if(o){ try{localStorage.setItem("gt.planOld",JSON.stringify(o));localStorage.removeItem("gt.plan")}catch(e){} } }
   function amts(){return rd("gt.renewAmt",{})[vrn()]||{}}
+  /* Automatic Road tax (DVLA estimate) and Insurance (from the Wallet policy). auto-costs.js; null when off or unknown. */
+  var insAuto=null, insFor="", insBusy=false;
+  function autoCosts(){
+    var A=root.T3AutoCosts; if(!A||A.off()) return null;
+    var c=car(), k=vrn(), out={tax:null,ins:null};
+    try{ out.tax=A.tax(c); }catch(e){}
+    if(insFor===k) out.ins=insAuto;
+    else if(!insBusy){ insBusy=true; A.insurance(c).then(function(p){ insBusy=false; insFor=k; insAuto=p&&p.amount?{amount:p.amount,note:"From your policy"+(p.monthly?" · monthly payments added up":"")}:null; if(insAuto) drawPlan(); }).catch(function(){ insBusy=false; insFor=k; }); }
+    return out;
+  }
   function setAmt(k,v){var o=rd("gt.renewAmt",{}),r=vrn();o[r]=o[r]||{};if(v>0)o[r][k]=v;else delete o[r][k];wr("gt.renewAmt",o)}
   function whenTxt(d){return d<0?"Overdue by "+(-d)+" day"+(d===-1?"":"s"):d===0?"Due today":"Due in "+(d>60?Math.round(d/30.4)+" months":d+" day"+(d===1?"":"s"))}
   function fmtD(s){var d=new Date(s+"T12:00:00");return isNaN(d)?"":d.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
@@ -69,11 +79,14 @@
     return out.sort(function(x,y){return x.d-y.d});
   }
   function drawPlan(){
-    var box=document.getElementById("planList"); if(!box) return; var it=items(), tot=0;
+    var box=document.getElementById("planList"); if(!box) return; var it=items(), tot=0, AC=autoCosts();
     box.innerHTML=it.length?it.map(function(x){
       var right="", sub="";
-      if(x.own){ right="<label class='pAmt'>£<input type='number' inputmode='decimal' min='0' step='1' data-amt='"+x.own+"' value='"+(x.val||"")+"' placeholder='Add'/></label>"; tot+=+x.val||0;
-        sub=x.val?"Your figure":"Type what you pay to include it"; }
+      if(x.own){ var au=!x.val&&AC?AC[x.own]:null, shown=x.val||(au?au.amount:"");
+        right="<label class='pAmt'>£<input type='number' inputmode='decimal' min='0' step='1' data-amt='"+x.own+"' value='"+(shown===""?"":shown)+"' placeholder='Add'/></label>"; tot+=+shown||0;
+        if(x.val) sub="Your figure"+(AC&&AC[x.own]?" · <button type='button' class='pAutoClr' data-aclr='"+x.own+"'>Clear</button>":"");
+        else if(au){ sub=esc(au.note); if(x.own==="tax"&&au.dd) sub+=" · "+"£"+au.dd.toLocaleString("en-GB",{minimumFractionDigits:au.dd%1?2:0,maximumFractionDigits:2})+" by monthly Direct Debit"; if(au.extra) sub+="<br>"+esc(au.extra); }
+        else sub="Type what you pay to include it"; }
       else if(x.job){ var e=est(x.job); if(e){ if(!x.ask) tot+=(e.glo+e.ghi)/2; right=x.ask?"<span class='pMoney q'>"+rng(e.glo,e.ghi)+"</span>":"<span class='pMoney'>"+(x.key==="mot"?"up to £54.85":rng(e.glo,e.ghi))+"</span>"; } sub=x.key==="mot"?"Test fee (DVSA maximum)":"Garage estimate"+(x.tyre?" · from your tyre details":""); }
       if(x.ask) sub="When were the tyres fitted? <input type='date' class='pDate' data-tyre='1'/>";
       var MN={tyres:"Tyres",service:"Service",belt:"Timing belt"}[x.key]; if(MN&&!x.ask&&root.D3Maint) sub+="<br><button type='button' class='pDoneBtn' data-pdone='"+MN+"'>"+(x.key==="tyres"?"Tyres changed today":"Done today")+"</button>";
@@ -170,7 +183,8 @@
     document.getElementById("planList").addEventListener("change",function(e){var t=e.target;
       if(t.getAttribute("data-amt")){setAmt(t.getAttribute("data-amt"),+t.value);drawPlan();}
       else if(t.getAttribute("data-tyre")&&t.value){var g=rd("gt.garage",null),i=root.D3Car?D3Car.curIndex():g.i;if(g&&g.cars[i]){g.cars[i].tyreDate=t.value;if(!g.cars[i].tyreLife)g.cars[i].tyreLife="20000";wr("gt.garage",g);}drawPlan();}});
-    document.getElementById("planList").addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-pdone]");if(!b||!root.D3Maint)return;
+    document.getElementById("planList").addEventListener("click",function(e){var z=e.target.closest&&e.target.closest("[data-aclr]");if(z){setAmt(z.getAttribute("data-aclr"),0);drawPlan();return;}
+      var b=e.target.closest&&e.target.closest("[data-pdone]");if(!b||!root.D3Maint)return;
       var n=b.getAttribute("data-pdone"); if(!confirm("Mark "+n.toLowerCase()+" as done today? Your car's dates, reminders and Drive diary will move on.")) return; D3Maint.setDone(car().plate,n,true); all();});
     var ml=document.getElementById("motList"); if(ml) ml.addEventListener("change",function(e){var t=e.target,k=t.getAttribute&&t.getAttribute("data-mdone");if(!k||!root.D3Maint)return;D3Maint.setDone(car().plate,k,t.checked);all();});
     if(root.D3Maint) D3Maint.onChange(function(){all()});

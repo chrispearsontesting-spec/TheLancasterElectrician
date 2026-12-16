@@ -1,10 +1,10 @@
 Driv3 — Play / PWABuilder pack
 
 Start URL
-https://thelancasterelectrician.com/garage/home.html
+https://trac3.co.uk/home
 
 Privacy URL
-https://thelancasterelectrician.com/garage/privacy.html
+https://trac3.co.uk/privacy
 
 Short description (80)
 MOT, tax, insurance, service estimates and route costs in one place.
@@ -15,8 +15,8 @@ Driv3 keeps a car in one place. Reminders for MOT, tax, insurance, service, timi
 No account. Dates and documents stay on the device.
 
 Icons
-https://thelancasterelectrician.com/garage/icon-192.png
-https://thelancasterelectrician.com/garage/icon-512.png
+https://trac3.co.uk/icon-192.png
+https://trac3.co.uk/icon-512.png
 
 Screenshots to capture on the phone (portrait)
 1. Home with the car photo and reminders open

@@ -32,7 +32,7 @@
     return c;
   }
   function link(c){
-    var u=new URL("upload.html",location.href);
+    var u=new URL("https://trac3.co.uk/upload");
     u.search="";u.hash="";
     u.searchParams.set("u",c.upId);
     if(c.plate) u.searchParams.set("p",cleanPlate(c.plate));
@@ -189,7 +189,7 @@
     var r=await (await api("/mode/"+c.upId,{headers:{"X-Owner-Key":c.upKey}})).json();
     var s=garage(); s.cars[i].upMode=r.mode; saveGarage(s); return r;
   }
-  function showLink(c){ var u=new URL("show.html",location.href); u.search="";u.hash=""; u.searchParams.set("s",c.showId); return u.toString(); }
+  function showLink(c){ var u=new URL("https://trac3.co.uk/show"); u.search="";u.hash=""; u.searchParams.set("s",c.showId); return u.toString(); }
   window.DipUploads={setMode:setMode,getMode:getMode,showLink:showLink,setControls:setControls,rotate:rotate,api:API,garage:garage,ensureIds:ensureIds,link:link,register:register,checkCar:checkCar,checkAll:checkAll,
     jobsFor:jobsFor,getFile:getFile,removeLocal:removeLocal,unseenCount:unseenCount,allJobs:allJobs,markSeen:markSeen,niceName:niceName,cleanPlate:cleanPlate,fileTitle:fileTitle,cleanTitle:cleanTitle};
 })();

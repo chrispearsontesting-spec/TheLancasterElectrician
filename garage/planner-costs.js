@@ -77,7 +77,7 @@
       else if(x.job){ var e=est(x.job); if(e){ if(!x.ask) tot+=(e.glo+e.ghi)/2; right=x.ask?"<span class='pMoney q'>"+rng(e.glo,e.ghi)+"</span>":"<span class='pMoney'>"+(x.key==="mot"?"up to £54.85":rng(e.glo,e.ghi))+"</span>"; } sub=x.key==="mot"?"Test fee (DVSA maximum)":"Garage estimate"+(x.tyre?" · from your tyre details":""); }
       if(x.ask) sub="When were the tyres fitted? <input type='date' class='pDate' data-tyre='1'/>";
       var MN={tyres:"Tyres",service:"Service",belt:"Timing belt"}[x.key]; if(MN&&!x.ask&&root.D3Maint) sub+="<br><button type='button' class='pDoneBtn' data-pdone='"+MN+"'>"+(x.key==="tyres"?"Tyres changed today":"Done today")+"</button>";
-      return "<div class='pRow'><div class='pTop'><b>"+esc(x.name)+"</b>"+right+"</div><p class='pEst muted'>"+(x.due?"<span class='pWhen"+(x.d<0?" over":"")+"'>"+fmtD(x.due)+" · "+whenTxt(x.d)+"</span><br>":"")+sub+"</p></div>"; }).join("")
+      return "<div class='pRow'><div class='pTop'><b>"+esc(x.name)+"</b>"+right+"</div><p class='pEst muted'>"+(x.due?"<span class='pWhen"+(x.d<0?" over":"")+"'>"+fmtD(x.due)+" · "+whenTxt(x.d)+"</span><br>":"")+sub+"</p>"+(x.job&&!x.ask&&root.T3Shop?T3Shop.slot(x.job.id):"")+"</div>"; }).join("")
       :"<p class='muted pEmpty'>Nothing due in the next 12 months. Add MOT, service and timing belt dates on your car to see costs here.</p>";
     var h=document.getElementById("planHead"); if(h) h.textContent="Planned work"+(tot?" · about "+money(r5(tot)):"");
     document.getElementById("planTot").innerHTML=tot?"Next 12 months: about <b>"+money(r5(tot))+"</b> <small>garage estimates plus your own figures</small>":"";
@@ -132,7 +132,7 @@
       else { right="<span class='pMoney q'>Get a quote</span>"; nm="Other repair"; if(!dn)q++; }
       if(dn){ nd++; right="<span class='pMoney done'>Done ✓</span>"; }
       return "<div class='pRow"+(dn?" isDone":"")+"'><div class='pTop'><b>"+esc(nm)+"</b>"+right+"</div>"+G.defs.map(function(d){return "<p class='pEst muted'><span class='tg "+d.type.toLowerCase()+"'>"+lbl(d.type)+"</span> "+esc(d.text)+"</p>"}).join("")+
-        (M?"<label class='pDone'><input type='checkbox' data-mdone='"+esc(dk)+"'"+(dn?" checked":"")+"/> "+(dn?"Done · not counted (tap to undo)":"Mark done")+"</label>":"")+"</div>"; });
+        (!dn&&G.m.id&&root.T3Shop?T3Shop.slot(G.m.id):"")+(M?"<label class='pDone'><input type='checkbox' data-mdone='"+esc(dk)+"'"+(dn?" checked":"")+"/> "+(dn?"Done · not counted (tap to undo)":"Mark done")+"</label>":"")+"</div>"; });
     box.innerHTML="<p class='src'>From MOT on "+fmtD(L.day)+(L.passed?" (passed)":" (failed)")+"</p>"+rows.join("")+
       "<p class='tot'>Expected from MOT advisories: about <b>"+rng(r5(lo),r5(hi))+"</b> <small>garage estimate"+(q?" · plus "+q+" item"+(q===1?"":"s")+" to price":"")+(nd?" · "+nd+" done and left out":"")+"</small></p>";
     h.textContent="Expected costs from MOT"+(hi?" · about "+money(r5((lo+hi)/2)):"");

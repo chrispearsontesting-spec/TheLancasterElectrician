@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="theme-color" content="#0b0c0f"/>
 <link rel="stylesheet" href="./ui.css?v=84"/>
+<link rel="stylesheet" href="./shop.css?v=1"/>
 <title>Maintenance planner</title>
 <meta name="description" content="Plan services, tyres and belts with cost estimates for your car."/>
 <meta property="og:type" content="website"/>
@@ -97,11 +98,13 @@ input[type=search]{width:100%;background:#171a20;border:1px solid var(--line);co
 <div class="chips"><select class="chip" id="sizeSel" aria-label="Car size for estimates"></select><label class="rate" for="rateIn">Labour £<input id="rateIn" type="number" inputmode="decimal" min="10" max="400" step="1"/>/hr</label></div>
 <div class="acc" id="planCard"><button type="button" id="planToggle" data-ico="cal"><span id="planHead">Planned work</span> <span class="chev">+</span></button><div class="panel"><div id="planList"></div><p class="tot" id="planTot"></p><p class="act" id="planAct"></p></div></div>
 <div class="acc" id="motAcc"><button type="button" id="motToggle" data-ico="check"><span id="motHead">Expected costs from MOT</span> <span class="chev">+</span></button><div class="panel"><div id="motList"></div><p class="note" style="padding:6px 0 0">Estimates for your car's size. Advisories don't always need doing straight away.</p></div></div>
+<div class="acc" id="partsAcc"><button type="button" id="partsToggle" data-ico="search">Find parts <span class="chev">+</span></button><div class="panel"><div id="partsBox"></div></div></div>
+<div class="acc" id="watchAcc" hidden><button type="button" id="watchToggle" data-ico="schedule"><span id="watchHead">Price watches</span> <span class="chev">+</span></button><div class="panel"><div id="watchList"></div></div></div>
 <label>Search a job or part</label>
 <input type="search" id="qBox" placeholder="Start typing, e.g. clutch" autocomplete="off"/>
 <div class="sugs" id="sugs"></div>
 <p class="status" id="status"></p>
-<div class="card hide" id="quoteBox"><div id="quotes"></div><p class="note" id="jobNote"></p></div>
+<div class="card hide" id="quoteBox"><div id="quotes"></div><div class="qShop" id="quoteShop"></div><p class="note" id="jobNote"></p></div>
 <div class="acc" id="buyAcc">
   <button type="button" id="buyToggle" data-ico="box">Where to buy <span class="chev">+</span></button>
   <div class="panel">
@@ -130,7 +133,10 @@ input[type=search]{width:100%;background:#171a20;border:1px solid var(--line);co
 <script src="./mot-config.js"></script>
 <script src="./mot-client.js"></script>
 <script src="./maint-link.js?v=1"></script>
-<script src="./planner-costs.js?v=5"></script>
+<script src="./data/shop-brands.js?v=1"></script>
+<script src="./data/shop-example.js?v=1"></script>
+<script src="./shop.js?v=1"></script>
+<script src="./planner-costs.js?v=6"></script>
 <script src="./icons.js?v=36"></script>
 <script>
 var picked=null;
@@ -210,6 +216,7 @@ function draw(){
       row("Main dealer","\u00a3"+dLo+"\u2013\u00a3"+dHi)+
       row("Labour used",hrs+" hrs \u00b7 \u00a3"+R+"/hr \u00b7 dealer about \u00a3"+dealer+"/hr");
     document.getElementById("jobNote").textContent=(job.note?job.note+" ":"")+"Estimate sized for a "+D3Cost.LAB[sz].toLowerCase()+". Not a quote.";
+    var qs=document.getElementById("quoteShop");if(qs)qs.innerHTML=window.T3Shop?T3Shop.slot(job.id):"";
     document.getElementById("quoteBox").className="card";
   }else document.getElementById("quoteBox").className="card hide";
   links();

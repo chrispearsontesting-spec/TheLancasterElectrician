@@ -1,0 +1,48 @@
+/* Trac3 planner shopping: Best price slot, tyre/oil/parts sheet, parts search, price watches. Same look as service.html cards and book.css chips. */
+.shopSlot{display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:9px 10px 9px 12px;background:#171a20;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:12px;cursor:pointer}
+.ssTxt{flex:1;min-width:0;font-size:14px;line-height:1.35}
+.ssTxt small{display:block;font-size:11px;color:#8b93a0;font-weight:600;letter-spacing:.02em}
+.ssTxt b{color:#fff;font-size:15px}.ssSel{color:#cfd5de;font-size:13px}.ssMsg{color:#cfd5de;font-size:13px}
+.ssCode{display:inline-flex;align-items:center;gap:6px;margin:4px 0 0;padding:2px 3px 2px 8px;border:1px dashed rgba(var(--accent-rgb,125,211,252),.6);border-radius:8px;font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.03em}
+.shTxt .ssCode{display:flex;width:max-content}
+.ssCopy{background:rgba(var(--accent-rgb,125,211,252),.16);border:0;color:var(--accent);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}
+.ssBuy{flex:0 0 auto;background:rgba(var(--accent-rgb,125,211,252),.16);border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;text-decoration:none}
+.ssGo{color:#8b8b8b;font-size:18px}
+.ssFee{margin:4px 2px 0;font-size:11px;color:#6b7280}
+.qShop{padding:0 14px}.qShop:empty{display:none}
+.shopPanel{max-width:440px;margin:0 auto;background:#141416;border:1px solid #2a2a2e;border-radius:18px;padding:16px 14px 14px}
+.shopPanel h2{font-size:19px;margin:2px 0 8px}
+.shH{margin:14px 0 4px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.shSec{margin:16px 0 2px;font-size:15px;font-weight:700;color:#fff;padding-bottom:6px;border-bottom:1px solid var(--line,rgba(255,255,255,.1))}
+.shRow{display:flex;gap:10px;align-items:flex-start;border-top:1px solid var(--line,rgba(255,255,255,.1));padding:10px 0}
+.shTier .shRow{border-top:0;padding-top:2px}
+.shSec+.shRow{border-top:0}
+.shTxt{flex:1;min-width:0}.shTxt b{display:block;font-size:14px}.shTxt small{display:block;font-size:12px;color:#9aa3b0;margin-top:2px}
+.shR{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.shPrice{font-size:16px;font-weight:700;color:#fff;white-space:nowrap}
+.shWatch{display:inline-block;margin-top:6px;background:none;border:0;padding:0;color:#9aa3b0;font-size:12px;font-weight:600;text-decoration:underline}
+.shWatch.on{text-decoration:none;color:#7ee0a1}
+.shFreq{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.shFreq button{background:#1c1f26;border:1px solid var(--line,rgba(255,255,255,.1));color:var(--ink,#f3efe6);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:600}
+.shNote{margin:12px 0 0;font-size:11.5px;color:#6b7280;line-height:1.4}
+.shHint{margin:4px 0 8px;font-size:12px;color:#9aa3b0}
+.shNone{font-size:13px;margin:6px 0}
+.shSize,.shOil{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+.shSize label,.shOil label{display:flex;flex-direction:column;gap:4px;color:#9aa3b0;font-size:12px;margin:0}
+.shSize label{width:100%}
+.shSize input,.shOil input,.shOil select,.shPart,.shVin input{background:#171a20;border:1px solid var(--line,rgba(255,255,255,.1));color:var(--ink,#f3efe6);border-radius:10px;padding:9px 10px;font-size:15px}
+.shSize input{flex:1;min-width:0}.shOil input{width:150px}.shPart{width:100%;margin:4px 0 6px}
+.shSave{background:#1f2a1f;color:#a7f3d0;border:1px solid #2c4a33;border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600}
+.shCar{margin:2px 0 8px;font-size:14px;color:#e8e3d8}
+.shLink{background:none;border:0;padding:0 2px;color:var(--accent);font-size:13px;font-weight:600}
+.shAlso{margin:12px 0 0;font-size:13px;color:#9aa3b0}
+.shVin{display:flex;flex-direction:column;gap:4px;margin:12px 0 0;color:#9aa3b0;font-size:12px}
+.shCheck{display:block;margin:8px 0 0;color:var(--accent);font-size:13px;font-weight:600;text-decoration:none}
+.btn.shGo{justify-content:center;margin-top:10px}
+#partsBox .optChips,#shopBody .optChips{margin-bottom:2px}
+.optLab{display:block;margin-top:12px;font-size:14px;color:#cfcfcf}
+.optChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.optChips button{min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid #2a2a2e;background:#141417;color:#e6e6e6;font-size:14px;margin:0}
+.optChips button[aria-checked="true"]{background:rgba(var(--accent-rgb,125,211,252),.16);border-color:var(--accent);color:var(--accent)}
+#shopSheet{display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);padding:calc(18px + env(safe-area-inset-top,0px)) 14px calc(18px + env(safe-area-inset-bottom,0px));overflow:auto;z-index:20;-webkit-overflow-scrolling:touch}
+#shopSheet.on{display:block}

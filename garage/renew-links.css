@@ -1,0 +1,10 @@
+/* Trac3 renewal links: same look as the planner "Best price" slot (shop.css). */
+.rlWrap{grid-column:1/-1;margin:-2px 0 2px}
+.rlSlot{display:flex;align-items:center;gap:10px;margin:8px 0 0;padding:9px 10px 9px 12px;background:#171a20;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:12px}
+.rlWrap .rlSlot{margin-top:0}
+.rlTxt{flex:1;min-width:0;font-size:14px;line-height:1.35;color:#cfd5de}
+.rlTxt small{display:block;font-size:11px;color:#8b93a0;font-weight:600;letter-spacing:.02em}
+.rlGo{flex:0 0 auto;background:rgba(var(--accent-rgb,125,211,252),.16);border:1px solid var(--accent);color:var(--accent);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:700;text-decoration:none;white-space:nowrap}
+.rlFee{margin:4px 2px 0;font-size:11px;color:#6b7280}
+.pRow .rlSlot{margin-top:8px}
+#dues .rlItem{grid-template-columns:1fr auto}

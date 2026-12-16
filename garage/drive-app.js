@@ -127,11 +127,25 @@ async function oneCam(mode,el){
       var cur=first.getVideoTracks()[0];
       var set=cur.getSettings?cur.getSettings():{};
       if(set.deviceId!==id){
-        try{
+        // Open the preferred lens FIRST; only release the working camera once the new one is live.
+        // (Stopping first and then failing left a dead stream that looked like a live preview.)
+        var sw=null;
+        try{ sw=await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:id},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}},audio:false}); }
+        catch(e){
+          // Most phones can't open a second camera while the first is open: release it, then try the preferred lens.
           first.getTracks().forEach(function(t){t.stop()});
           streams=streams.filter(function(x){return x!==first});
-          return await open({deviceId:{exact:id},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}});
-        }catch(e){ return first; }
+          try{ return await open({deviceId:{exact:id},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}); }
+          catch(e2){
+            // Preferred lens failed: go back to the camera that worked.
+            try{ return await open(base); }catch(e3){ try{ return await open({facingMode:{ideal:mode}}); }catch(e4){ try{ return await open(true); }catch(e5){ camErr=e5; return null; } } }
+          }
+        }
+        first.getTracks().forEach(function(t){t.stop()});
+        streams=streams.filter(function(x){return x!==first});
+        el.srcObject=sw; streams.push(sw);
+        await dashSettings(sw.getVideoTracks()[0]);
+        return sw;
       }
     }
     return first;
@@ -155,7 +169,7 @@ function startRec(stream){
     catch(e2){document.getElementById("err").textContent="Video recording isn't available on this phone.";rec=null;return}
   }
   rec.ondataavailable=function(e){if(e.data&&e.data.size) chunks.push(e.data)};
-  rec.start(1000);
+  try{ rec.start(1000); }catch(e){ rec=null; document.getElementById("err").textContent="Couldn't start recording. Close and reopen Dashcam, then try again."; }
 }
 function startGps(){
   if(!navigator.geolocation){document.getElementById("err").textContent="No GPS.";return}
@@ -190,6 +204,7 @@ function preview(){
     camErr=null;
     var s=await oneCam("environment",el);
     previewing=null;
+    if(s&&!s.getVideoTracks().some(function(t){return t.readyState==="live"})){ s=null; camErr=camErr||new Error("camera stopped"); }
     if(s){ pre=s; try{ el.play&&el.play().catch(function(){}); }catch(e){} showCam(true,""); return s; }
     var denied=camErr&&/NotAllowed|Permission|Security/i.test(String(camErr.name||camErr));
     showCam(false,denied?"Camera is off for Trac3. Tap Allow camera, or turn it on in your phone settings.":"Road camera not available.");
@@ -300,7 +315,8 @@ purgeClips();
   if(v) v.addEventListener("playing",function(){ v.classList.add("live"); });
   if(b) b.onclick=function(){ preview(); };
   // Release the camera when the page goes away or is hidden (unless a journey is recording); reopen it on return.
-  window.addEventListener("pagehide",function(){ if(!on) releaseCam(); });
+  window.addEventListener("pagehide",function(){ if(on&&!bgMode&&!trackOnly){ try{ stop(); }catch(e){} } if(!on) releaseCam(); });
+  document.addEventListener("freeze",function(){ if(on&&!bgMode&&!trackOnly){ try{ stop(); }catch(e){} } });
   document.addEventListener("visibilitychange",function(){ if(document.hidden){ if(!on) releaseCam(); } else if(!on) preview(); else if(bgMode) D3DashBg.status().then(function(s){ if(!s.running) stop(); }); });
   // Background dashcam already running (started earlier or by car Bluetooth): show it as recording.
   if(window.D3DashBg&&D3DashBg.available()) D3DashBg.status().then(function(s){ if(!s.running||on) return;

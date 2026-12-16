@@ -79,7 +79,7 @@
   /* ---------- Insurance page: under the renewal date ---------- */
   function insurance(){
     var exp=document.getElementById("exp"); if(!exp) return; var card=exp.closest(".card");
-    if(card&&!card.querySelector(".rlSlot")) put(card,link("insurance","Check your renewal price"));
+    /* The small Go.Compare pill here repeated the "Compare quotes" button under Renew, so it is no longer added (Chris, 16 Dec 2026). */
   }
 
   /* ---------- Maintenance planner ---------- */

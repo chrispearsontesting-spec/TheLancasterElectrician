@@ -103,9 +103,9 @@
     '<div class="gframe l" id="gframe"><div class="stageWrap" id="stageWrap"><div class="stage" id="stage" aria-live="polite"></div><img class="gBrand hide" src="./trac3-wordmark.svg" alt="Trac3" id="gBrand"/><div class="gPlate hide" id="gPlate" aria-hidden="true"><span class="uk">UK</span><span class="reg" id="gPlateReg"></span></div></div><div class="gmeta"><b id="gCap"></b><span id="gPos"></span></div><div class="gctl" id="gCtl"></div><div class="gsay" id="gSay" aria-live="polite"></div><div class="strip" id="strip"></div></div></div>'+
     '<div id="mineBox"></div><div id="showBox" class="vhide"></div>';
   var h1=document.querySelector("body > h1"), lead=document.querySelector("body > p.lead");
-  h1.parentNode.insertBefore(head,lead.nextSibling);
+  lead.parentNode.insertBefore(head,lead.nextSibling);
   // Switch at the very top, above the title.
-  h1.parentNode.insertBefore($("vsw"),h1);
+  lead.parentNode.insertBefore($("vsw"),lead); /* the repeated "My car" heading was removed (Chris, 16 Dec 2026) */
   // Existing editor (publish card + all edit cards + bar): kept as-is, shown in Show view.
   var wrap=document.createElement("div"); wrap.id="editWrap";
   var first=$("pubCard"), back=document.querySelector("body > a.btn[href='home.html']");
@@ -276,7 +276,7 @@
     $("vMine").setAttribute("aria-selected",!sh); $("vShow").setAttribute("aria-selected",sh);
     $("privBan").classList.toggle("vhide",sh); $("pubBan").classList.toggle("vhide",!sh);
     $("mineBox").classList.toggle("vhide",sh); $("mineTop").classList.toggle("vhide",sh); $("showBox").classList.toggle("vhide",!sh); $("editWrap").classList.toggle("vhide",!sh);
-    h1.textContent=sh?"Show view":"My car"; lead.textContent=sh?"Your public show card — only what you share. Money, receipts and journeys stay off it.":"A private summary of "+U.niceName(car)+". Tick a photo or video to share it in Show view.";
+    if(h1) h1.textContent=sh?"Show view":"My car"; lead.textContent=sh?"Your public show card — only what you share. Money, receipts and journeys stay off it.":"A private summary of "+U.niceName(car)+". Tick a photo or video to share it in Show view.";
     if(sh) paintShow(); else paintMine();
     paintGallery();
   }

@@ -15,7 +15,7 @@
 @media (prefers-reduced-motion:reduce){.mic[aria-pressed=true] .micIco{animation:none}}
 
 /* Round 7: one compact booking card + an email window */
-.bookCard h1{font-size:20px;margin:0;line-height:1.25}
+.bookCard h1{font-size:22px;margin:0;line-height:1.25}
 .bookCard .job-line{display:flex;align-items:center;gap:10px}
 .bookCard .carLine{margin:4px 0 2px;color:#cfcfcf;font-size:14px}
 .bookCard label{display:block;margin-top:12px}

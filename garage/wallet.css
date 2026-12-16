@@ -456,7 +456,7 @@ html body a.btn[hidden],html body button.btn[hidden],html body .retake[hidden]{d
 
 /* ---- Concept C · List (t265u) ---- */
 .topRow{margin:0 2px 2px}
-.pageTitle{font-size:24px;margin:0;letter-spacing:-.01em}
+.pageTitle{font-size:22px;margin:0;letter-spacing:-.01em}
 .brandLogo{height:17px;width:auto;opacity:.9}
 .subRow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 0}
 .subRow .carName{margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -464,7 +464,7 @@ html body a.btn[hidden],html body button.btn[hidden],html body .retake[hidden]{d
 .wPriv .ico,.wPriv .ico svg{width:14px !important;height:14px !important;flex-basis:14px !important;color:var(--accent)}
 .wPlate{
   font-family:GeistMono,ui-monospace,Menlo,monospace;
-  font-size:11px;letter-spacing:.08em;color:#111;background:#f5d64a;
+  font-size:12px;letter-spacing:.08em;color:#111;background:#f5d64a;
   border-radius:4px;padding:2px 6px;font-weight:600;line-height:1.3
 }
 

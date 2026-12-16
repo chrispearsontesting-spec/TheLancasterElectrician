@@ -19,9 +19,9 @@
 .cpKv{background:#121315;padding:9px 12px;min-width:0}
 .cpKv b{display:flex;align-items:center;gap:7px;margin-top:2px;font-size:15px;font-weight:600;color:#f2f2f2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cpKv.empty b{color:#4a4d54}
-.cpL{display:block;font-size:11px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:#8a8a8e}
+.cpL{display:block;font-size:12px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:#8a8a8e}
 .cpDot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid rgba(255,255,255,.35);flex-shrink:0}
-.cpH{margin:16px 0 8px;font-size:11px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:#cfd2d6}
+.cpH{margin:16px 0 8px;font-size:12px;font-weight:650;letter-spacing:.09em;text-transform:uppercase;color:#cfd2d6}
 .cpStats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .cpStats3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:8px}
 .cpTile{padding:11px 12px 12px;border-radius:14px;background:#141518;border:1px solid #23262b;min-width:0}

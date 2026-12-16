@@ -23,6 +23,7 @@
       Rapid = 50 kW and above.
 
    ROWS BELOW (what route-stations.js reads)
+   off = straight-line miles off the route; along = fraction (0-1) of the route where the station is.
    fuel:     { id, brand, name, lat, lng, off (miles off route), along (0-1), prices:{ e10, e5, b7, sdv } (pence per litre) }
    chargers: { id, operator, name, lat, lng, off, along, kw, connectors:[..], priceKwh (p per kWh) or null }
 */
@@ -38,6 +39,11 @@
       { id: "f4", brand: "BP", name: "BP Garstang Bypass", lat: 53.9010, lng: -2.7700, off: 0.6, along: 0.41, prices: { e10: 152.9, e5: 161.9, b7: 158.9, sdv: 168.9 } },
       { id: "f5", brand: "Morrisons", name: "Morrisons Chorley", lat: 53.6530, lng: -2.6320, off: 0.9, along: 0.72, prices: { e10: 147.9, e5: 155.9, b7: 153.9 } },
       { id: "f6", brand: "Esso", name: "Esso Bolton Road", lat: 53.5900, lng: -2.5200, off: 0.2, along: 0.86, prices: { e10: 150.9, e5: 158.9, b7: 156.9 } }
+      ,{ id: "f7", brand: "Jet", name: "Jet Morecambe Road", lat: 54.0620, lng: -2.8150, off: 0.5, along: 0.08, prices: { e10: 148.9, e5: 156.9, b7: 154.9 } }
+      ,{ id: "f8", brand: "Texaco", name: "Texaco Lancaster Road Carnforth", lat: 54.1280, lng: -2.7700, off: 3.2, along: 0.12, prices: { e10: 144.9, e5: 153.9, b7: 150.9 } }
+      ,{ id: "f9", brand: "Sainsbury's", name: "Sainsbury's Fulwood Preston", lat: 53.7750, lng: -2.7150, off: 2.4, along: 0.50, prices: { e10: 146.9, e5: 154.9, b7: 152.9 } }
+      ,{ id: "f10", brand: "Morrisons", name: "Morrisons Lancaster", lat: 54.0490, lng: -2.7960, off: 0.7, along: 0.22, prices: { e10: 147.4, e5: 155.4, b7: 153.4 } }
+      ,{ id: "f11", brand: "Shell", name: "Shell Manchester Road Bolton", lat: 53.5650, lng: -2.4400, off: 0.4, along: 0.95, prices: { e10: 149.9, e5: 157.9, b7: 155.9 } }
     ],
     chargers: [
       { id: "c1", operator: "InstaVolt", name: "InstaVolt Lancaster", lat: 54.0460, lng: -2.7990, off: 0.4, along: 0.20, kw: 120, connectors: ["CCS", "CHAdeMO"], priceKwh: 89 },

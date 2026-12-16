@@ -62,7 +62,7 @@
       "#fsOut .fss{margin:0;font-size:15px;font-weight:650;color:#f2f2f2}" +
       "#fsOut .fsm{margin:4px 0 0;font-size:14px;color:#c7c7cc}" +
       "#fsOut .fsf{margin:8px 0 0;font-size:12px;color:#8a8a8e}" +
-      "#fsOut .fsg{display:block;width:100%;box-sizing:border-box;margin-top:12px;border-radius:16px;padding:14px 16px;font-size:16px;font-weight:700;background:#14532d;color:#fff;text-align:center;text-decoration:none}";
+      "#fsOut .fsg{display:block;width:100%;box-sizing:border-box;margin-top:12px;border-radius:16px;padding:14px 16px;font-size:16px;text-align:center}";
     document.head.appendChild(s);
   }
   function ensureCard() {
@@ -142,7 +142,7 @@
       say("<p class='fsh'>Save " + gbp(best.net) + "</p>" +
         "<p class='fss'>" + esc(name) + " \u00b7 " + (+s.price).toFixed(1) + "p</p>" +
         "<p class='fsm'>" + Math.round(best.frac * 100) + "% of the way \u00b7 detour " + best.detourMiles.toFixed(1) + " mi, +" + best.detourMins + " min</p>" +
-        "<a class='fsg' id='fsGo' href='" + esc(url) + "' target='_blank' rel='noopener'>Take me there</a>" +
+        "<a class='fsg btnNav' id='fsGo' href='" + esc(url) + "' target='_blank' rel='noopener'>Take me there</a>" +
         "<p class='fsf'>" + L + " L " + esc(LABEL[g]) + " vs " + avg.v.toFixed(1) + "p " + esc(avg.src) + ", after " + gbp(best.detourCost) + " detour fuel" + (best.exact ? "" : ". Detour estimated") + "</p>");
       try {
         if (window.map && window.maplibregl) {

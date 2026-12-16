@@ -13,3 +13,7 @@ a.backBtn.fixed{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-
 .ico{display:inline-flex;width:22px;height:22px;flex:0 0 22px;color:var(--accent)}.ico svg{width:22px;height:22px;display:block;fill:currentColor}
 a.backBtn{gap:8px}
 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]):not(.sw),select{min-height:48px;box-sizing:border-box}
+
+/* Standard Navigate button (Chris, 16 Dec 2026): green pill, white bold text, for every button/link that opens navigation or directions. Only the look: size and layout stay with each button. */
+.btnNav,.btnNav:visited{background:#14532d !important;background-image:none !important;color:#fff !important;font-weight:700 !important;border-radius:999px !important;border-color:transparent !important;text-decoration:none !important;box-shadow:none !important}
+.btnNav.btnNavInline{display:inline-block;padding:7px 13px !important;font-size:13px !important;line-height:1.2;white-space:nowrap}

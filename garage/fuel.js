@@ -225,7 +225,7 @@
       "#cheapFuel .cf-brand-all{margin:4px 0 0}" +
       "#cheapFuel .cf-brand-h .cf-chip{width:auto;min-height:28px;padding:4px 10px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;border-radius:999px}" +
       "#cheapFuel .cf-chip[aria-pressed='mixed']{border-color:rgba(var(--accent-rgb),.35);color:var(--accent)}" +
-      "#cheapFuel .cf-go{display:block;width:100%;margin-top:14px;box-sizing:border-box;border:0;border-radius:16px;padding:14px 16px;font:inherit;font-size:16px;font-weight:700;background:#14532d;color:#fff;text-align:center;text-decoration:none;cursor:pointer}" +
+      "#cheapFuel .cf-go{display:block;width:100%;margin-top:14px;box-sizing:border-box;border:0;border-radius:16px;padding:14px 16px;font:inherit;font-size:16px;text-align:center;cursor:pointer}" +
       "#cheapFuel .cf-go[aria-disabled='true'],#cheapFuel .cf-go:disabled{opacity:.45;pointer-events:none}" +
       "#cheapFuel .cf-valbtn{display:block;width:100%;margin-top:8px;box-sizing:border-box;border:1px solid var(--accent);border-radius:16px;padding:13px 16px;font:inherit;font-size:16px;font-weight:700;background:rgba(var(--accent-rgb),.12);color:var(--accent);text-align:center;cursor:pointer}" +
       "#cheapFuel .cf-valbtn[aria-expanded='true']{background:var(--accent);color:#0b0c0e}" +
@@ -407,7 +407,7 @@
         return "<div class='cf-row'><div>" +
           placeLink(s, "<b>" + esc(stationName(s)) + "</b>") + " " + fmtPrice(s.price) + "p" +
           (whenS ? "<span class='cf-sub" + (s.stale ? " cf-stale" : "") + "'>" + esc(whenS) + "</span>" : "") +
-          "</div><a class='cf-dir' href='" + esc(mapsUrl(s)) + "' target='_blank' rel='noopener'>Directions</a></div>";
+          "</div><a class='cf-dir btnNav btnNavInline' href='" + esc(mapsUrl(s)) + "' target='_blank' rel='noopener'>Directions</a></div>";
       }).join("");
     }
     paintValue();
@@ -472,7 +472,7 @@
         (where ? "<span class='cf-sub'>" + esc(where) + "</span>" : "")) +
       "<p class='cf-pop-meta'>" + fmtPrice(s.price) + "p" +
         (s.updated ? " · " + esc(fmtWhen(s.updated, s.stale)) : "") + "</p>" +
-      "<a class='cf-go cf-pop-go' href='" + esc(mapsUrl(s)) + "' target='_blank' rel='noopener'>Directions</a>" +
+      "<a class='cf-go btnNav cf-pop-go' href='" + esc(mapsUrl(s)) + "' target='_blank' rel='noopener'>Directions</a>" +
       "</div>";
   }
 
@@ -782,7 +782,7 @@
     var line = "<p class='cf-val-s'>" + esc(plainName(s)) + " \u00b7 " + fmtPrice(s.price) + "p</p>";
     var avgLine = avg ? "<p class='cf-val-f'>" + (avg.near ? "Average nearby " : "UK average " + esc(avg.label.toLowerCase()) + " ") + fmtPrice(avg.price) + "p</p>" : "";
     out.innerHTML = head + line +
-      "<a class='cf-go' id='cfValGo' href='" + esc(mapsUrl(s)) + "' target='_blank' rel='noopener'>Take me there</a>" + avgLine;
+      "<a class='cf-go btnNav' id='cfValGo' href='" + esc(mapsUrl(s)) + "' target='_blank' rel='noopener'>Take me there</a>" + avgLine;
   }
   function setLevel(f) {
     f = Math.max(0, Math.min(1, +f || 0));
@@ -851,7 +851,7 @@
         "<div class='cf-rad-e' aria-hidden='true'><span>1 mile</span><span>30 miles</span></div>" +
       "</div>" +
       brandBox() +
-      "<a class='cf-go' id='cfGo' target='_blank' rel='noopener' aria-disabled='true'>Take me to the cheapest</a>" +
+      "<a class='cf-go btnNav' id='cfGo' target='_blank' rel='noopener' aria-disabled='true'>Take me to the cheapest</a>" +
       "<button type='button' class='cf-valbtn' id='cfValBtn' aria-expanded='false' aria-controls='cfVal'>Best value</button>" +
       "<div class='cf-val' id='cfVal' hidden>" +
         "<div class='cf-fg'>" +

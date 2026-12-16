@@ -22,7 +22,7 @@
     if(!rows.length){ $("list").innerHTML="<p class='muted' style='text-align:center'>No MOT centres found nearby.</p>"; return; }
     $("list").innerHTML=rows.map(function(r){var s=r.s,q=encodeURIComponent(s[0]+", "+s[2]),tel=String(s[3]||"").replace(/[^0-9+]/g,"");
       return "<div class='st'><span class='km'>"+(r.d<1?"under 1 mi":"about "+Math.round(r.d)+" mi")+"</span><b>"+esc(s[0])+"</b><p>"+esc(s[1])+" "+esc(s[2])+"</p><div class='acts'>"+
-        (tel?"<a href='tel:"+tel+"'>Call</a>":"")+"<a href='https://www.google.com/maps/dir/?api=1&destination="+q+"' target='_blank' rel='noopener'>Directions</a></div></div>";}).join("");
+        (tel?"<a href='tel:"+tel+"'>Call</a>":"")+"<a href='https://www.google.com/maps/dir/?api=1&destination="+q+"' target='_blank' rel='noopener' class='btnNav'>Directions</a></div></div>";}).join("");
   }
   function byPostcode(){
     var v=$("pc").value.toUpperCase().replace(/[^A-Z0-9 ]/g,"").trim(); if(!v){$("err").textContent="Type a postcode.";return;}

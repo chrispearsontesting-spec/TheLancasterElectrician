@@ -10,10 +10,19 @@
   function vatRateFor(cat){ return NO_VAT[cat]?0:20; }
   /* VAT inside a VAT-inclusive total: total * rate / (100 + rate). */
   function autoVat(total, cat){ var t=num(total); if(t==null) return null; var r=vatRateFor(cat); return r2(t*r/(100+r)); }
+  /* Fuel when litres or price per litre were read, or the seller / receipt text says fuel, petrol, diesel or unleaded.
+     A saved category always wins, so a choice the user made is kept. */
+  function looksFuel(d){
+    if(d.litres!=null&&d.litres!==""||d.ppl!=null&&d.ppl!=="") return true;
+    var who=[d.supplier,d.garage,d.title].filter(Boolean).join(" ");
+    if(/\b(fuel|petrol|diesel|unleaded|forecourt)\b/i.test(who)) return true;
+    if(d.slot==="invoice"||d.mechId) return false;
+    return /\b(fuel|petrol|diesel|unleaded|forecourt)\b/i.test(String(d.text||""));
+  }
   function categoryOf(d){
     if(!d) return "Other";
     if(d.category&&CATS.indexOf(d.category)>=0) return d.category;
-    if(d.litres!=null&&d.litres!==""||d.ppl!=null&&d.ppl!=="") return "Fuel";
+    if(looksFuel(d)) return "Fuel";
     return (d.slot==="receipt"||d.slot==="invoice")?"Servicing & repairs":"Other";
   }
   function isFuel(d){ return categoryOf(d)==="Fuel"; }

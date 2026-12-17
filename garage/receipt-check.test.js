@@ -17,6 +17,12 @@ assert.strictEqual(R.taxYearOf(new Date(2026,3,6).getTime()),2026);
 assert.strictEqual(R.mileageAllowance(12000,2025),5000);
 assert.ok(R.receiptsCsv([fuel]).split("\r\n")[1].startsWith("2026-12-01,08:15,Receipt,Fuel,Station,GB123456789,60.33,12.07,72.40,Needs checking"));
 assert.ok(R.csv([["a,b",'q"']]).startsWith('"a,b","q"""'));
+
+assert.strictEqual(R.categoryOf({slot:"receipt",supplier:"TEST FUEL",total:45.94}),"Fuel");
+assert.strictEqual(R.categoryOf({slot:"receipt",supplier:"Shell Lancaster",text:"UNLEADED"}), "Fuel");
+assert.strictEqual(R.categoryOf({slot:"receipt",supplier:"Local Garage",text:"Brake pads"}), "Servicing & repairs");
+assert.strictEqual(R.categoryOf({slot:"receipt",supplier:"TEST FUEL",category:"Servicing & repairs"}), "Servicing & repairs");
+assert.strictEqual(R.categoryOf({slot:"invoice",supplier:"Smith Motors",text:"fuel filter"}), "Servicing & repairs");
 console.log("receipt-check ok");
 {
 // Mileage rates by tax year (HMRC, checked 2026-12-17)

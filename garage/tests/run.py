@@ -181,6 +181,7 @@ def main():
                 chk = pg.inner_text("#recvCheck")
                 check("wallet: phone scanner -> receipt check sheet", chk.startswith("✓ Analysed") or chk.startswith("Check numbers"), chk)
                 check("wallet: receipt time read", pg.input_value("#recvTime") == "14:32", pg.input_value("#recvTime"))
+                check("wallet: fuel receipt categorised as Fuel", pg.input_value("#recvCat") == "Fuel", pg.input_value("#recvCat") + " | " + pg.input_value("#recvSupplier"))
                 if os.environ.get("TRAC3_SHOTS"): pg.screenshot(path=os.environ["TRAC3_SHOTS"] + "/scan-check-sheet.png")
                 check("wallet: no errors", not (a.errors + a.bad), (a.errors + a.bad)[:3])
                 a.open("wallet.html?mockWallet=off")

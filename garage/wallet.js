@@ -445,7 +445,26 @@
     hideFail();
     var b=el("camBusy"); if(b) b.hidden=true;
   }
+  /* Receipts and invoices: in the Android app, the phone's own document scanner (Trac3Scan, native-shim.js).
+     Off switch: localStorage gt.docScanner = "off" -> the in-page camera below. */
+  function nativeScanOn(){ try{ if(localStorage.getItem("gt.docScanner")==="off") return false; }catch(e){} return typeof window.Trac3Scan==="function"; }
+  async function nativeScan(slot){
+    intentPass();
+    var f=null;
+    try{ f=await window.Trac3Scan(); }
+    catch(e){ return webCam(slot); }
+    if(!f){ if(view==="scan"){ setView("open"); paintOpen(); } return; }
+    intentPass();
+    camSlot=slot; pendingFile=f; lastCapture=null;
+    setView("scan"); guideFor(slot); hideFail();
+    var v=el("camVideo"); if(v) v.style.display="none";
+    await capture();
+  }
   async function startCam(slot){
+    if(isRc(slot)&&nativeScanOn()) return nativeScan(slot);
+    return webCam(slot);
+  }
+  async function webCam(slot){
     camSlot=slot; pendingFile=null; lastCapture=null;
     setView("scan"); guideFor(slot);
     hideFail();
@@ -618,7 +637,7 @@
     capturing=true;
     hideFail();
     var isReceipt=isRc(camSlot);
-    if(busy){ busy.hidden=false; busy.textContent=isReceipt?"Reading the receipt…":"Reading the number…"; }
+    if(busy){ busy.hidden=false; busy.textContent=isReceipt?"Analysing receipt…":"Reading the number…"; }
     var blob=await compressCanvas(srcCanvas,1600,0.8);
     var region=document.createElement("canvas");
     if(isReceipt){
@@ -790,6 +809,7 @@
     var docId=q.get("doc"), open=q.get("open");
     paintOpen();
     if(docId&&await openExisting(docId)) return true;
+    if(q.get("add")==="receipt"){ setView("open"); openSrc("receipt"); return true; }
     if(open){
       var d=first(open);
       if(d){ showSaved(d); return true; }
@@ -825,6 +845,7 @@
       paintOpen();
       var q=new URLSearchParams(location.search);
       if(q.get("doc")&&await openExisting(q.get("doc"))) return;
+      if(q.get("add")==="receipt"){ setView("open"); openSrc("receipt"); return; }
       if(q.get("open")){ var d=first(q.get("open")); if(d){ showSaved(d); return; } }
       setView("open");
     }else{

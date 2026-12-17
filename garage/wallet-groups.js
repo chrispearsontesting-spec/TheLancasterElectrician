@@ -104,6 +104,11 @@
     sub=s; document.body.classList.toggle("wgSub",!!s);
     render(); window.scrollTo(0,0);
   }
+  /* Android back button (native-shim.js): step back one page instead of leaving the Wallet. */
+  window.__trac3PageBack=function(){
+    if(!sub||!page||!page.getClientRects().length) return false;
+    go(sub.view==="doc"?{view:"list",slot:sub.slot}:null); return true;
+  };
   function head(title){ return '<div class="topRow"><h1 class="pageTitle">'+esc(title)+'</h1><img class="brandLogo" src="./header-logo.svg" alt="Trac3" width="71" height="20"></div>'; }
   function foot(){ return '<div class="foot"><button class="btn backBtn" type="button" data-wg="back" data-ico="back">Back</button></div>'; }
   function render(){

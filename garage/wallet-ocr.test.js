@@ -35,4 +35,8 @@ assert.equal(r2.vat, 9.06);
 assert.equal(r2.vatNo, "GB890123456000");
 assert.equal(r2.litres, 40);
 assert.equal(r2.ppl, 135.9);
+assert.equal(r.time, "");
+assert.equal(O.extractReceipt("BP\nDate 27/11/2026 Time 14:32\nTOTAL £45.94").time, "14:32");
+assert.equal(O.extractReceipt("ESSO\n27/11/2026  9:05:11\nTOTAL 12.50").time, "09:05");
+assert.equal(O.extractReceipt("SHELL\n03/12/2026 7:41 PM\nTOTAL 30.00").time, "19:41");
 console.log("extractReceipt ok");

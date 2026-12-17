@@ -262,6 +262,18 @@
     while((m=re2.exec(t))){ var mo=MONTHS[m[2].toLowerCase()]; var iso=isoDate(m[1],mo,m[3]); if(iso) out.push({iso:iso, raw:m[0]}); }
     return out;
   }
+  /* Receipt time (HH:MM, 24h; 12h with am/pm). Prefers a line with the date or TIME; colon only, so prices never match. */
+  function findTime(lines){
+    var re=/(^|[^\d:])([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?(?!\d)\s*([ap]\.?m\.?)?/i, best="", bestScore=-1;
+    for(var i=0;i<lines.length;i++){
+      var m=lines[i].match(re); if(!m) continue;
+      var h=+m[2], ap=(m[4]||"").toLowerCase().replace(/\./g,"");
+      if(ap==="pm"&&h<12) h+=12; if(ap==="am"&&h===12) h=0;
+      var score=(/TIME/i.test(lines[i])?2:0)+(findDates(lines[i]).length?1:0);
+      if(score>bestScore){ bestScore=score; best=String(h).padStart(2,"0")+":"+m[3]; }
+    }
+    return best;
+  }
   function extractVatNo(t){
     var u=t.toUpperCase().replace(/[\u2010-\u2015]/g,"-");
     function norm(d){ var n=String(d).replace(/\D/g,""); if(n.length===9||n.length===12) return "GB"+n; return ""; }
@@ -284,6 +296,7 @@
       if(/\bDATE\b/i.test(lines[i])){ var d=findDates(lines[i]+" "+(lines[i+1]||"")); if(d.length){ dateISO=d[0].iso; break; } }
     }
     var date=dateISO?dateISO.split("-").reverse().join("/"):"";
+    var time=findTime(lines);
 
     function lineMoney(s){
       var ms=String(s).replace(/,/g,"").match(/£\s*\d+(?:\.\d{1,2})?|\b\d+\.\d{2}\b/g);
@@ -345,7 +358,7 @@
       if(pm3) ppl=parseFloat(pm3[1]);
     }
 
-    return {date:date, dateISO:dateISO, total:total, vat:vat, vatRate:vatRate, vatNo:vatNo, supplier:supplier, litres:litres, ppl:ppl, text:raw};
+    return {date:date, dateISO:dateISO, time:time, total:total, vat:vat, vatRate:vatRate, vatNo:vatNo, supplier:supplier, litres:litres, ppl:ppl, text:raw};
   }
 
   async function readRegion(canvas, slot, progress){

@@ -14,7 +14,7 @@ Checks
      left out: 2 of its checks are out of date, see REPORT.md).
 Exit code 0 = all passed.
 """
-import glob, json, os, subprocess, sys, time, socket
+import os, glob, json, os, subprocess, sys, time, socket
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 GARAGE = os.path.dirname(HERE)
@@ -167,6 +167,21 @@ def main():
                 pg.click('[data-wg="back"]'); pg.click('[data-wg="back"]'); pg.wait_for_timeout(200)
                 pg.click('.mwSlot[data-slot="tax"]'); pg.wait_for_timeout(300)
                 check("wallet: tax export", visible(pg, "#wgYear") and "Need checking" in pg.inner_text("#wgPage"))
+                # Android back button (native-shim calls __trac3PageBack): one step back inside the Wallet
+                check("wallet: back from Tax export -> Wallet", pg.evaluate("window.__trac3PageBack()") is True and pg.locator("#wgYear").count() == 0)
+                check("wallet: back on Wallet itself is left to the app", pg.evaluate("window.__trac3PageBack()") is False)
+                # Phone document scanner path (Trac3Scan stubbed): Analysing receipt..., then the check sheet with the time read
+                pg.evaluate("""() => { window.Trac3Scan = () => new Promise(ok => { const c = document.createElement('canvas'); c.width = 700; c.height = 600;
+                  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 700, 600); x.fillStyle = '#000'; x.font = 'bold 34px monospace';
+                  ['TEST FUEL', 'Date 27/11/2026 14:32', 'TOTAL 45.94', 'VAT 7.66'].forEach((t, i) => x.fillText(t, 40, 90 + i * 70));
+                  c.toBlob(b => ok(new File([b], 'receipt.jpg', {type: 'image/jpeg'})), 'image/jpeg', 0.95); }); }""")
+                if not visible(pg, '.mwSlot[data-slot="receipt"]'): pg.click('.mwGroup[data-g="fin"] .mwBtn')
+                pg.click('.mwSlot[data-slot="receipt"]'); pg.click('#wgPage [data-wg="add"]'); pg.click("#srcCam")
+                pg.wait_for_selector("#recvSheet.on", timeout=90000)
+                chk = pg.inner_text("#recvCheck")
+                check("wallet: phone scanner -> receipt check sheet", chk.startswith("✓ Analysed") or chk.startswith("Check numbers"), chk)
+                check("wallet: receipt time read", pg.input_value("#recvTime") == "14:32", pg.input_value("#recvTime"))
+                if os.environ.get("TRAC3_SHOTS"): pg.screenshot(path=os.environ["TRAC3_SHOTS"] + "/scan-check-sheet.png")
                 check("wallet: no errors", not (a.errors + a.bad), (a.errors + a.bad)[:3])
                 a.open("wallet.html?mockWallet=off")
                 if visible(pg, "#unlockBtn"): pg.click("#unlockBtn"); pg.wait_for_timeout(1000)

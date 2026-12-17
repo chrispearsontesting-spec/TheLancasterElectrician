@@ -636,6 +636,7 @@
     }).then(function (res) {
       if (!res.ok) throw new Error((res.j && res.j.error) || "Fuel search failed.");
       var stations = (res.j && res.j.stations) || [];
+      if (window.Driv3KnownStations) try { window.Driv3KnownStations(stations); } catch (e) {}
       // brand filter (also applied here, so it works whether or not the server has filtered already)
       if (brandOn()) stations = stations.filter(function (s) { return D3FuelBrands.matches(s.brand, state.brands); });
       cheapest = stations[0] || null;

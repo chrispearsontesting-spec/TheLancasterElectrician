@@ -82,3 +82,4 @@ body.wgSub[data-view="open"] #wgPage{display:flex}
   #wgPage .wgInfo,#wgPage .wgRow{background:#fff;color:#000;border-color:#ccc}
   #wgPage .wgRow span,#wgPage .wgRow b,#wgPage .pageTitle,#wgPage .wgMonth{color:#000 !important}
 }
+.wgSwap{margin:8px 10px;padding:8px 10px;border-radius:10px;font-size:13px;font-weight:600;color:#ffb74d;background:rgba(255,167,38,.14)}

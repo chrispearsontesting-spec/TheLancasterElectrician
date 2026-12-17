@@ -15,6 +15,7 @@
 <script src="./sw-reg.js?v=1" defer></script>
 <link rel="stylesheet" href="./ui.css?v=85"/>
 <link rel="stylesheet" href="./wallet.css?v=7"/>
+<link rel="stylesheet" href="./wallet-groups.css?v=1"/>
 </head>
 <body data-view="locked">
 <main class="page" id="page-locked">
@@ -109,12 +110,16 @@
 
 <div class="wSheet" id="recvSheet">
   <div class="panel">
-    <h2>Check this receipt</h2>
-    <p class="hint">Edit anything that's wrong, then save.</p>
-    <label for="recvSupplier">Supplier</label>
+    <h2 id="recvTitle">Check this receipt</h2>
+    <p class="rcCheck" id="recvCheck" role="status"></p>
+    <label for="recvCat">Category</label>
+    <select id="recvCat"><option>Fuel</option><option>Servicing &amp; repairs</option><option>Tyres</option><option>MOT</option><option>Insurance</option><option>Road tax</option><option>Parking &amp; tolls</option><option>Other</option></select>
+    <label for="recvSupplier">Seller / garage</label>
     <input id="recvSupplier" type="text" maxlength="80" autocomplete="off"/>
     <label for="recvDate">Date</label>
     <input id="recvDate" type="date"/>
+    <label for="recvTime">Time</label>
+    <input id="recvTime" type="time"/>
     <label for="recvTotal">Total (£)</label>
     <input id="recvTotal" type="text" inputmode="decimal" autocomplete="off"/>
     <label for="recvVat">VAT amount (£)</label>
@@ -123,10 +128,10 @@
     <input id="recvVatRate" type="text" inputmode="decimal" autocomplete="off"/>
     <label for="recvVatNo">VAT number</label>
     <input id="recvVatNo" type="text" maxlength="20" autocomplete="off" placeholder="GB 123 4567 89"/>
-    <label for="recvLitres">Litres</label>
+    <div class="fuelOnly"><label for="recvLitres">Litres</label>
     <input id="recvLitres" type="text" inputmode="decimal" autocomplete="off"/>
-    <label for="recvPpl">Pence per litre</label>
-    <input id="recvPpl" type="text" inputmode="decimal" autocomplete="off"/>
+    <label for="recvPpl">Price per litre (p)</label>
+    <input id="recvPpl" type="text" inputmode="decimal" autocomplete="off"/></div>
     <button class="btn wide" type="button" id="recvSave" data-ico="save">Save</button>
     <button class="btn backBtn" type="button" id="recvRetry">Retry scan</button>
     <button class="btn backBtn" type="button" id="recvCancel" data-ico="close">Cancel</button>
@@ -185,6 +190,9 @@
 <script src="./wallet-barcode.js?v=1"></script>
 <script src="./tax-renew.js?v=2"></script>
 <script src="./wallet-ocr.js?v=3"></script>
-<script src="./wallet.js?v=9"></script>
+<script src="./receipt-check.js?v=1"></script>
+<script src="./wallet-groups.js?v=1"></script>
+<script src="./wallet-tax.js?v=1"></script>
+<script src="./wallet.js?v=10"></script>
 </body>
 </html>

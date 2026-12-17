@@ -28,6 +28,18 @@ MOT = {"AB04CDE": {"at": int(time.time() * 1000), "tests": [{"completedDate": "2
        "defects": [{"text": "Nearside Front Brake pad(s) wearing thin (1.1.13 (a) (ii))", "type": "ADVISORY"},
                    {"text": "Offside Windscreen wiper blade deteriorated", "type": "ADVISORY"}]}]}}
 
+# Wallet: two fuel receipts (1 and 14 Dec 2026) and one recorded journey on the first tank.
+WALLET_SEED = """async () => {
+  const db = await new Promise((ok, no) => { const r = indexedDB.open('dipstick', 2);
+    r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('files')) r.result.createObjectStore('files'); };
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const docs = [
+    {id:'r1',slot:'receipt',category:'Fuel',supplier:'Test Station',dateISO:'2026-12-01',time:'08:15',total:72.40,vat:12.07,vatNo:'GB123456789',litres:48.2,ppl:150.2,at:1},
+    {id:'r2',slot:'receipt',category:'Fuel',supplier:'Test Station',dateISO:'2026-12-14',time:'17:48',total:65.10,vat:10.85,litres:43.1,ppl:151.0,at:2}];
+  await new Promise((ok, no) => { const t = db.transaction('files', 'readwrite'); t.objectStore('files').put({v:1, docs}, 'gt.wallet.s4'); t.oncomplete = ok; t.onerror = no; });
+  localStorage.setItem('gt.driveLog', JSON.stringify([{id:'j1', when:new Date('2026-12-03T09:00:00').getTime(), miles:14.2, from:'Home', to:'Work', plate:'AB04CDE'}]));
+}"""
+
 results = []
 def check(name, ok, detail=""):
     results.append((name, bool(ok)))
@@ -141,8 +153,24 @@ def main():
                 a.open("wallet.html")
                 check("wallet: lock screen shows", visible(pg, "#unlockBtn"))
                 pg.click("#unlockBtn"); pg.wait_for_timeout(1000)
-                check("wallet: opens", visible(pg, "#page-open") and visible(pg, "#docGrid"))
+                check("wallet: opens grouped", visible(pg, "#page-open") and pg.locator("#mwGroups .mwBtn").count() == 3)
+                # Seed two fuel receipts and one journey between them, then reload.
+                pg.evaluate(WALLET_SEED); a.open("wallet.html")
+                if visible(pg, "#unlockBtn"): pg.click("#unlockBtn"); pg.wait_for_timeout(1000)
+                pg.click('.mwGroup[data-g="fin"] .mwBtn'); pg.wait_for_timeout(200)
+                check("wallet: Financial has 4 buttons", pg.locator('.mwGroup[data-g="fin"] .mwSlot').count() == 4)
+                pg.click('.mwSlot[data-slot="receipt"]'); pg.wait_for_timeout(300)
+                check("wallet: receipts timeline", pg.locator("#wgPage .wgEv").count() == 2 and visible(pg, "#wgPage .wgMonth"))
+                pg.click('.wgEv[data-id="r1"]'); pg.wait_for_timeout(300)
+                txt = pg.inner_text("#wgPage")
+                check("wallet: receipt check and journeys on tank", "Analysed" in txt and pg.locator("#wgPage .wgTank button.wgJr").count() == 1, txt[:200])
+                pg.click('[data-wg="back"]'); pg.click('[data-wg="back"]'); pg.wait_for_timeout(200)
+                pg.click('.mwSlot[data-slot="tax"]'); pg.wait_for_timeout(300)
+                check("wallet: tax export", visible(pg, "#wgYear") and "Need checking" in pg.inner_text("#wgPage"))
                 check("wallet: no errors", not (a.errors + a.bad), (a.errors + a.bad)[:3])
+                a.open("wallet.html?mockWallet=off")
+                if visible(pg, "#unlockBtn"): pg.click("#unlockBtn"); pg.wait_for_timeout(1000)
+                check("wallet: old layout with ?mockWallet=off", visible(pg, "#docGrid") and pg.locator("#mwGroups").count() == 0)
             except Exception as e:
                 check("wallet", False, e)
             a.close()

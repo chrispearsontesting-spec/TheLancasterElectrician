@@ -25,6 +25,7 @@
     insurance:"Line up the policy — number in the box",
     mot:"Line up the certificate — number in the box",
     receipt:"Line up the whole receipt",
+    invoice:"Line up the whole invoice",
     wheelnut:"Line up the code — number in the box",
     breakdown:"Line up the card — number in the box",
     other:"Line up the document — number in the box",
@@ -223,11 +224,15 @@
       if(Bar) n.querySelectorAll("canvas[data-bar]").forEach(function(cv){ try{ Bar.draw(cv, cv.getAttribute("data-bar"), {width:300,height:90}); }catch(e){} });
     });
     if(window.dipstickPinBack) setTimeout(dipstickPinBack,40);
+    if(window.D3WalletGroups) D3WalletGroups.afterPaint(rec,{gridClick:onGridClick,car:car,reload:async function(){ rec=await Store.load(car); paintOpen(); },
+      editReceipt:function(d){ retakeOf=null; camSlot=d.slot; pendingReceipt={doc:Object.assign({},d),text:""}; fillReceiptSheet(d); },
+      addDoc:function(slot){ openSrc(slot); },retake:function(d){ openSrc(d.slot,d); },open:function(d){ showSaved(d); }});
   }
   function slotTitle(slot,d){
     var s=DOCS.concat(CARDS).filter(function(x){return x.slot===slot})[0];
-    return (d&&d.title)||(s&&s.title)||"Document";
+    return (d&&d.title)||(s&&s.title)||(slot==="invoice"?"Invoice":"Document");
   }
+  function isRc(slot){ return slot==="receipt"||slot==="invoice"; }
 
   /* Opened from another page (e.g. Reminders > Insurance > View): Back goes straight there. */
   var FROM=(function(){ var f=new URLSearchParams(location.search).get("from")||""; return /^[a-z0-9-]+\.html(\?[\w=&.-]*)?$/i.test(f)?f:""; })();
@@ -256,12 +261,18 @@
 
   function showSaved(d){
     current=d;
+    if(window.D3WalletGroups&&D3WalletGroups.setCurrent) D3WalletGroups.setCurrent(d);
     setView("saved");
     var known=DOCS.concat(CARDS).some(function(x){ return x.slot===d.slot; });
     el("savedKind").textContent=known?slotTitle(d.slot):(d.title||"Document");
     var num=formatNum(d.slot,d.number||"");
     if(d.slot==="receipt"&&d.total!=null&&d.total!=="") num="£"+Number(d.total).toFixed(2);
     if(d.slot==="noclaims"){ var y=Store.ncbCurrent(d,car); num=(y===1?"1 year":y+" years"); }
+    if(d.slot==="invoice"){
+      /* Mechanic invoice: show its date (and garage) instead of "Add number". */
+      var dd=new Date(d.docDate||d.at||Date.now());
+      num=[isNaN(dd)?"":dd.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}),d.garage||""].filter(Boolean).join(" · ");
+    }
     var big=el("savedNum");
     big.textContent=num;
     big.hidden=!num;
@@ -356,7 +367,7 @@
   function guideFor(slot){
     var g=el("camGuide");
     var card=slot==="licence"||slot==="fuel"||slot==="breakdown";
-    var receipt=slot==="receipt";
+    var receipt=isRc(slot);
     g.className="guide "+(card?"card ":"")+(receipt?"generic receipt":slot==="licence"?"licence":slot==="fuel"?"fuel":slot==="noclaims"?"v5c generic":"v5c");
     el("camHint").textContent=HINTS[slot]||HINTS.other;
   }
@@ -490,8 +501,32 @@
     var n=parseFloat(String(s).replace(/[£,\s]/g,""));
     return isNaN(n)?null:Math.round(n*100)/100;
   }
+  /* Category, time, VAT auto-fill and the instant sanity check (receipt-check.js). */
+  var RC=window.D3Receipts, vatTouched=false;
+  function sheetDoc(){
+    return {slot:(pendingReceipt&&pendingReceipt.doc&&pendingReceipt.doc.slot)||"receipt",category:el("recvCat").value,
+      dateISO:el("recvDate").value,time:el("recvTime").value,supplier:el("recvSupplier").value.trim(),
+      vatNo:el("recvVatNo").value,total:moneyOrBlank(el("recvTotal").value),vat:moneyOrBlank(el("recvVat").value),
+      litres:moneyOrBlank(el("recvLitres").value),ppl:moneyOrBlank(el("recvPpl").value)};
+  }
+  function paintSheetCheck(){
+    if(!RC) return;
+    var d=sheetDoc(), fuel=d.category==="Fuel";
+    document.querySelectorAll("#recvSheet .fuelOnly").forEach(function(n){ n.hidden=!fuel; });
+    if(!vatTouched){ var v=RC.autoVat(d.total,d.category); el("recvVat").value=v==null?"":v.toFixed(2); el("recvVatRate").value=String(RC.vatRateFor(d.category)); }
+    var c=RC.check(sheetDoc()), st=el("recvCheck");
+    st.className="rcCheck "+(c.ok?"ok":"warn");
+    st.textContent=c.ok?"✓ Analysed — looks good":("Check numbers / Retake photo · "+c.issues.join(" · "));
+  }
   function fillReceiptSheet(rec){
     rec=rec||{};
+    var sd=pendingReceipt&&pendingReceipt.doc||{};
+    el("recvTitle").textContent=sd.slot==="invoice"?"Check this invoice":"Check this receipt";
+    el("recvCat").value=RC?RC.categoryOf(Object.assign({slot:sd.slot},sd,rec)):"Other";
+    el("recvTime").value=rec.time||sd.time||"";
+    if(!rec.supplier&&sd.garage) rec.supplier=sd.garage;
+    if(!rec.dateISO&&sd.dateISO) rec.dateISO=sd.dateISO;
+    if(!rec.dateISO&&sd.slot==="invoice"&&(sd.docDate||sd.at)){ var dd=new Date(sd.docDate||sd.at); rec.dateISO=dd.getFullYear()+"-"+String(dd.getMonth()+1).padStart(2,"0")+"-"+String(dd.getDate()).padStart(2,"0"); }
     el("recvSupplier").value=rec.supplier||"";
     el("recvDate").value=rec.dateISO||"";
     el("recvTotal").value=rec.total!=null?Number(rec.total).toFixed(2):"";
@@ -500,7 +535,9 @@
     el("recvVatNo").value=rec.vatNo||"";
     el("recvLitres").value=rec.litres!=null?String(rec.litres):"";
     el("recvPpl").value=rec.ppl!=null?String(rec.ppl):"";
+    vatTouched=rec.vat!=null&&rec.vat!=="";
     el("recvSheet").classList.add("on");
+    paintSheetCheck();
     if(window.dipstickIcons) dipstickIcons(el("recvSheet"));
   }
   function closeReceiptSheet(){ var s=el("recvSheet"); if(s) s.classList.remove("on"); }
@@ -517,8 +554,12 @@
       ppl:moneyOrBlank(el("recvPpl").value)
     };
     fields.date=fields.dateISO?fields.dateISO.split("-").reverse().join("/"):"";
+    fields.category=el("recvCat").value; fields.time=el("recvTime").value||"";
     var pr=pendingReceipt;
     var doc=pr.doc||{};
+    /* Changed numbers need checking again. */
+    if(["supplier","dateISO","time","category","total","vat","vatNo","litres","ppl"].some(function(k){ return String(doc[k]==null?"":doc[k])!==String(fields[k]==null?"":fields[k]); })) delete doc.checked;
+    doc.category=fields.category; doc.time=fields.time;
     doc.supplier=fields.supplier; doc.date=fields.date; doc.dateISO=fields.dateISO;
     doc.total=fields.total; doc.vat=fields.vat; doc.vatRate=fields.vatRate; doc.vatNo=fields.vatNo;
     doc.litres=fields.litres; doc.ppl=fields.ppl;
@@ -530,6 +571,7 @@
     closeReceiptSheet();
     pendingReceipt=null;
     lastCapture=null;
+    if(window.D3WalletGroups&&D3WalletGroups.afterReceiptSave&&D3WalletGroups.afterReceiptSave(findDoc(doc.id)||doc)){ setView("open"); paintOpen(); return; }
     showSaved(findDoc(doc.id)||doc);
   }
 
@@ -575,7 +617,7 @@
     }else{ toast("No picture yet"); return; }
     capturing=true;
     hideFail();
-    var isReceipt=camSlot==="receipt";
+    var isReceipt=isRc(camSlot);
     if(busy){ busy.hidden=false; busy.textContent=isReceipt?"Reading the receipt…":"Reading the number…"; }
     var blob=await compressCanvas(srcCanvas,1600,0.8);
     var region=document.createElement("canvas");
@@ -598,7 +640,7 @@
     var number="", rec=null, ocrErr=null, ocrText="";
     try{
       if(Ocr){
-        var res=await Ocr.readRegion(region, camSlot);
+        var res=await Ocr.readRegion(region, isRc(camSlot)?"receipt":camSlot);
         number=res&&res.number||"";
         ocrText=res&&res.text||"";
         if(isReceipt) rec=res;
@@ -839,7 +881,7 @@
       hideFail();
       var slot=camSlot, cap=lastCapture, prev=retakeOf;
       stopCam();
-      if(slot==="receipt"){
+      if(isRc(slot)){
         var blob=cap&&cap.blob;
         var doc=prev&&prev.slot===slot?Object.assign({},prev,{blob:blob,type:"image/jpeg",name:(slot||"doc")+".jpg",at:Date.now(),ref:0}):{id:Store.newId(),slot:slot,title:slotTitle(slot),number:"",type:"image/jpeg",blob:blob,name:(slot||"doc")+".jpg",at:Date.now()};
         pendingReceipt={doc:doc,text:""};
@@ -850,6 +892,9 @@
       openAdd(slot, prev);
       if(el("addHint")) el("addHint").textContent="Photo ready — type the number";
     };
+    ["recvCat","recvTotal","recvDate","recvSupplier","recvVatNo","recvLitres","recvPpl","recvTime"].forEach(function(id){ var n=el(id); if(n) n.addEventListener("input",paintSheetCheck); });
+    if(el("recvCat")) el("recvCat").addEventListener("change",function(){ vatTouched=false; paintSheetCheck(); });
+    if(el("recvVat")) el("recvVat").addEventListener("input",function(){ vatTouched=true; paintSheetCheck(); });
     if(el("recvSave")) el("recvSave").onclick=function(){ saveReceiptFromSheet().catch(function(e){ toast((e&&e.message)||"Could not save"); }); };
     if(el("recvRetry")) el("recvRetry").onclick=function(){
       closeReceiptSheet();

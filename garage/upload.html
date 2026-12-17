@@ -98,6 +98,8 @@ textarea{min-height:110px;resize:vertical;padding-right:60px}
 .hide,button.btn.hide,#form .hide{display:none !important}
 .foot{font-size:12px;color:#9a9a9a;text-align:center;margin-top:14px;line-height:1.5}
 .codeBig{width:100%;font-size:34px !important;letter-spacing:.45em;text-align:center;padding:14px !important;border-radius:14px !important;font-variant-numeric:tabular-nums;margin-top:6px}
+.mwTag{position:absolute;left:6px;bottom:6px;font-size:12px;font-weight:600;padding:2px 7px;border-radius:9px;background:rgba(11,12,14,.78);color:#f2f2f2}
+.thumbs .th{position:relative}
 </style>
 <link rel="stylesheet" href="./plates.css?v=4"/>
 </head>
@@ -120,8 +122,10 @@ textarea{min-height:110px;resize:vertical;padding-right:60px}
     <p class="sub">Give each photo a title so the owner knows what it shows.</p>
     <button class="btn big" type="button" id="btnCam" data-ico="cam">Take photo</button>
     <button class="btn" type="button" id="btnPick" data-ico="box">Add photos</button>
+    <button class="btn mwPaper" type="button" id="btnPaper" data-ico="book">Invoice / paperwork</button>
     <input type="file" id="cam" accept="image/*" capture="environment" hidden/>
     <input type="file" id="pick" accept="image/*,.heic,.heif" multiple hidden/>
+    <input type="file" id="paperCam" accept="image/*" capture="environment" hidden/>
     <div class="thumbs" id="thumbs"></div>
   </div>
 
@@ -186,7 +190,7 @@ textarea{min-height:110px;resize:vertical;padding-right:60px}
   else if(!/^[A-Za-z0-9_-]{22,43}$/.test(uid)){ lockForm(); linkError("This link looks cut off. Ask the owner to send it again.","warn"); }
   else fetch(API+"/info/"+uid).then(function(r){
     return r.json().catch(function(){return {}}).then(function(j){
-      if(r.status===404||r.status===410){ lockForm(); linkError(j.error||"This link is not active.",r.status===410?"warn":"bad"); return; }
+      if(r.status===404||r.status===410){ lockForm(); linkError(String(j.error||"This link is not active.").replace(/Driv3/g,"Trac3"),r.status===410?"warn":"bad"); return; }
       if(!r.ok) return;
       if(j.mode==="show"){ goShow(j.showId); return; }
       if(j.paused){ showPaused(); return; }
@@ -214,7 +218,7 @@ textarea{min-height:110px;resize:vertical;padding-right:60px}
   function handleGate(status,j){
     if(j.state==="show"){ goShow(j.showId); return true; }
     if(status===423||j.state==="paused"){ showPaused(); return true; }
-    if(status===410){ lockForm(); $("codeCard").classList.add("hide"); linkError(j.error||"This link is not active.","warn"); return true; }
+    if(status===410){ lockForm(); $("codeCard").classList.add("hide"); linkError(String(j.error||"This link is not active.").replace(/Driv3/g,"Trac3"),"warn"); return true; }
     if(j.state==="code"||j.state==="locked"){ jobCode=""; try{sessionStorage.removeItem("dip.code."+uid)}catch(e){} askCode(j.error); return true; }
     return false;
   }
@@ -346,6 +350,19 @@ textarea{min-height:110px;resize:vertical;padding-right:60px}
   $("btnPick").onclick=function(){$("pick").click()};
   $("cam").onchange=function(e){ addFiles(e.target.files).then(function(){e.target.value=""}); };
   $("pick").onchange=function(e){ addFiles(e.target.files).then(function(){e.target.value=""}); };
+  /* Separate Invoice / paperwork camera. Paperwork photos are sent with the file name
+     prefix "trac3-paperwork-" so the owner's app can file them in Wallet > Financial (the upload
+     server keeps file names as they are, so no server change is needed). PDFs are invoices already.
+     Off switch: upload.html?mockWallet=off (same flag as the grouped Wallet, gt.mockWallet). */
+  try{ var mq=new URLSearchParams(location.search).get("mockWallet"); if(mq==="off"||mq==="on") localStorage.setItem("gt.mockWallet",mq); }catch(e){}
+  var MW_ON=true; try{ MW_ON=localStorage.getItem("gt.mockWallet")!=="off"; }catch(e){}
+  var MW_PFX="trac3-paperwork-", paperNext=false;
+  if(!MW_ON && $("btnPaper")) $("btnPaper").hidden=true;
+  if($("btnPaper")) $("btnPaper").onclick=function(){ paperNext=true; $("paperCam").click(); };
+  $("paperCam").onchange=function(e){ var before=items.length; addFiles(e.target.files).then(function(){
+      e.target.value=""; if(paperNext){ items.slice(before).forEach(function(it){ it.paper=true; markPaper(it); }); paperNext=false; } }); };
+  function markPaper(it){ if(!it.el||it.el.querySelector(".mwTag")) return; var t=document.createElement("span"); t.className="mwTag"; t.textContent="Invoice / paperwork";
+    if(it.box) it.box.appendChild(t); else it.el.appendChild(t); }
   $("btnPdf").onclick=function(){$("pdf").click()};
   $("pdf").onchange=function(e){ addFiles(e.target.files).then(function(){e.target.value=""}); };
 
@@ -366,7 +383,7 @@ textarea{min-height:110px;resize:vertical;padding-right:60px}
     var empty=items.filter(function(i){return !i.file||!i.file.size})[0];
     if(empty){ say(empty.name+" is empty. If it's in Google Drive, download it to the phone first",true); return; }
     var fd=new FormData();
-    items.forEach(function(it){ fd.append("file",it.file,it.name); fd.append("title",cleanTitle(it.title)); });
+    items.forEach(function(it){ fd.append("file",it.file,(MW_ON&&it.paper&&it.name.indexOf(MW_PFX)!==0)?MW_PFX+it.name:it.name); fd.append("title",cleanTitle(it.title)); });
     fd.append("note",note); fd.append("garage",$("garage").value.trim()); fd.append("mileage",$("mileage").value.trim());
     try{ localStorage.setItem("dip.mechGarage",$("garage").value.trim()); }catch(e){}
     var x=new XMLHttpRequest();

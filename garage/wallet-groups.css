@@ -1,0 +1,84 @@
+/* Trac3 Wallet grouped layout (wallet-groups.js, wallet-tax.js). Old Wallet: ?mockWallet=off */
+html.mwOn #page-open > section.sec{display:none !important}
+#mwGroups{margin-top:6px}
+.mwGroup{margin-top:12px}
+.mwGroup .mwBtn{margin-top:0 !important;min-height:64px !important;font-size:18px !important;justify-content:flex-start !important}
+.mwGroup .mwName{flex:1 1 auto;font-weight:650}
+.mwGroup .mwCnt{font-size:13px;font-weight:500;color:#9aa3ad}
+.mwGroup .mwBtn .chev{margin-left:4px !important;opacity:.7}
+.mwGroup .mwBtn .chev svg,.mwGroup .mwBtn .chev .ico{width:22px;height:22px}
+.mwGroup.is-open .mwBtn{border-radius:18px 18px 0 0 !important;border-bottom-color:rgba(255,255,255,0.06) !important}
+.mwGroup.is-open .mwBtn .chev{transform:rotate(180deg)}
+.mwPanel{border:1px solid rgba(255,255,255,0.08);border-top:0;border-radius:0 0 18px 18px;background:#141416;padding:14px 8px 12px}
+/* Home-style round buttons */
+.mwApps{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 8px}
+.mwApps .app{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:2px 0;margin:0;color:#f2f2f2;font:inherit;cursor:pointer;min-width:0;-webkit-tap-highlight-color:transparent}
+.mwApps .app .ring{width:54px;height:54px;border-radius:50%;border:1px solid rgba(var(--accent-rgb),.3);background:radial-gradient(circle at 50% 35%,#181c20,#121417 70%);color:var(--accent);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 0 rgba(255,255,255,.05) inset,0 2px 6px rgba(0,0,0,.35);transition:transform .12s ease}
+.mwApps .app .ring svg,.mwApps .app .ring .ico{width:25px;height:25px;display:block}
+.mwApps .app .al{font-size:12.5px;font-weight:600;line-height:1.2;text-align:center;color:#e6e6e6}
+.mwApps .app:active .ring{transform:scale(.94)}
+.mwChip{position:absolute;top:-4px;right:calc(50% - 38px);min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:#0b0c0e;font-size:12px;font-weight:700;line-height:20px;text-align:center;box-sizing:border-box}
+#btnPaper[hidden]{display:none !important}
+/* Sub pages */
+#wgPage{display:none}
+body.wgSub[data-view="open"] #page-open{display:none !important}
+body.wgSub[data-view="open"] #wgPage{display:flex}
+.wgMonth{margin:16px 2px 8px;font-size:13px;font-weight:650;letter-spacing:.04em;text-transform:uppercase;color:#9aa3ad}
+.wgEmpty{color:#9aa3ad;margin:10px 2px;font-size:14px}
+.wgNote{margin:8px 2px;font-size:12.5px;color:#9aa3ad}
+.wgTl{position:relative;padding-left:26px}
+.wgTl::before{content:"";position:absolute;left:8px;top:40px;bottom:30px;width:2px;background:rgba(var(--accent-rgb),.45)}
+.wgTl .wgMonth{margin-left:0}
+.wgEv{position:relative;display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;text-align:left;margin:0 0 8px;padding:10px 12px;border-radius:14px;border:1px solid #2a2b30;background:#131417;color:#f2f2f2;font:inherit;cursor:pointer}
+.wgDot{position:absolute;left:-24px;top:50%;margin-top:-6px;width:12px;height:12px;border-radius:50%;background:var(--accent);border:2px solid #0b0c0e;box-sizing:border-box}
+.wgEvMain{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wgEvTop{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.wgEvSub{font-size:13px;color:#b0b0b0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wgMark{flex:0 0 auto;font-size:12px;font-weight:700;padding:3px 8px;border-radius:10px}
+.wgMark.ok,.wgStatus.ok{color:#7ee2a0;background:rgba(60,180,110,.14)}
+.wgMark.todo,.wgStatus.warn{color:#ffb74d;background:rgba(255,167,38,.16)}
+.wgAdd{margin-top:14px !important}
+.wgStatus{margin:0 0 12px;padding:9px 12px;border-radius:12px;font-size:14px;font-weight:700}
+.wgStatus span{display:block;margin-top:3px;font-size:12.5px;font-weight:500}
+.wgDet{display:flex;gap:12px;align-items:flex-start}
+.wgThumb{position:relative;flex:0 0 112px;width:112px;height:150px;padding:0;border-radius:14px;overflow:hidden;border:1px solid #2a2b30;background:#1c1c1e;cursor:pointer}
+.wgThumb img{width:100%;height:100%;object-fit:cover;display:block}
+.wgPdf{display:flex;align-items:center;justify-content:center;height:100%;color:#b0b0b0;font-weight:700;font-size:13px}
+.wgZoom{position:absolute;left:0;right:0;bottom:0;font-size:12px;font-weight:600;padding:3px 0;background:rgba(11,12,14,.75);color:#f2f2f2;text-align:center}
+.wgInfo{flex:1 1 auto;min-width:0;border:1px solid #2a2b30;border-radius:14px;background:#131417;overflow:hidden;margin-bottom:10px}
+.wgRow{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-top:1px solid #232428;font-size:13.5px}
+.wgRow:first-child{border-top:0}
+.wgRow span{color:#9aa3ad}
+.wgRow b{font-weight:650;text-align:right;overflow-wrap:anywhere}
+.wgRow.hi b{color:var(--accent)}
+.wgRow.warn b{color:#ffb74d}
+.wgActs .btn:first-child{margin-top:4px !important}
+.wgLinks{display:flex;gap:18px;justify-content:center;margin:12px 0 0;font-size:14px}
+.wgLinks a{color:var(--accent);text-decoration:none;font-weight:600}
+.wgTank{margin-top:6px}
+.wgJr{display:grid;grid-template-columns:62px 1fr auto;gap:8px;align-items:center;width:100%;box-sizing:border-box;text-align:left;padding:10px;border:0;border-top:1px solid #232428;background:none;color:#f2f2f2;font:inherit;font-size:14px;cursor:pointer}
+.wgJd{color:#b0b0b0}
+.wgJf small,.wgJm small{display:block;font-size:12px;color:#9aa3ad;margin-top:2px}
+.wgJm{text-align:right}
+.wgJm small.biz{color:var(--accent)}
+.wgJt{grid-template-columns:1fr auto;font-weight:700;cursor:default}
+.wgSeg{display:flex;gap:6px;margin:12px 0 4px}
+.wgSeg button{flex:1 1 0;min-height:44px;padding:8px;border-radius:12px;border:1px solid #2a2b30;background:#131417;color:#cfd3d8;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.wgSeg button[aria-checked="true"]{border-color:var(--accent);color:var(--accent);background:rgba(var(--accent-rgb),.1)}
+.wgLab{display:block;margin:10px 2px 6px;font-size:13px;color:#9aa3ad}
+#wgPage select,#wgPage input,#wgJSheet input{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid #2a2b30;background:#131417;color:#f2f2f2;font:inherit;font-size:15px}
+.wgOdo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wgSum{margin-top:4px}
+/* Receipt sheet check line */
+.rcCheck{margin:0 0 6px;padding:8px 10px;border-radius:12px;font-size:13px;font-weight:600}
+.rcCheck.ok{color:#7ee2a0;background:rgba(60,180,110,.14)}
+.rcCheck.warn{color:#ffb74d;background:rgba(255,167,38,.16)}
+#recvSheet select{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border-radius:12px;border:1px solid #2a2b30;background:#131417;color:#f2f2f2;font:inherit;font-size:15px}
+.fuelOnly[hidden]{display:none}
+@media print{
+  body *{visibility:hidden}
+  #wgPage .wgSum,#wgPage .wgSum *,#wgPage .topRow,#wgPage .topRow *,#wgPage > .wgNote{visibility:visible}
+  #wgPage{position:absolute;left:0;top:0;width:100%;background:#fff;color:#000}
+  #wgPage .wgInfo,#wgPage .wgRow{background:#fff;color:#000;border-color:#ccc}
+  #wgPage .wgRow span,#wgPage .wgRow b,#wgPage .pageTitle,#wgPage .wgMonth{color:#000 !important}
+}

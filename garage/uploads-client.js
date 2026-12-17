@@ -21,7 +21,7 @@
   function cleanPlate(p){ return String(p||"").toUpperCase().replace(/[^A-Z0-9]/g,""); }
   // Mechanic's per-file title (jobs from before titles existed fall back to the file name).
   function cleanTitle(v){ return String(v||"").replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g," ").replace(/\s+/g," ").trim().slice(0,80).trim(); }
-  function fileTitle(f){ return (f&&cleanTitle(f.title))||(f&&f.name)||"File"; }
+  function fileTitle(f){ return (f&&cleanTitle(f.title))||(f&&String(f.name||"").replace(/^trac3-paperwork-/i,""))||"File"; }
   function niceName(c){ return c.nick||c.name||cleanPlate(c.plate)||"Car"; }
   // Make sure the car at index i has an upload ID + owner key. Returns the car.
   function ensureIds(i){

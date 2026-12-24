@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8"/>
+<script src="./accent.js?v=3"></script>
+<script src="./app-lock.js?v=6"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="theme-color" content="#0b0c0f"/>
+<link rel="stylesheet" href="./ui.css?v=84"/>
+<link rel="stylesheet" href="./deals.css?v=1"/>
+<title>Deals &amp; Parts</title>
+<meta name="description" content="Today's and this week's best tyre, oil and parts deals."/>
+<link rel="manifest" href="./manifest.json"/>
+<link rel="icon" href="./favicon.ico?v=7" sizes="any"/>
+<script src="./sw-reg.js?v=1" defer></script>
+<script>
+/* Appearance: follows Trac3's saved choice (gt.theme: dark | light). ?theme=light|dark also works for previews. */
+(function(){ try{ var t=new URLSearchParams(location.search).get("theme") || localStorage.getItem("gt.theme"); if(t==="light") document.documentElement.setAttribute("data-theme","light"); }catch(e){} })();
+</script>
+</head>
+<body>
+<header class="dHead">
+  <h1>Deals &amp; Parts</h1>
+  <p class="carLine" id="carLine"></p>
+</header>
+
+<div class="seg" role="tablist" aria-label="Deals type">
+  <button type="button" role="tab" id="tabTyres" data-tab="tyres" aria-selected="true">Tyres</button>
+  <button type="button" role="tab" id="tabParts" data-tab="parts" aria-selected="false">Oil &amp; Parts</button>
+</div>
+
+<div class="yourLine" id="yourLine" hidden></div>
+<label class="sr" for="q">Search</label>
+<input type="search" id="q" autocomplete="off" placeholder="Tyre size or brand, e.g. 225/45 R17"/>
+<div class="chips" id="quick" aria-label="Quick search"></div>
+<div class="pills" id="cats" role="group" aria-label="Category"></div>
+
+<main id="out" aria-live="polite"></main>
+
+<p class="feedNote" id="feedNote">Test feed · indicative UK prices · Referral links ready</p>
+<a class="btn backBtn" id="backBtn" href="service.html">Back</a>
+
+<script src="./car-scope.js?v=1"></script>
+<script src="./data/affiliate-config.js?v=1"></script>
+<script src="./data/deals-feed.js?v=1"></script>
+<script src="./deals.js?v=1"></script>
+</body>
+</html>
